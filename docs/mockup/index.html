@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CataCarniça mais simples</title>
+<style>
+:root {
+  /* Layout: cada "quadro" é a janela do app (barra lateral curta + uma tela), empilhados na ordem do roteiro. */
+  --acento: #0e6e73;
+  --acento-escuro: #0a5458;
+  --fundo: #eef1f1;
+  --janela: #f9fafa;
+  --cartao: #ffffff;
+  --texto: #1b2122;
+  --texto-2: #586264;
+  --linha: #dde3e3;
+  --verde: #2e6b30;
+  --verde-fundo: #e5f0e4;
+  --ambar: #8a5a00;
+  --ambar-fundo: #f7eedb;
+  --vermelho: #b3261e;
+  --vermelho-fundo: #f8e4e2;
+  --sel: #e1eeee;
+  --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --fonte-titulo: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --acento: #4fa6a9; --acento-escuro: #7dc2c4; --fundo: #161a1b; --janela: #1f2425; --cartao: #282e2f;
+    --texto: #e9eded; --texto-2: #a9b3b4; --linha: #374041; --verde: #8cc98e; --verde-fundo: #24352a;
+    --ambar: #e3b45c; --ambar-fundo: #3a3020; --vermelho: #f2a29b; --vermelho-fundo: #3d2523; --sel: #2c3a3b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --acento: #4fa6a9; --acento-escuro: #7dc2c4; --fundo: #161a1b; --janela: #1f2425; --cartao: #282e2f;
+  --texto: #e9eded; --texto-2: #a9b3b4; --linha: #374041; --verde: #8cc98e; --verde-fundo: #24352a;
+  --ambar: #e3b45c; --ambar-fundo: #3a3020; --vermelho: #f2a29b; --vermelho-fundo: #3d2523; --sel: #2c3a3b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.45 var(--fonte); }
+.pagina { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; display: grid; gap: 40px; }
+header.topo h1 { font: 600 28px/1.2 var(--fonte-titulo); margin: 0 0 8px; text-wrap: balance; }
+header.topo p { margin: 0; max-width: 70ch; color: var(--texto-2); }
+.indice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding: 0; list-style: none; }
+.indice a { display: inline-block; padding: 4px 12px; border: 1px solid var(--linha); border-radius: 999px; color: var(--texto); text-decoration: none; font-size: 13px; background: var(--cartao); }
+.indice a:hover { border-color: var(--acento); }
+.indice a:focus-visible, button:focus-visible, .nav a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+section.quadro { display: grid; gap: 10px; }
+.legenda { display: flex; gap: 12px; align-items: baseline; }
+.legenda b { font: 600 17px var(--fonte-titulo); }
+.legenda span { color: var(--texto-2); font-size: 14px; }
+
+.janela { display: grid; grid-template-columns: 208px 1fr; background: var(--janela); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,.08); }
+.lateral { border-right: 1px solid var(--linha); padding: 14px 8px; display: flex; flex-direction: column; gap: 2px; }
+.marca { font: 600 15px var(--fonte-titulo); padding: 4px 12px 14px; display: flex; gap: 8px; align-items: center; }
+.marca i { width: 18px; height: 18px; border-radius: 5px; background: var(--acento); display: inline-block; }
+.nav a { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 6px; color: var(--texto); text-decoration: none; position: relative; border: 1px solid transparent; }
+.nav a svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.nav a.ativo { background: var(--sel); font-weight: 600; }
+.nav a.ativo::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--acento); }
+.nav .sep { height: 1px; background: var(--linha); margin: 10px 8px; }
+.nav .mais { color: var(--texto-2); }
+
+.tela { padding: 28px 32px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.tela h2 { font: 600 26px/1.2 var(--fonte-titulo); margin: 0; text-wrap: balance; }
+.tela .sub { margin: -10px 0 0; color: var(--texto-2); }
+
+.cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; padding: 18px 20px; }
+.grade3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grade4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.acao { display: flex; flex-direction: column; gap: 8px; }
+.acao h3, .cartao h3 { margin: 0; font: 600 18px var(--fonte-titulo); }
+.acao p, .cartao p { margin: 0; color: var(--texto-2); }
+.acao .ic { width: 40px; height: 40px; border-radius: 10px; background: var(--sel); display: grid; place-items: center; color: var(--acento); }
+.acao .ic svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.acao .rodape { margin-top: auto; padding-top: 8px; }
+
+button { font: 600 14px var(--fonte); border-radius: 6px; padding: 7px 16px; border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); cursor: default; min-height: 34px; }
+button.primario { background: var(--acento-escuro); border-color: var(--acento-escuro); color: #fff; padding: 9px 22px; }
+:root[data-theme="dark"] button.primario { color: #0d1a1b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.primario { color: #0d1a1b; } }
+button.texto { border-color: transparent; background: transparent; color: var(--acento); padding-left: 4px; padding-right: 4px; }
+.botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.estado { display: grid; gap: 8px; }
+.linha-estado { display: flex; gap: 10px; align-items: center; }
+.ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.ok { background: var(--verde); } .atencao { background: var(--ambar); } .ruim { background: var(--vermelho); } .neutro { background: var(--texto-2); }
+.linha-estado .quieto { color: var(--texto-2); }
+
+.faixa { display: flex; gap: 14px; align-items: flex-start; border-radius: 8px; padding: 16px 18px; }
+.faixa.boa { background: var(--verde-fundo); }
+.faixa.alerta { background: var(--vermelho-fundo); }
+.faixa.aviso { background: var(--ambar-fundo); }
+.faixa .grande { font: 600 19px var(--fonte-titulo); margin: 0 0 2px; }
+.faixa p { margin: 0; }
+.faixa svg { width: 26px; height: 26px; flex: none; fill: none; stroke-width: 2; }
+.faixa.boa svg { stroke: var(--verde); } .faixa.alerta svg { stroke: var(--vermelho); } .faixa.aviso svg { stroke: var(--ambar); }
+
+.chave { display: flex; gap: 12px; align-items: center; }
+.chave .trilho { width: 40px; height: 20px; border-radius: 10px; background: var(--acento-escuro); position: relative; flex: none; }
+.chave .trilho::after { content: ""; position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.chave .trilho.desl { background: transparent; border: 1px solid var(--texto-2); }
+.chave .trilho.desl::after { left: 3px; right: auto; top: 2px; background: var(--texto-2); }
+
+.progresso { height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; }
+.progresso i { display: block; height: 100%; background: var(--acento); border-radius: 3px; }
+.mudo { color: var(--texto-2); font-size: 13px; }
+.mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; }
+
+.lista { display: grid; border: 1px solid var(--linha); border-radius: 8px; background: var(--cartao); }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding: 14px 18px; align-items: center; }
+.item + .item { border-top: 1px solid var(--linha); }
+.item .nome { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .porque { grid-column: 1 / -1; background: var(--janela); border-radius: 6px; padding: 10px 14px; color: var(--texto-2); font-size: 14px; }
+.item .porque ul { margin: 4px 0 0; padding-left: 18px; }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 1px; }
+.chip.ruim { background: var(--vermelho-fundo); color: var(--vermelho); }
+.chip.atencao { background: var(--ambar-fundo); color: var(--ambar); }
+
+.medidor { display: flex; flex-direction: column; gap: 4px; }
+.medidor .rot { color: var(--texto-2); font-size: 13px; }
+.medidor .num { font: 600 28px/1.1 var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+.medidor .palavra { font-size: 13px; font-weight: 600; }
+.medidor svg { width: 100%; height: 34px; }
+.palavra.ok-t { color: var(--verde); } .palavra.atencao-t { color: var(--ambar); } .palavra.neutro-t { color: var(--texto-2); }
+
+.fps { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: center; }
+.fps .num { font: 600 54px/1 var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+.fps svg.graf { width: 100%; height: 110px; }
+
+.disco { display: grid; gap: 6px; }
+.disco .barra { height: 12px; border-radius: 6px; background: var(--linha); overflow: hidden; }
+.disco .barra i { display: block; height: 100%; background: var(--acento); }
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela td { padding: 10px 0; border-top: 1px solid var(--linha); }
+.tabela td.tam { text-align: right; font-variant-numeric: tabular-nums; width: 90px; font-weight: 600; }
+.tabela td.bt { text-align: right; width: 220px; white-space: nowrap; }
+
+.folha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 22px; background: var(--janela); border: 1px dashed var(--linha); border-radius: 10px; }
+.folha figure { margin: 0; display: grid; gap: 8px; }
+.folha figcaption { font-size: 13px; color: var(--texto-2); }
+
+.ferramentas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ferramentas .cartao { display: flex; gap: 14px; align-items: center; justify-content: space-between; }
+.ferramentas .cartao::after { content: "›"; font-size: 24px; color: var(--texto-2); }
+
+.antes-depois { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+.antes-depois .cartao h3 { font-size: 15px; margin-bottom: 6px; }
+.antes-depois ul { margin: 0; padding-left: 18px; color: var(--texto-2); }
+
+@media (max-width: 860px) {
+  .janela { grid-template-columns: 1fr; }
+  .lateral { display: none; }
+  .grade3, .grade4, .ferramentas, .folha, .antes-depois { grid-template-columns: 1fr 1fr; }
+  .fps { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .grade3, .grade4, .ferramentas, .folha, .antes-depois { grid-template-columns: 1fr; }
+  .tela { padding: 20px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+
+<header class="topo">
+  <h1>CataCarniça mais simples: proposta de telas</h1>
+  <p>O app passa de 10 abas para 4. Cada tela responde uma pergunta e tem um botão principal. Os termos técnicos vão para "Detalhes". Isto é só um desenho: nada foi mudado no app ainda.</p>
+  <ul class="indice">
+    <li><a href="#inicio">1. Início</a></li>
+    <li><a href="#protecao">2. Proteção</a></li>
+    <li><a href="#verificando">3. Verificando</a></li>
+    <li><a href="#encontrou">4. Encontrou algo</a></li>
+    <li><a href="#nada">5. Nada encontrado</a></li>
+    <li><a href="#desempenho">6. Desempenho</a></li>
+    <li><a href="#espaco">7. Espaço em disco</a></li>
+    <li><a href="#ferramentas">8. Mais ferramentas</a></li>
+    <li><a href="#avisos">9. Avisos e erros</a></li>
+  </ul>
+</header>
+
+<section class="antes-depois" aria-label="O que muda">
+  <div class="cartao">
+    <h3>Hoje</h3>
+    <ul>
+      <li>10 abas no menu lateral</li>
+      <li>Vários parágrafos de aviso em cada tela</li>
+      <li>Termos como heurística, AMSI, SHA-256 e ETW na frente</li>
+      <li>Muitos botões com o mesmo peso</li>
+    </ul>
+  </div>
+  <div class="cartao">
+    <h3>Proposta</h3>
+    <ul>
+      <li>4 áreas: Início, Proteção, Desempenho, Espaço em disco</li>
+      <li>Uma frase por bloco; o resto em "Detalhes"</li>
+      <li>Palavras do dia a dia: vírus, placa de vídeo, pôr de lado</li>
+      <li>Um botão principal por tela; o resto fica em "Mais ferramentas"</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 1. INÍCIO ============ -->
+<section class="quadro" id="inicio">
+  <div class="legenda"><b>1. Início</b><span>O que aparece ao abrir o app</span></div>
+  <div class="janela">
+    <nav class="lateral nav" aria-label="Menu">
+      <div class="marca"><i></i>CataCarniça</div>
+      <a href="#inicio" class="ativo"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+      <a href="#protecao"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
+      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
+      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
+      <div class="sep"></div>
+      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
+    </nav>
+    <main class="tela">
+      <h2>Como está o seu PC</h2>
+      <div class="cartao estado">
+        <div class="linha-estado"><span class="ponto ok"></span>O antivírus do Windows está ligado.</div>
+        <div class="linha-estado"><span class="ponto ok"></span>Última procura por vírus: hoje, 14h20. Nada encontrado.</div>
+        <div class="linha-estado"><span class="ponto atencao"></span>Disco C quase cheio: sobram 18 GB de 476 GB.</div>
+      </div>
+      <div class="grade3">
+        <div class="cartao acao">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <h3>Procurar vírus</h3>
+          <p>Verifica Downloads e Área de Trabalho. Leva cerca de 1 minuto.</p>
+          <div class="rodape"><button class="primario">Verificar agora</button></div>
+        </div>
+        <div class="cartao acao">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg></span>
+          <h3>Ver se está pesado</h3>
+          <p>Mostra ao vivo o uso do processador, da placa de vídeo e da memória.</p>
+          <div class="rodape"><button>Abrir</button></div>
+        </div>
+        <div class="cartao acao">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg></span>
+          <h3>Liberar espaço</h3>
+          <p>Mostra o que mais ocupa o disco C e o que dá para apagar sem risco.</p>
+          <div class="rodape"><button>Abrir</button></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 2. PROTEÇÃO ============ -->
+<section class="quadro" id="protecao">
+  <div class="legenda"><b>2. Proteção</b><span>Antes de verificar</span></div>
+  <div class="janela">
+    <nav class="lateral nav" aria-label="Menu">
+      <div class="marca"><i></i>CataCarniça</div>
+      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+      <a href="#protecao" class="ativo"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
+      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
+      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
+      <div class="sep"></div>
+      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
+    </nav>
+    <main class="tela">
+      <h2>Proteção</h2>
+      <p class="sub">Procura vírus e arquivos suspeitos. O antivírus do Windows continua ligado.</p>
+      <div class="cartao acao">
+        <h3>Procurar vírus</h3>
+        <p>Vamos verificar Downloads e Área de Trabalho, onde chega quase tudo que vem da internet.</p>
+        <div class="botoes rodape"><button class="primario">Verificar agora</button><button>Escolher outra pasta…</button></div>
+      </div>
+      <div class="cartao">
+        <div class="chave"><span class="trilho"></span><div><b>Vigiar novos downloads</b><br><span class="mudo">Verifica cada arquivo baixado assim que termina. Só funciona com o CataCarniça aberto.</span></div></div>
+      </div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Última verificação: hoje, 14h20 · 1.284 arquivos · nada encontrado</span></div>
+      <div class="botoes"><button class="texto">Arquivos postos de lado (2)</button><button class="texto">Opções avançadas</button></div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 3. VERIFICANDO ============ -->
+<section class="quadro" id="verificando">
+  <div class="legenda"><b>3. Proteção</b><span>Verificando</span></div>
+  <div class="janela">
+    <nav class="lateral nav" aria-label="Menu">
+      <div class="marca"><i></i>CataCarniça</div>
+      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+      <a href="#protecao" class="ativo"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
+      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
+      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
+      <div class="sep"></div>
+      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
+    </nav>
+    <main class="tela">
+      <h2>Proteção</h2>
+      <p class="sub">Procura vírus e arquivos suspeitos. O antivírus do Windows continua ligado.</p>
+      <div class="cartao acao">
+        <h3>Verificando…</h3>
+        <p>812 de 1.284 arquivos</p>
+        <div class="progresso" role="progressbar" aria-valuenow="63" aria-valuemin="0" aria-valuemax="100"><i style="width:63%"></i></div>
+        <span class="mudo mono">Downloads\instaladores\driver-wifi.exe</span>
+        <div class="botoes rodape"><button>Parar</button></div>
+      </div>
+      <p class="mudo">Pode continuar usando o PC. Nada é apagado ou movido durante a verificação.</p>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 4. ENCONTROU ============ -->
+<section class="quadro" id="encontrou">
+  <div class="legenda"><b>4. Proteção</b><span>Encontrou algo (um item com "Por quê?" aberto)</span></div>
+  <div class="janela">
+    <nav class="lateral nav" aria-label="Menu">
+      <div class="marca"><i></i>CataCarniça</div>
+      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+      <a href="#protecao" class="ativo"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
+      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
+      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
+      <div class="sep"></div>
+      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
+    </nav>
+    <main class="tela">
+      <h2>Proteção</h2>
+      <div class="faixa alerta">
+        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>
+        <div><p class="grande">2 arquivos precisam da sua atenção</p><p>Verificamos 1.284 arquivos. Nada foi apagado.</p></div>
+      </div>
+      <div class="lista">
+        <div class="item">
+          <div><span class="nome">fatura-novembro.pdf.exe</span><span class="chip ruim">Vírus conhecido</span><br><span class="mudo">Downloads</span></div>
+          <div class="botoes"><button class="primario">Pôr de lado</button><button>Por quê?</button></div>
+          <div class="porque">
+            Este arquivo é idêntico a um vírus da lista pública MalwareBazaar (atualizada em 26/11). Ele também finge ser um PDF, mas é um programa.
+            <ul><li>"Pôr de lado" tranca o arquivo numa pasta segura do CataCarniça. Dá para desfazer.</li><li><button class="texto">Mostrar detalhes técnicos</button></li></ul>
+          </div>
+        </div>
+        <div class="item">
+          <div><span class="nome">trainer-jogo-v2.exe</span><span class="chip atencao">Parece suspeito</span><br><span class="mudo">Área de Trabalho</span></div>
+          <div class="botoes"><button>Pôr de lado</button><button>Por quê?</button></div>
+        </div>
+      </div>
+      <p class="mudo">"Parece suspeito" quer dizer que o arquivo se comporta como vírus costuma se comportar. Trainers e mods de jogos às vezes fazem o mesmo. Se você confia na origem, pode manter.</p>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 5. NADA ENCONTRADO ============ -->
+<section class="quadro" id="nada">
+  <div class="legenda"><b>5. Proteção</b><span>Nada encontrado</span></div>
+  <div class="janela">
+    <nav class="lateral nav" aria-label="Menu">
+      <div class="marca"><i></i>CataCarniça</div>
+      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+      <a href="#protecao" class="ativo"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
+      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
+      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
+      <div class="sep"></div>
+      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
+    </nav>
+    <main class="tela">
+      <h2>Proteção</h2>
+      <div class="faixa boa">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+        <div><p class="grande">Nada encontrado em 1.284 arquivos</p><p>Isso quer dizer que nenhum vírus conhecido apareceu. Não é garantia de PC 100% limpo.</p></div>
+      </div>
+      <div class="botoes"><button>Verificar de novo</button><button>Escolher outra pasta…</button></div>
+      <div class="cartao">
+        <div class="chave"><span class="trilho desl"></span><div><b>Vigiar novos downloads</b><br><span class="mudo">Desligado.</span></div></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 6. DESEMPENHO ============ -->
+<section class="quadro" id="desempenho">
+  <div class="legenda"><b>6. Desempenho</b><span>Ao vivo, com um jogo aberto</span></div>
+  <div class="janela">
+    <nav class="lateral nav" aria-label="Menu">
+      <div class="marca"><i></i>CataCarniça</div>
+      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+      <a href="#protecao"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
+      <a href="#desempenho" class="ativo"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
+      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
+      <div class="sep"></div>
+      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
+    </nav>
+    <main class="tela">
+      <h2>Desempenho</h2>
+      <p class="sub">Atualiza a cada segundo enquanto esta tela está aberta.</p>
+      <div class="grade4">
+        <div class="cartao medidor"><span class="rot">Processador</span><span class="num">23%</span><span class="palavra ok-t">Tranquilo</span><svg data-spark="23" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <div class="cartao medidor"><span class="rot">Placa de vídeo · 71 °C</span><span class="num">87%</span><span class="palavra atencao-t">Bem ocupada</span><svg data-spark="87" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <div class="cartao medidor"><span class="rot">Memória</span><span class="num">9,8 GB</span><span class="palavra ok-t">de 16 GB · Normal</span><svg data-spark="61" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <div class="cartao medidor"><span class="rot">Disco C</span><span class="num">2%</span><span class="palavra neutro-t">Parado</span><svg data-spark="4" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+      </div>
+      <div class="cartao">
+        <div class="fps">
+          <div>
+            <h3>FPS do jogo</h3>
+            <p class="mudo">Cyberpunk2077.exe</p>
+            <div class="num">118</div>
+            <p>Nos piores momentos: <b>84 FPS</b></p>
+          </div>
+          <svg class="graf" id="graf-fps" viewBox="0 0 400 110" preserveAspectRatio="none" role="img" aria-label="Tempo de cada quadro nos últimos 10 segundos, quase sempre perto de 8,5 ms, com dois picos"></svg>
+        </div>
+        <div class="botoes" style="margin-top:12px"><button class="primario">Gravar 60 segundos</button><button>Parar de medir</button></div>
+      </div>
+      <div class="botoes"><button class="texto">Ver todos os sensores (42)</button></div>
+      <p class="mudo">A temperatura do processador não aparece: o Windows só a libera para programas com driver especial.</p>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 7. ESPAÇO ============ -->
+<section class="quadro" id="espaco">
+  <div class="legenda"><b>7. Espaço em disco</b><span>Depois de clicar em "Ver o que ocupa mais"</span></div>
+  <div class="janela">
+    <nav class="lateral nav" aria-label="Menu">
+      <div class="marca"><i></i>CataCarniça</div>
+      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+      <a href="#protecao"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
+      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
+      <a href="#espaco" class="ativo"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
+      <div class="sep"></div>
+      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
+    </nav>
+    <main class="tela">
+      <h2>Espaço em disco</h2>
+      <div class="cartao disco">
+        <div class="botoes" style="justify-content:space-between"><b>Disco C</b><span class="mudo">sobram 18 GB de 476 GB</span></div>
+        <div class="barra"><i style="width:96%"></i></div>
+        <div class="botoes" style="justify-content:space-between; margin-top:8px"><b>Disco D</b><span class="mudo">sobram 610 GB de 931 GB</span></div>
+        <div class="barra"><i style="width:34%"></i></div>
+      </div>
+      <div class="cartao">
+        <h3>Dá para apagar sem risco</h3>
+        <table class="tabela">
+          <tr><td>Arquivos temporários com mais de 7 dias</td><td class="tam">4,2 GB</td><td class="bt"><button class="primario">Mandar para a Lixeira</button></td></tr>
+          <tr><td>Instaladores antigos em Downloads</td><td class="tam">6,8 GB</td><td class="bt"><button>Revisar…</button></td></tr>
+        </table>
+      </div>
+      <div class="cartao">
+        <h3>O que mais ocupa o disco C</h3>
+        <table class="tabela">
+          <tr><td>Jogos (Steam)</td><td class="tam">212 GB</td><td class="bt"><button>Abrir pasta</button></td></tr>
+          <tr><td>Downloads</td><td class="tam">38 GB</td><td class="bt"><button>Abrir pasta</button></td></tr>
+          <tr><td>Vídeos</td><td class="tam">27 GB</td><td class="bt"><button>Abrir pasta</button></td></tr>
+        </table>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 8. MAIS FERRAMENTAS ============ -->
+<section class="quadro" id="ferramentas">
+  <div class="legenda"><b>8. Mais ferramentas</b><span>O que sai do menu principal</span></div>
+  <div class="janela">
+    <nav class="lateral nav" aria-label="Menu">
+      <div class="marca"><i></i>CataCarniça</div>
+      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+      <a href="#protecao"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
+      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
+      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
+      <div class="sep"></div>
+      <a href="#ferramentas" class="mais ativo"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
+    </nav>
+    <main class="tela">
+      <h2>Mais ferramentas</h2>
+      <p class="sub">Para quando você precisar de algo específico.</p>
+      <div class="ferramentas">
+        <div class="cartao"><div><h3>Ficha do PC</h3><p>Processador, placa de vídeo, memória e discos instalados.</p></div></div>
+        <div class="cartao"><div><h3>Problemas do Windows</h3><p>Erros e travamentos recentes, explicados.</p></div></div>
+        <div class="cartao"><div><h3>Comparar jogos</h3><p>Compara duas gravações de FPS, por exemplo antes e depois de mudar um ajuste.</p></div></div>
+        <div class="cartao"><div><h3>Ajustes rápidos</h3><p>Plano de energia e atalhos para telas do Windows.</p></div></div>
+        <div class="cartao"><div><h3>Todos os sensores</h3><p>A lista completa, com mínimo, máximo e exportação.</p></div></div>
+        <div class="cartao"><div><h3>Configurações</h3><p>Histórico, privacidade, motor de verificação e listas de vírus.</p></div></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 9. AVISOS ============ -->
+<section class="quadro" id="avisos">
+  <div class="legenda"><b>9. Avisos e erros</b><span>Só as partes que mudam, cada uma no lugar onde aparece</span></div>
+  <div class="folha">
+    <figure>
+      <div class="faixa aviso">
+        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>
+        <div><p class="grande">Para medir FPS, abra como administrador</p><p>É uma exigência do Windows.</p><div class="botoes" style="margin-top:10px"><button>Reabrir como administrador</button></div></div>
+      </div>
+      <figcaption>Desempenho, cartão de FPS, sem permissão</figcaption>
+    </figure>
+    <figure>
+      <div class="cartao"><h3>FPS do jogo</h3><p>Abra o jogo e volte aqui. Ele aparece sozinho.</p></div>
+      <figcaption>Desempenho, cartão de FPS, nenhum jogo aberto</figcaption>
+    </figure>
+    <figure>
+      <div class="faixa aviso">
+        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>
+        <div><p class="grande">A lista de vírus conhecidos não foi baixada</p><p>Sem ela, só aparecem arquivos suspeitos.</p><div class="botoes" style="margin-top:10px"><button>Como baixar</button></div></div>
+      </div>
+      <figcaption>Proteção, acima do botão Verificar</figcaption>
+    </figure>
+    <figure>
+      <div class="faixa alerta">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.5"/></svg>
+        <div><p class="grande">Não deu para pôr de lado</p><p>Outro programa está usando este arquivo. Feche-o e tente de novo.</p></div>
+      </div>
+      <figcaption>Proteção, na linha do arquivo</figcaption>
+    </figure>
+  </div>
+</section>
+
+</div>
+<script>
+// Desenhos de exemplo: tendências suaves para os medidores e um traço de frametime com dois picos.
+(function () {
+  function ruido(i, s) { var x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); }
+  document.querySelectorAll('svg[data-spark]').forEach(function (svg, k) {
+    var alvo = +svg.getAttribute('data-spark'), pts = [];
+    for (var i = 0; i <= 30; i++) {
+      var v = Math.max(1, Math.min(99, alvo + (ruido(i, k) - .5) * 18 - (30 - i) * .15));
+      pts.push((i / 30 * 100).toFixed(1) + ',' + (32 - v / 100 * 30).toFixed(1));
+    }
+    var ns = 'http://www.w3.org/2000/svg';
+    var area = document.createElementNS(ns, 'polygon');
+    area.setAttribute('points', '0,34 ' + pts.join(' ') + ' 100,34');
+    area.setAttribute('style', 'fill:var(--acento);opacity:.12');
+    var linha = document.createElementNS(ns, 'polyline');
+    linha.setAttribute('points', pts.join(' '));
+    linha.setAttribute('style', 'fill:none;stroke:var(--acento);stroke-width:1.5;vector-effect:non-scaling-stroke');
+    svg.appendChild(area); svg.appendChild(linha);
+  });
+  var g = document.getElementById('graf-fps'), ns = 'http://www.w3.org/2000/svg', p = [];
+  var escala = function (ms) { return 100 - ms / 20 * 95; };
+  [8.33, 16.67].forEach(function (ref) {
+    var l = document.createElementNS(ns, 'line');
+    l.setAttribute('x1', 0); l.setAttribute('x2', 400); l.setAttribute('y1', escala(ref)); l.setAttribute('y2', escala(ref));
+    l.setAttribute('style', 'stroke:var(--linha);stroke-dasharray:4 4;vector-effect:non-scaling-stroke');
+    g.appendChild(l);
+  });
+  for (var i = 0; i <= 200; i++) {
+    var ms = 8.5 + (ruido(i, 9) - .5) * 1.4;
+    if (i === 62) ms = 15.8; if (i === 147) ms = 13.2;
+    p.push((i * 2) + ',' + escala(ms).toFixed(1));
+  }
+  var t = document.createElementNS(ns, 'polyline');
+  t.setAttribute('points', p.join(' '));
+  t.setAttribute('style', 'fill:none;stroke:var(--acento);stroke-width:1.5;vector-effect:non-scaling-stroke');
+  g.appendChild(t);
+})();
+</script>
+</body>
+</html>
