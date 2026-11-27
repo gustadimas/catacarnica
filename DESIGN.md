@@ -1,33 +1,47 @@
 # DESIGN.md · CataCarniça
 
-> If this file and the code disagree, the code wins until the person decides. Note the conflict under Open questions.
+> Se este arquivo e o código discordarem, vale o código até o Dev decidir. O conflito vai para Perguntas em aberto.
 
 ## Product
-App pessoal para Windows (desktop, janela de ~1180×780, mínimo 640×480) que responde três perguntas do dono do PC: "tem vírus?", "por que está pesado?" e "o que está ocupando espaço?". O resto (ficha de hardware, diagnóstico do Windows, comparação A/B de jogos, ajustes) é ferramenta avançada.
-Tela mais usada: Início. Trabalho dela: em 5 segundos, saber o estado do PC e começar uma das três ações com um clique.
+App pessoal para Windows (janela de 1180×780, mínimo 640×480). Responde três perguntas do dono do PC: "tem vírus?", "por que está pesado?" e "o que está ocupando espaço?". Ficha de hardware, problemas do Windows, comparação de jogos e ajustes são ferramentas de uso raro.
+Tela mais usada: Início. Trabalho dela: em 5 segundos, saber como o PC está e começar uma das três ações com um clique.
 
 ## Audience and voice
-Uma pessoa, o dono do PC, que joga e não é técnico em segurança ("eu não estou entendendo nada"). Português do Brasil, frases curtas, palavras do dia a dia: "vírus", "placa de vídeo", "pôr de lado" em vez de jargão (heurística, AMSI, ETW, SHA-256), que só aparece em "Detalhes". Datas 27/11, horas 14h20, tamanhos "212 GB".
-Cada bloco tem uma frase. Botões dizem o que acontece ("Verificar agora", "Pôr de lado"). Nunca prometer "PC limpo".
+Uma pessoa, o Dev, que joga e não é técnico em segurança. Disse sobre o app atual: "eu não estou entendendo nada".
+Português do Brasil, frases curtas, palavras do dia a dia ("vírus", "placa de vídeo", "pôr de lado"). Termos técnicos (heurística, AMSI, SHA-256, ETW) só em "Detalhes". Datas 27/11, horas 14h20, tamanhos "212 GB", números exatos ("1.284 arquivos", não "mais de mil").
+Uma frase por bloco. Botões dizem o que acontece ("Verificar agora"). O app nunca promete "PC limpo".
 
 ## Mood
-Words: calmo, direto, confiável. Never like: painel de antivírus comercial gritando em vermelho; dashboard técnico cheio de tabelas; "gamer RGB".
+Palavras: calmo e simples, confiável como o Windows, moderno e caprichado, com toque gamer na tela de Desempenho.
+Nunca assim: antivírus que assusta (vermelho em tudo, "SEU PC ESTÁ EM PERIGO"); painel técnico (tabelas enormes, siglas, números sem explicação, como o app de hoje); gamer exagerado (RGB, neon, brilho); cheio de propaganda (banners, ofertas, "upgrade").
 
 ## Brand
-Destaque azul-petróleo #0E6E73 (Themes/Tema.Petroleo.xaml), escuro #0A5458. Estados: verde #2E6B30, âmbar #8A5A00, vermelho #B3261E. WPF Fluent (ThemeMode=System: claro/escuro do Windows). Fonte do sistema (Segoe UI Variable). Ícones Segoe Fluent Icons.
+Design system no código: `src/CataCarnica.App/Themes/Tema.Petroleo.xaml` sobre o WPF Fluent (ThemeMode=System, claro/escuro do Windows).
+Destaque azul-petróleo #0E6E73, escuro #0A5458. Estados: verde #2E6B30, âmbar #8A5A00, vermelho #B3261E (o vermelho só para "vírus conhecido" e erro). Fonte do sistema (Segoe UI Variable). Ícones Segoe Fluent Icons.
 
 ## References
-- Configurações do Windows 11 — take: navegação lateral curta, cartões com uma ação; avoid: excesso de subpáginas.
-- Segurança do Windows — take: uma frase de estado por área com ícone de status; avoid: links soltos sem explicação.
+- Segurança do Windows — pegar: uma linha de estado por área, ícone verde/amarelo e um botão; evitar: links soltos sem explicação (assumido).
+- Configurações do Windows 11 — pegar: menu lateral curto, cartões limpos, cada coisa no seu lugar; evitar: subpáginas demais (assumido).
+- Xbox Game Bar — pegar: FPS e uso em números grandes com gráfico pequeno; evitar: janelas flutuantes por cima de tudo (assumido).
+- App da NVIDIA / AMD Adrenalin — pegar: tela de desempenho escura e focada; evitar: abas dentro de abas, brilho e propaganda (assumido).
 
 ## Constraints
-WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste respeitado. Navegação por teclado com foco visível. No máximo um botão principal por tela. Texto explicativo longo só em "Detalhes"/"Opções avançadas".
+WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste respeitado. Teclado com foco visível. No máximo um botão principal por tela. Texto longo só em "Detalhes" ou "Opções avançadas". Movimento só para progresso e mudança de estado.
 
 ## Decisions log
-- 2026-11-27 — Navegação reduzida de 10 abas para 4 (Início, Proteção, Desempenho, Espaço) + "Mais ferramentas" — o Dev disse que não entende nada no app atual; as três perguntas cobrem o uso real.
-- 2026-11-27 — Jargão vai para "Detalhes" — o resultado principal é uma frase simples; os motores, hashes e códigos continuam acessíveis para quem quiser.
-- 2026-11-27 — Mockup em HTML antes de mexer no WPF — o Dev escolheu "mockup primeiro".
+- 2026-11-27 — Navegação de 10 abas para 4 (Início, Proteção, Desempenho, Espaço em disco) + "Mais ferramentas" — o Dev não entende o app atual; regra do "Swiss Knife Index" (revenue-centric-design): esconder o que é pouco usado, sem apagar.
+- 2026-11-27 — Um botão principal por tela, o resto com menos peso — efeito Von Restorff (revenue-centric-design) e regra "no máximo uma ação principal" (craft-critique).
+- 2026-11-27 — Primeira abertura nunca mostra tela vazia: o Início leva direto a "Verificar agora" — "nunca entregue um painel vazio" e "entregue o resultado antes de ensinar" (revenue-centric-design).
+- 2026-11-27 — Todo número vem com significado ("87% · normal durante jogo") — "informação sem contexto é spam" (revenue-centric-design, painéis).
+- 2026-11-27 — Textos revisados com a skill humanizer — frases diretas, sem enfeite nem termos de IA.
+- 2026-11-27 — Desenho em HTML antes de mexer no WPF; os tokens do HTML copiam o Tema.Petroleo.xaml — o Dev escolheu "mockup primeiro". Importação para ferramenta de design (Figma etc.) não se aplica: não há ferramenta de design no projeto.
+
+- 2026-11-27 — "Vigiar novos downloads" vem ligado por padrão — escolha do Dev; é tudo local e só com o app aberto ("o padrão é a decisão que você toma pelo usuário", revenue-centric-design).
+- 2026-11-27 — Brief e lista de estados aprovados pelo Dev; desenho de 5 áreas com folhas de estado em docs/mockup/index.html.
+- 2026-11-27 — Painel do jogo escuro mesmo no tema claro — toque gamer pedido, limitado a um painel (referências Game Bar e NVIDIA/AMD).
+- 2026-11-27 — Nome de arquivo em uma linha com reticências; etiqueta e pasta na linha de baixo — nomes longos quebravam a linha (craft-critique).
 
 ## Open questions
-- Nome de "Pôr de lado" (quarentena) é claro? (assumido)
-- A verificação rápida padrão (Downloads + Área de Trabalho) cobre o que o Dev espera de "procurar vírus"? (assumido)
+- "Pôr de lado" é um nome claro para a quarentena? (assumido)
+- A verificação rápida (Downloads + Área de Trabalho) é o que o Dev espera de "procurar vírus"? (assumido)
+- O que pegar e o que evitar de cada referência foi deduzido das respostas (assumido).

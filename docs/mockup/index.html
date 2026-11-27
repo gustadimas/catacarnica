@@ -116,7 +116,10 @@ button.texto { border-color: transparent; background: transparent; color: var(--
 .lista { display: grid; border: 1px solid var(--linha); border-radius: 8px; background: var(--cartao); }
 .item { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding: 14px 18px; align-items: center; }
 .item + .item { border-top: 1px solid var(--linha); }
-.item .nome { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .nome { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item > div:first-child { min-width: 0; }
+.item .chip { margin-left: 0; margin-right: 6px; }
+button.texto { white-space: nowrap; }
 .item .porque { grid-column: 1 / -1; background: var(--janela); border-radius: 6px; padding: 10px 14px; color: var(--texto-2); font-size: 14px; }
 .item .porque ul { margin: 4px 0 0; padding-left: 18px; }
 .chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 1px; }
@@ -165,105 +168,96 @@ button.texto { border-color: transparent; background: transparent; color: var(--
   .tela { padding: 20px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* --- v2: painel gamer, folhas de estado, avisos em linha --- */
+.painel-jogo { background: #101617; color: #e9eded; border-radius: 10px; padding: 18px 20px; display: grid; gap: 12px; }
+.painel-jogo .mudo { color: #9fb0b1; }
+.painel-jogo h3 { color: #e9eded; }
+.painel-jogo .num { font: 600 56px/1 var(--fonte-titulo); font-variant-numeric: tabular-nums; color: #fff; }
+.painel-jogo .unid { font-size: 18px; color: #9fb0b1; margin-left: 6px; }
+.painel-jogo svg.graf { width: 100%; height: 110px; }
+.painel-jogo button { background: #1f2a2b; border-color: #34484a; color: #e9eded; }
+.painel-jogo button.primario { background: #4fa6a9; border-color: #4fa6a9; color: #0d1a1b; }
+.painel-jogo .cols { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: center; }
+.linha-aviso { grid-column: 1 / -1; font-size: 14px; display: flex; gap: 8px; align-items: center; color: var(--texto-2); }
+.linha-aviso.erro { color: var(--vermelho); }
+.desfazer { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; background: var(--sel); border-radius: 8px; }
+.folha .cartao, .folha .faixa { margin: 0; }
+.folha h4 { grid-column: 1 / -1; margin: 0; font: 600 15px var(--fonte-titulo); color: var(--texto-2); }
+.vazio { text-align: center; padding: 28px; color: var(--texto-2); }
+.selec { display: flex; gap: 8px; align-items: center; background: #1f2a2b; border: 1px solid #34484a; border-radius: 6px; padding: 6px 10px; }
+.cabeca-lista { display: flex; justify-content: space-between; align-items: center; }
+@media (max-width: 860px) { .painel-jogo .cols { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="pagina">
 
 <header class="topo">
-  <h1>CataCarniça mais simples: proposta de telas</h1>
-  <p>O app passa de 10 abas para 4. Cada tela responde uma pergunta e tem um botão principal. Os termos técnicos vão para "Detalhes". Isto é só um desenho: nada foi mudado no app ainda.</p>
+  <h1>CataCarniça mais simples: telas e estados</h1>
+  <p>Desenho feito com as skills craft, humanizer e revenue-centric-design, a partir do brief aprovado. São 4 áreas, com um botão principal em cada tela. Cada tela aparece com os estados que você aprovou. Nada foi mudado no app ainda.</p>
   <ul class="indice">
-    <li><a href="#inicio">1. Início</a></li>
-    <li><a href="#protecao">2. Proteção</a></li>
-    <li><a href="#verificando">3. Verificando</a></li>
-    <li><a href="#encontrou">4. Encontrou algo</a></li>
-    <li><a href="#nada">5. Nada encontrado</a></li>
-    <li><a href="#desempenho">6. Desempenho</a></li>
-    <li><a href="#espaco">7. Espaço em disco</a></li>
-    <li><a href="#ferramentas">8. Mais ferramentas</a></li>
-    <li><a href="#avisos">9. Avisos e erros</a></li>
+    <li><a href="#inicio">1 · Início</a></li>
+    <li><a href="#protecao">2 · Proteção</a></li>
+    <li><a href="#desempenho">3 · Desempenho</a></li>
+    <li><a href="#espaco">4 · Espaço em disco</a></li>
+    <li><a href="#ferramentas">5 · Mais ferramentas</a></li>
+    <li><a href="#revisao">O que as skills mudaram</a></li>
   </ul>
 </header>
 
-<section class="antes-depois" aria-label="O que muda">
-  <div class="cartao">
-    <h3>Hoje</h3>
-    <ul>
-      <li>10 abas no menu lateral</li>
-      <li>Vários parágrafos de aviso em cada tela</li>
-      <li>Termos como heurística, AMSI, SHA-256 e ETW na frente</li>
-      <li>Muitos botões com o mesmo peso</li>
-    </ul>
-  </div>
-  <div class="cartao">
-    <h3>Proposta</h3>
-    <ul>
-      <li>4 áreas: Início, Proteção, Desempenho, Espaço em disco</li>
-      <li>Uma frase por bloco; o resto em "Detalhes"</li>
-      <li>Palavras do dia a dia: vírus, placa de vídeo, pôr de lado</li>
-      <li>Um botão principal por tela; o resto fica em "Mais ferramentas"</li>
-    </ul>
-  </div>
-</section>
-
-<!-- ============ 1. INÍCIO ============ -->
+<!-- ================= 1 · INÍCIO ================= -->
 <section class="quadro" id="inicio">
-  <div class="legenda"><b>1. Início</b><span>O que aparece ao abrir o app</span></div>
-  <div class="janela">
-    <nav class="lateral nav" aria-label="Menu">
-      <div class="marca"><i></i>CataCarniça</div>
-      <a href="#inicio" class="ativo"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
-      <a href="#protecao"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
-      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
-      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
-      <div class="sep"></div>
-      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
-    </nav>
+  <div class="legenda"><b>1 · Início · padrão</b><span>Já verificou antes; disco C quase cheio</span></div>
+  <div class="janela" data-ativo="inicio">
     <main class="tela">
       <h2>Como está o seu PC</h2>
       <div class="cartao estado">
         <div class="linha-estado"><span class="ponto ok"></span>O antivírus do Windows está ligado.</div>
-        <div class="linha-estado"><span class="ponto ok"></span>Última procura por vírus: hoje, 14h20. Nada encontrado.</div>
-        <div class="linha-estado"><span class="ponto atencao"></span>Disco C quase cheio: sobram 18 GB de 476 GB.</div>
+        <div class="linha-estado"><span class="ponto ok"></span>Última procura por vírus: hoje, 14h20. Nada encontrado em 1.284 arquivos.</div>
+        <div class="linha-estado"><span class="ponto atencao"></span>Disco C quase cheio: sobram 18 GB de 476 GB.<button class="texto">Liberar espaço</button></div>
       </div>
       <div class="grade3">
-        <div class="cartao acao">
-          <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <h3>Procurar vírus</h3>
-          <p>Verifica Downloads e Área de Trabalho. Leva cerca de 1 minuto.</p>
-          <div class="rodape"><button class="primario">Verificar agora</button></div>
-        </div>
-        <div class="cartao acao">
-          <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg></span>
-          <h3>Ver se está pesado</h3>
-          <p>Mostra ao vivo o uso do processador, da placa de vídeo e da memória.</p>
-          <div class="rodape"><button>Abrir</button></div>
-        </div>
-        <div class="cartao acao">
-          <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg></span>
-          <h3>Liberar espaço</h3>
-          <p>Mostra o que mais ocupa o disco C e o que dá para apagar sem risco.</p>
-          <div class="rodape"><button>Abrir</button></div>
-        </div>
+        <div class="cartao acao"><span class="ic" data-ic="escudo"></span><h3>Procurar vírus</h3><p>Verifica Downloads e Área de Trabalho. Leva cerca de 1 minuto.</p><div class="rodape"><button class="primario">Verificar agora</button></div></div>
+        <div class="cartao acao"><span class="ic" data-ic="medidor"></span><h3>Ver se está pesado</h3><p>Mostra ao vivo o processador, a placa de vídeo e a memória.</p><div class="rodape"><button>Abrir</button></div></div>
+        <div class="cartao acao"><span class="ic" data-ic="disco"></span><h3>Liberar espaço</h3><p>Mostra o que mais ocupa o disco C e o que dá para apagar sem risco.</p><div class="rodape"><button>Abrir</button></div></div>
       </div>
     </main>
   </div>
 </section>
 
-<!-- ============ 2. PROTEÇÃO ============ -->
+<section class="quadro">
+  <div class="legenda"><b>1 · Início · primeira vez</b><span>Nunca verificou: a tela leva direto ao primeiro resultado</span></div>
+  <div class="janela" data-ativo="inicio">
+    <main class="tela">
+      <h2>Bem-vindo ao CataCarniça</h2>
+      <p class="sub">Comece pela verificação. Em cerca de 1 minuto você sabe se tem vírus conhecido nos seus downloads.</p>
+      <div class="cartao acao">
+        <span class="ic" data-ic="escudo"></span>
+        <h3>Procurar vírus em Downloads e Área de Trabalho</h3>
+        <p>Nada é apagado ou movido. Você decide o que fazer com o que aparecer.</p>
+        <div class="rodape"><button class="primario">Verificar agora</button></div>
+      </div>
+      <div class="cartao estado">
+        <div class="linha-estado"><span class="ponto ok"></span>O antivírus do Windows está ligado.</div>
+        <div class="linha-estado"><span class="ponto neutro"></span>Você ainda não verificou este PC com o CataCarniça.</div>
+      </div>
+      <div class="botoes"><button>Ver se está pesado</button><button>Liberar espaço</button></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>1 · Início · folha de estados</b><span>Só a linha que muda</span></div>
+  <div class="folha">
+    <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto atencao"></span>O antivírus do Windows está desligado.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Antivírus do Windows desligado</figcaption></figure>
+    <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto neutro"></span>Não deu para ver o estado do antivírus do Windows.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Não deu para ler (nunca mostrado como "desligado")</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= 2 · PROTEÇÃO ================= -->
 <section class="quadro" id="protecao">
-  <div class="legenda"><b>2. Proteção</b><span>Antes de verificar</span></div>
-  <div class="janela">
-    <nav class="lateral nav" aria-label="Menu">
-      <div class="marca"><i></i>CataCarniça</div>
-      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
-      <a href="#protecao" class="ativo"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
-      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
-      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
-      <div class="sep"></div>
-      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
-    </nav>
+  <div class="legenda"><b>2 · Proteção · pronta</b><span>Vigiar downloads ligado por padrão</span></div>
+  <div class="janela" data-ativo="protecao">
     <main class="tela">
       <h2>Proteção</h2>
       <p class="sub">Procura vírus e arquivos suspeitos. O antivírus do Windows continua ligado.</p>
@@ -272,28 +266,16 @@ button.texto { border-color: transparent; background: transparent; color: var(--
         <p>Vamos verificar Downloads e Área de Trabalho, onde chega quase tudo que vem da internet.</p>
         <div class="botoes rodape"><button class="primario">Verificar agora</button><button>Escolher outra pasta…</button></div>
       </div>
-      <div class="cartao">
-        <div class="chave"><span class="trilho"></span><div><b>Vigiar novos downloads</b><br><span class="mudo">Verifica cada arquivo baixado assim que termina. Só funciona com o CataCarniça aberto.</span></div></div>
-      </div>
+      <div class="cartao"><div class="chave"><span class="trilho"></span><div><b>Vigiar novos downloads</b><br><span class="mudo">Ligado. Cada arquivo baixado é verificado assim que termina, enquanto o CataCarniça estiver aberto.</span></div></div></div>
       <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Última verificação: hoje, 14h20 · 1.284 arquivos · nada encontrado</span></div>
       <div class="botoes"><button class="texto">Arquivos postos de lado (2)</button><button class="texto">Opções avançadas</button></div>
     </main>
   </div>
 </section>
 
-<!-- ============ 3. VERIFICANDO ============ -->
-<section class="quadro" id="verificando">
-  <div class="legenda"><b>3. Proteção</b><span>Verificando</span></div>
-  <div class="janela">
-    <nav class="lateral nav" aria-label="Menu">
-      <div class="marca"><i></i>CataCarniça</div>
-      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
-      <a href="#protecao" class="ativo"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
-      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
-      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
-      <div class="sep"></div>
-      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
-    </nav>
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · verificando</b><span>A barra e o botão mantêm o tamanho do começo ao fim</span></div>
+  <div class="janela" data-ativo="protecao">
     <main class="tela">
       <h2>Proteção</h2>
       <p class="sub">Procura vírus e arquivos suspeitos. O antivírus do Windows continua ligado.</p>
@@ -301,7 +283,7 @@ button.texto { border-color: transparent; background: transparent; color: var(--
         <h3>Verificando…</h3>
         <p>812 de 1.284 arquivos</p>
         <div class="progresso" role="progressbar" aria-valuenow="63" aria-valuemin="0" aria-valuemax="100"><i style="width:63%"></i></div>
-        <span class="mudo mono">Downloads\instaladores\driver-wifi.exe</span>
+        <span class="mudo mono">Downloads\Instaladores\NVIDIA\566.36-desktop-win10-win11-64bit-international-dch-whql.exe</span>
         <div class="botoes rodape"><button>Parar</button></div>
       </div>
       <p class="mudo">Pode continuar usando o PC. Nada é apagado ou movido durante a verificação.</p>
@@ -309,164 +291,190 @@ button.texto { border-color: transparent; background: transparent; color: var(--
   </div>
 </section>
 
-<!-- ============ 4. ENCONTROU ============ -->
-<section class="quadro" id="encontrou">
-  <div class="legenda"><b>4. Proteção</b><span>Encontrou algo (um item com "Por quê?" aberto)</span></div>
-  <div class="janela">
-    <nav class="lateral nav" aria-label="Menu">
-      <div class="marca"><i></i>CataCarniça</div>
-      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
-      <a href="#protecao" class="ativo"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
-      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
-      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
-      <div class="sep"></div>
-      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
-    </nav>
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · encontrou 40 itens</b><span>Lista longa, nomes longos, um item já removido pelo Windows, um em uso e um posto de lado</span></div>
+  <div class="janela" data-ativo="protecao">
     <main class="tela">
       <h2>Proteção</h2>
       <div class="faixa alerta">
-        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>
-        <div><p class="grande">2 arquivos precisam da sua atenção</p><p>Verificamos 1.284 arquivos. Nada foi apagado.</p></div>
+        <span data-ic="alerta"></span>
+        <div><p class="grande">40 arquivos precisam da sua atenção</p><p>Verificamos 1.284 arquivos em 52 segundos. Nada foi apagado.</p></div>
       </div>
+      <div class="desfazer"><span>"keygen_photoshop_2026.exe" foi posto de lado.</span><button class="texto">Desfazer</button></div>
+      <div class="cabeca-lista"><b>1 vírus conhecido · 39 parecem suspeitos</b><button>Pôr de lado todos os 40…</button></div>
       <div class="lista">
         <div class="item">
-          <div><span class="nome">fatura-novembro.pdf.exe</span><span class="chip ruim">Vírus conhecido</span><br><span class="mudo">Downloads</span></div>
+          <div><span class="nome" title="fatura-novembro-2026-banco-do-brasil-segunda-via.pdf.exe">fatura-novembro-2026-banco-do-brasil-segunda-via.pdf.exe</span><span class="chip ruim">Vírus conhecido</span><span class="mudo">Downloads</span></div>
           <div class="botoes"><button class="primario">Pôr de lado</button><button>Por quê?</button></div>
-          <div class="porque">
-            Este arquivo é idêntico a um vírus da lista pública MalwareBazaar (atualizada em 26/11). Ele também finge ser um PDF, mas é um programa.
-            <ul><li>"Pôr de lado" tranca o arquivo numa pasta segura do CataCarniça. Dá para desfazer.</li><li><button class="texto">Mostrar detalhes técnicos</button></li></ul>
-          </div>
+          <div class="porque">Este arquivo é idêntico a um vírus da lista pública MalwareBazaar, atualizada em 26/11. Ele também finge ser um PDF, mas é um programa.
+            <ul><li>"Pôr de lado" tranca o arquivo numa pasta segura do CataCarniça. Dá para desfazer.</li><li><button class="texto">Mostrar detalhes técnicos</button></li></ul></div>
         </div>
         <div class="item">
-          <div><span class="nome">trainer-jogo-v2.exe</span><span class="chip atencao">Parece suspeito</span><br><span class="mudo">Área de Trabalho</span></div>
+          <div><span class="nome" title="trainer-elden-ring-v1.16-plus-38.exe">trainer-elden-ring-v1.16-plus-38.exe</span><span class="chip atencao">Parece suspeito</span><span class="mudo">Área de Trabalho</span></div>
+          <div class="botoes"><button>Pôr de lado</button><button>Por quê?</button></div>
+          <div class="linha-aviso erro">Outro programa está usando este arquivo. Feche-o e tente de novo.</div>
+        </div>
+        <div class="item">
+          <div><span class="nome" title="setup_driver_wifi.exe">setup_driver_wifi.exe</span><span class="chip atencao">Parece suspeito</span><span class="mudo">Downloads</span></div>
+          <div class="botoes"><button>Pôr de lado</button><button>Por quê?</button></div>
+          <div class="linha-aviso">O antivírus do Windows já removeu este arquivo.</div>
+        </div>
+        <div class="item">
+          <div><span class="nome" title="mod-menu-loader.dll">mod-menu-loader.dll</span><span class="chip atencao">Parece suspeito</span><span class="mudo">Downloads\mods</span></div>
           <div class="botoes"><button>Pôr de lado</button><button>Por quê?</button></div>
         </div>
       </div>
-      <p class="mudo">"Parece suspeito" quer dizer que o arquivo se comporta como vírus costuma se comportar. Trainers e mods de jogos às vezes fazem o mesmo. Se você confia na origem, pode manter.</p>
+      <div class="botoes"><button class="texto">Mostrar todos (40)</button></div>
+      <p class="mudo">"Parece suspeito" quer dizer que o arquivo faz coisas que vírus costumam fazer. Trainers e mods de jogos às vezes fazem o mesmo. Se você confia na origem, pode manter.</p>
     </main>
   </div>
 </section>
 
-<!-- ============ 5. NADA ENCONTRADO ============ -->
-<section class="quadro" id="nada">
-  <div class="legenda"><b>5. Proteção</b><span>Nada encontrado</span></div>
-  <div class="janela">
-    <nav class="lateral nav" aria-label="Menu">
-      <div class="marca"><i></i>CataCarniça</div>
-      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
-      <a href="#protecao" class="ativo"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
-      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
-      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
-      <div class="sep"></div>
-      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
-    </nav>
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · nada encontrado</b><span>Fim positivo e honesto</span></div>
+  <div class="janela" data-ativo="protecao">
     <main class="tela">
       <h2>Proteção</h2>
       <div class="faixa boa">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-        <div><p class="grande">Nada encontrado em 1.284 arquivos</p><p>Isso quer dizer que nenhum vírus conhecido apareceu. Não é garantia de PC 100% limpo.</p></div>
+        <span data-ic="ok"></span>
+        <div><p class="grande">Pronto: nada encontrado em 1.284 arquivos</p><p>Levou 52 segundos. Nenhum vírus conhecido apareceu, o que não garante um PC 100% limpo.</p></div>
       </div>
       <div class="botoes"><button>Verificar de novo</button><button>Escolher outra pasta…</button></div>
-      <div class="cartao">
-        <div class="chave"><span class="trilho desl"></span><div><b>Vigiar novos downloads</b><br><span class="mudo">Desligado.</span></div></div>
-      </div>
+      <div class="cartao"><div class="chave"><span class="trilho"></span><div><b>Vigiar novos downloads</b><br><span class="mudo">Ligado.</span></div></div></div>
     </main>
   </div>
 </section>
 
-<!-- ============ 6. DESEMPENHO ============ -->
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · arquivos postos de lado</b><span>Com 2 itens; vazio na folha abaixo</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Arquivos postos de lado</h2>
+      <p class="sub">Ficam trancados e não rodam. Você pode devolvê-los ao lugar ou apagar de vez.</p>
+      <div class="lista">
+        <div class="item"><div><span class="nome">keygen_photoshop_2026.exe</span><br><span class="mudo">Posto de lado hoje, 14h31 · era de Downloads · parecia suspeito</span></div><div class="botoes"><button>Devolver</button><button>Apagar de vez…</button></div></div>
+        <div class="item"><div><span class="nome">fatura-outubro.pdf.exe</span><br><span class="mudo">Posto de lado em 02/11, 09h12 · era de Downloads · vírus conhecido</span></div><div class="botoes"><button>Devolver</button><button>Apagar de vez…</button></div></div>
+      </div>
+      <div class="botoes"><button class="texto">Voltar para Proteção</button></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · folha de estados</b><span>Só as partes que mudam, no lugar onde aparecem</span></div>
+  <div class="folha">
+    <figure><div class="faixa aviso"><span data-ic="alerta"></span><div><p class="grande">A lista de vírus conhecidos não foi baixada</p><p>Sem ela, só aparecem arquivos suspeitos.</p><div class="botoes" style="margin-top:10px"><button>Como baixar</button></div></div></div><figcaption>Acima do botão Verificar, enquanto a lista não existir</figcaption></figure>
+    <figure><div class="cartao acao"><h3>Verificando…</h3><p>3.912 de 48.207 arquivos</p><div class="progresso"><i style="width:8%"></i></div><span class="mudo">Ainda trabalhando: pastas grandes levam alguns minutos.</span></div><figcaption>Demorando (depois de 10 segundos)</figcaption></figure>
+    <figure><div class="faixa aviso"><span data-ic="pausa"></span><div><p class="grande">Você parou a verificação</p><p>812 de 1.284 arquivos verificados, nada encontrado neles.</p><div class="botoes" style="margin-top:10px"><button>Continuar de onde parou</button></div></div></div><figcaption>Parada por você (não é erro)</figcaption></figure>
+    <figure><div class="cartao"><div class="linha-estado"><span class="ponto atencao"></span>3 arquivos não puderam ser lidos (em uso ou sem permissão).<button class="texto">Ver quais</button></div></div><figcaption>Abaixo do resultado, quando alguns não deram para ler</figcaption></figure>
+    <figure><div class="cartao"><div class="linha-estado"><span class="ponto ruim"></span><span><b>Download suspeito:</b> crack-gta6-pc.zip.exe</span><button class="texto">Ver</button></div></div><figcaption>Aviso do "Vigiar novos downloads", dentro do app</figcaption></figure>
+    <figure><div class="lista"><div class="vazio">Nenhum arquivo posto de lado.</div></div><figcaption>Arquivos postos de lado, vazio</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= 3 · DESEMPENHO ================= -->
 <section class="quadro" id="desempenho">
-  <div class="legenda"><b>6. Desempenho</b><span>Ao vivo, com um jogo aberto</span></div>
-  <div class="janela">
-    <nav class="lateral nav" aria-label="Menu">
-      <div class="marca"><i></i>CataCarniça</div>
-      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
-      <a href="#protecao"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
-      <a href="#desempenho" class="ativo"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
-      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
-      <div class="sep"></div>
-      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
-    </nav>
+  <div class="legenda"><b>3 · Desempenho · ao vivo, medindo FPS</b><span>Toque gamer só no painel do jogo</span></div>
+  <div class="janela" data-ativo="desempenho">
     <main class="tela">
       <h2>Desempenho</h2>
       <p class="sub">Atualiza a cada segundo enquanto esta tela está aberta.</p>
       <div class="grade4">
         <div class="cartao medidor"><span class="rot">Processador</span><span class="num">23%</span><span class="palavra ok-t">Tranquilo</span><svg data-spark="23" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-        <div class="cartao medidor"><span class="rot">Placa de vídeo · 71 °C</span><span class="num">87%</span><span class="palavra atencao-t">Bem ocupada</span><svg data-spark="87" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <div class="cartao medidor"><span class="rot">Placa de vídeo · 71 °C</span><span class="num">87%</span><span class="palavra atencao-t">Normal em jogo</span><svg data-spark="87" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
         <div class="cartao medidor"><span class="rot">Memória</span><span class="num">9,8 GB</span><span class="palavra ok-t">de 16 GB · Normal</span><svg data-spark="61" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
         <div class="cartao medidor"><span class="rot">Disco C</span><span class="num">2%</span><span class="palavra neutro-t">Parado</span><svg data-spark="4" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg></div>
       </div>
-      <div class="cartao">
-        <div class="fps">
+      <div class="painel-jogo">
+        <div class="cols">
           <div>
             <h3>FPS do jogo</h3>
             <p class="mudo">Cyberpunk2077.exe</p>
-            <div class="num">118</div>
+            <div><span class="num">118</span><span class="unid">FPS</span></div>
             <p>Nos piores momentos: <b>84 FPS</b></p>
           </div>
-          <svg class="graf" id="graf-fps" viewBox="0 0 400 110" preserveAspectRatio="none" role="img" aria-label="Tempo de cada quadro nos últimos 10 segundos, quase sempre perto de 8,5 ms, com dois picos"></svg>
+          <svg class="graf" data-graf="1" viewBox="0 0 400 110" preserveAspectRatio="none" role="img" aria-label="Tempo de cada quadro nos últimos 10 segundos, quase sempre perto de 8,5 ms, com dois picos"></svg>
         </div>
-        <div class="botoes" style="margin-top:12px"><button class="primario">Gravar 60 segundos</button><button>Parar de medir</button></div>
+        <div class="botoes"><button class="primario">Gravar 60 segundos</button><button>Parar de medir</button></div>
       </div>
       <div class="botoes"><button class="texto">Ver todos os sensores (42)</button></div>
-      <p class="mudo">A temperatura do processador não aparece: o Windows só a libera para programas com driver especial.</p>
     </main>
   </div>
 </section>
 
-<!-- ============ 7. ESPAÇO ============ -->
+<section class="quadro">
+  <div class="legenda"><b>3 · Desempenho · folha de estados</b><span>Medidores e painel do jogo</span></div>
+  <div class="folha">
+    <h4>Medidores</h4>
+    <figure><div class="cartao medidor"><span class="rot">Placa de vídeo</span><span class="num">—</span><span class="palavra neutro-t">Lendo…</span><svg viewBox="0 0 100 34" aria-hidden="true"></svg></div><figcaption>Carregando (primeiro segundo), mesmo tamanho</figcaption></figure>
+    <figure><div class="cartao medidor"><span class="rot">Temperatura do processador</span><span class="num">—</span><span class="palavra neutro-t">Não disponível</span><button class="texto" style="align-self:flex-start">Por quê?</button></div><figcaption>Dado indisponível. "Por quê?": o Windows só libera esse dado para programas com driver especial.</figcaption></figure>
+    <h4>Painel do jogo</h4>
+    <figure><div class="painel-jogo"><h3>FPS do jogo</h3><p>Para medir FPS, o Windows exige abrir o CataCarniça como administrador.</p><div class="botoes"><button class="primario">Reabrir como administrador</button></div></div><figcaption>Sem permissão</figcaption></figure>
+    <figure><div class="painel-jogo"><h3>FPS do jogo</h3><p class="mudo">Abra o jogo e volte aqui. Ele aparece sozinho.</p></div><figcaption>Nenhum jogo aberto</figcaption></figure>
+    <figure><div class="painel-jogo"><div><span class="num">117</span><span class="unid">FPS</span></div><div class="botoes"><button class="primario" style="min-width:178px">Gravando… 42 s</button><button>Cancelar</button></div></div><figcaption>Gravando (o botão não muda de tamanho)</figcaption></figure>
+    <figure><div class="painel-jogo"><p><b>Gravação salva:</b> 60 s, média de 116 FPS, 84 nos piores momentos.</p><div class="botoes"><button class="primario">Comparar com outra</button><button>Abrir pasta</button></div></div><figcaption>Gravação pronta</figcaption></figure>
+    <figure><div class="painel-jogo"><p class="mudo">Algumas medições se perderam. O número pode estar mais baixo que o real.</p></div><figcaption>O Windows perdeu medições</figcaption></figure>
+    <figure><div class="painel-jogo"><div class="selec"><span>Jogo:</span><b>Cyberpunk2077.exe · 118 FPS</b><span class="mudo">▾</span></div><p class="mudo">Também abertos: Discord.exe (30 FPS), chrome.exe (60 FPS)</p></div><figcaption>Vários programas desenhando: o de maior FPS já vem escolhido</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= 4 · ESPAÇO ================= -->
 <section class="quadro" id="espaco">
-  <div class="legenda"><b>7. Espaço em disco</b><span>Depois de clicar em "Ver o que ocupa mais"</span></div>
-  <div class="janela">
-    <nav class="lateral nav" aria-label="Menu">
-      <div class="marca"><i></i>CataCarniça</div>
-      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
-      <a href="#protecao"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
-      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
-      <a href="#espaco" class="ativo"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
-      <div class="sep"></div>
-      <a href="#ferramentas" class="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
-    </nav>
+  <div class="legenda"><b>4 · Espaço em disco · antes de analisar</b><span>O que já dá para saber sem esperar</span></div>
+  <div class="janela" data-ativo="espaco">
     <main class="tela">
       <h2>Espaço em disco</h2>
       <div class="cartao disco">
-        <div class="botoes" style="justify-content:space-between"><b>Disco C</b><span class="mudo">sobram 18 GB de 476 GB</span></div>
+        <div class="botoes" style="justify-content:space-between"><b>Disco C (Windows)</b><span class="mudo">sobram 18 GB de 476 GB</span></div>
         <div class="barra"><i style="width:96%"></i></div>
-        <div class="botoes" style="justify-content:space-between; margin-top:8px"><b>Disco D</b><span class="mudo">sobram 610 GB de 931 GB</span></div>
+        <div class="botoes" style="justify-content:space-between; margin-top:8px"><b>Disco D (Jogos e arquivos grandes)</b><span class="mudo">sobram 610 GB de 931 GB</span></div>
         <div class="barra"><i style="width:34%"></i></div>
       </div>
+      <div class="cartao acao"><h3>O disco C está quase cheio</h3><p>Vamos procurar o que mais ocupa e o que dá para apagar sem risco. Leva cerca de 1 minuto.</p><div class="rodape"><button class="primario">Ver o que ocupa mais</button></div></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>4 · Espaço em disco · resultado</b><span>Depois da análise</span></div>
+  <div class="janela" data-ativo="espaco">
+    <main class="tela">
+      <h2>Espaço em disco</h2>
       <div class="cartao">
         <h3>Dá para apagar sem risco</h3>
         <table class="tabela">
           <tr><td>Arquivos temporários com mais de 7 dias</td><td class="tam">4,2 GB</td><td class="bt"><button class="primario">Mandar para a Lixeira</button></td></tr>
-          <tr><td>Instaladores antigos em Downloads</td><td class="tam">6,8 GB</td><td class="bt"><button>Revisar…</button></td></tr>
+          <tr><td>Instaladores antigos em Downloads (17 arquivos)</td><td class="tam">6,8 GB</td><td class="bt"><button>Revisar…</button></td></tr>
         </table>
       </div>
       <div class="cartao">
         <h3>O que mais ocupa o disco C</h3>
         <table class="tabela">
-          <tr><td>Jogos (Steam)</td><td class="tam">212 GB</td><td class="bt"><button>Abrir pasta</button></td></tr>
+          <tr><td>Steam\steamapps\common (14 jogos)</td><td class="tam">212 GB</td><td class="bt"><button>Abrir pasta</button></td></tr>
           <tr><td>Downloads</td><td class="tam">38 GB</td><td class="bt"><button>Abrir pasta</button></td></tr>
-          <tr><td>Vídeos</td><td class="tam">27 GB</td><td class="bt"><button>Abrir pasta</button></td></tr>
+          <tr><td>Vídeos\Capturas do Xbox Game Bar</td><td class="tam">27 GB</td><td class="bt"><button>Abrir pasta</button></td></tr>
         </table>
+        <div class="botoes" style="margin-top:8px"><button class="texto">Mostrar mais pastas</button></div>
       </div>
     </main>
   </div>
 </section>
 
-<!-- ============ 8. MAIS FERRAMENTAS ============ -->
+<section class="quadro">
+  <div class="legenda"><b>4 · Espaço em disco · folha de estados</b><span>Só as partes que mudam</span></div>
+  <div class="folha">
+    <figure><div class="cartao acao"><h3>Analisando o disco C…</h3><div class="progresso"><i style="width:41%"></i></div><span class="mudo">41.882 pastas olhadas</span><div class="botoes"><button>Parar</button></div></div><figcaption>Analisando</figcaption></figure>
+    <figure><div class="cartao"><h3>Dá para apagar sem risco</h3><p>Nada sobrando para limpar com segurança.</p></div><figcaption>Nada para apagar sem risco</figcaption></figure>
+    <figure><div class="faixa boa"><span data-ic="ok"></span><div><p class="grande">4,2 GB foram para a Lixeira</p><p>Agora sobram 22 GB no disco C. Dá para restaurar pela Lixeira.</p></div></div><figcaption>Mandado para a Lixeira</figcaption></figure>
+    <figure><div class="cartao"><div class="linha-estado"><span class="ponto atencao"></span>2 arquivos mudaram desde a análise e foram mantidos.</div></div><figcaption>Arquivo mudou desde a análise</figcaption></figure>
+    <figure><div class="cartao"><div class="linha-estado"><span class="ponto ruim"></span>Sem permissão para mexer em "C:\Windows\Temp\MpCmdRun.log". Ele foi mantido.</div></div><figcaption>Sem permissão / em uso, na linha do item</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= 5 · MAIS FERRAMENTAS ================= -->
 <section class="quadro" id="ferramentas">
-  <div class="legenda"><b>8. Mais ferramentas</b><span>O que sai do menu principal</span></div>
-  <div class="janela">
-    <nav class="lateral nav" aria-label="Menu">
-      <div class="marca"><i></i>CataCarniça</div>
-      <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
-      <a href="#protecao"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Proteção</a>
-      <a href="#desempenho"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg>Desempenho</a>
-      <a href="#espaco"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>Espaço em disco</a>
-      <div class="sep"></div>
-      <a href="#ferramentas" class="mais ativo"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais ferramentas</a>
-    </nav>
+  <div class="legenda"><b>5 · Mais ferramentas · padrão</b><span>O que saiu do menu principal, sem ser apagado</span></div>
+  <div class="janela" data-ativo="mais">
     <main class="tela">
       <h2>Mais ferramentas</h2>
       <p class="sub">Para quando você precisar de algo específico.</p>
@@ -482,76 +490,74 @@ button.texto { border-color: transparent; background: transparent; color: var(--
   </div>
 </section>
 
-<!-- ============ 9. AVISOS ============ -->
-<section class="quadro" id="avisos">
-  <div class="legenda"><b>9. Avisos e erros</b><span>Só as partes que mudam, cada uma no lugar onde aparece</span></div>
-  <div class="folha">
-    <figure>
-      <div class="faixa aviso">
-        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>
-        <div><p class="grande">Para medir FPS, abra como administrador</p><p>É uma exigência do Windows.</p><div class="botoes" style="margin-top:10px"><button>Reabrir como administrador</button></div></div>
-      </div>
-      <figcaption>Desempenho, cartão de FPS, sem permissão</figcaption>
-    </figure>
-    <figure>
-      <div class="cartao"><h3>FPS do jogo</h3><p>Abra o jogo e volte aqui. Ele aparece sozinho.</p></div>
-      <figcaption>Desempenho, cartão de FPS, nenhum jogo aberto</figcaption>
-    </figure>
-    <figure>
-      <div class="faixa aviso">
-        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>
-        <div><p class="grande">A lista de vírus conhecidos não foi baixada</p><p>Sem ela, só aparecem arquivos suspeitos.</p><div class="botoes" style="margin-top:10px"><button>Como baixar</button></div></div>
-      </div>
-      <figcaption>Proteção, acima do botão Verificar</figcaption>
-    </figure>
-    <figure>
-      <div class="faixa alerta">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.5"/></svg>
-        <div><p class="grande">Não deu para pôr de lado</p><p>Outro programa está usando este arquivo. Feche-o e tente de novo.</p></div>
-      </div>
-      <figcaption>Proteção, na linha do arquivo</figcaption>
-    </figure>
+<!-- ================= REVISÃO ================= -->
+<section class="quadro" id="revisao">
+  <div class="legenda"><b>O que as skills mudaram neste desenho</b><span>Antes de você ver</span></div>
+  <div class="antes-depois">
+    <div class="cartao">
+      <h3>craft-critique (autoverificação)</h3>
+      <ul>
+        <li>Botão "Mandar para a Lixeira" quebrava em duas linhas: coluna alargada.</li>
+        <li>"°C" sobrava sozinho numa linha: temperatura foi para o título do medidor.</li>
+        <li>Janelas com altura fixa deixavam espaço morto: altura agora segue o conteúdo.</li>
+        <li>"Gravando… 42 s" com largura fixa para o botão não pular.</li>
+        <li>Nomes de arquivo longos empurravam a etiqueta para baixo: nome numa linha com reticências, etiqueta e pasta na linha de baixo.</li>
+        <li>"Normal em jogo" encurtado para os quatro medidores ficarem da mesma altura.</li>
+      </ul>
+    </div>
+    <div class="cartao">
+      <h3>humanizer e revenue-centric-design</h3>
+      <ul>
+        <li>Textos sem travessões, sem frases de efeito e sem termos técnicos na frente.</li>
+        <li>Números exatos: "1.284 arquivos", "52 segundos".</li>
+        <li>Primeira abertura leva direto a "Verificar agora", sem tela vazia.</li>
+        <li>Cada número tem significado: "87% · normal em jogo".</li>
+        <li>"Vigiar novos downloads" vem ligado: padrão escolhido por você.</li>
+      </ul>
+    </div>
   </div>
 </section>
 
 </div>
+
 <script>
-// Desenhos de exemplo: tendências suaves para os medidores e um traço de frametime com dois picos.
 (function () {
+  var IC = {
+    inicio: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',
+    escudo: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+    medidor: '<path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/>',
+    disco: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/>',
+    mais: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
+    alerta: '<path d="M12 3 2 20h20zM12 10v4M12 17v.5"/>',
+    ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    pausa: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'
+  };
+  function svg(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; }
+  var itens = [['inicio', 'inicio', 'Início'], ['protecao', 'escudo', 'Proteção'], ['desempenho', 'medidor', 'Desempenho'], ['espaco', 'disco', 'Espaço em disco']];
+  document.querySelectorAll('.janela[data-ativo]').forEach(function (j) {
+    var a = j.getAttribute('data-ativo'), h = '<nav class="lateral nav" aria-label="Menu"><div class="marca"><i></i>CataCarniça</div>';
+    itens.forEach(function (it) { h += '<a href="#' + (it[0] === 'inicio' ? 'inicio' : it[0]) + '"' + (a === it[0] ? ' class="ativo"' : '') + '>' + svg(it[1]) + it[2] + '</a>'; });
+    h += '<div class="sep"></div><a href="#ferramentas" class="mais' + (a === 'mais' ? ' ativo' : '') + '">' + svg('mais') + 'Mais ferramentas</a></nav>';
+    j.insertAdjacentHTML('afterbegin', h);
+  });
+  document.querySelectorAll('[data-ic]').forEach(function (e) { e.innerHTML = svg(e.getAttribute('data-ic')); if (!e.classList.contains('ic')) e.outerHTML = e.innerHTML; });
   function ruido(i, s) { var x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); }
-  document.querySelectorAll('svg[data-spark]').forEach(function (svg, k) {
-    var alvo = +svg.getAttribute('data-spark'), pts = [];
-    for (var i = 0; i <= 30; i++) {
-      var v = Math.max(1, Math.min(99, alvo + (ruido(i, k) - .5) * 18 - (30 - i) * .15));
-      pts.push((i / 30 * 100).toFixed(1) + ',' + (32 - v / 100 * 30).toFixed(1));
-    }
-    var ns = 'http://www.w3.org/2000/svg';
-    var area = document.createElementNS(ns, 'polygon');
-    area.setAttribute('points', '0,34 ' + pts.join(' ') + ' 100,34');
-    area.setAttribute('style', 'fill:var(--acento);opacity:.12');
-    var linha = document.createElementNS(ns, 'polyline');
-    linha.setAttribute('points', pts.join(' '));
-    linha.setAttribute('style', 'fill:none;stroke:var(--acento);stroke-width:1.5;vector-effect:non-scaling-stroke');
-    svg.appendChild(area); svg.appendChild(linha);
+  var ns = 'http://www.w3.org/2000/svg';
+  document.querySelectorAll('svg[data-spark]').forEach(function (g, k) {
+    var alvo = +g.getAttribute('data-spark'), pts = [];
+    for (var i = 0; i <= 30; i++) { var v = Math.max(1, Math.min(99, alvo + (ruido(i, k) - .5) * 18 - (30 - i) * .15)); pts.push((i / 30 * 100).toFixed(1) + ',' + (32 - v / 100 * 30).toFixed(1)); }
+    var area = document.createElementNS(ns, 'polygon'); area.setAttribute('points', '0,34 ' + pts.join(' ') + ' 100,34'); area.setAttribute('style', 'fill:var(--acento);opacity:.12');
+    var l = document.createElementNS(ns, 'polyline'); l.setAttribute('points', pts.join(' ')); l.setAttribute('style', 'fill:none;stroke:var(--acento);stroke-width:1.5;vector-effect:non-scaling-stroke');
+    g.appendChild(area); g.appendChild(l);
   });
-  var g = document.getElementById('graf-fps'), ns = 'http://www.w3.org/2000/svg', p = [];
-  var escala = function (ms) { return 100 - ms / 20 * 95; };
-  [8.33, 16.67].forEach(function (ref) {
-    var l = document.createElementNS(ns, 'line');
-    l.setAttribute('x1', 0); l.setAttribute('x2', 400); l.setAttribute('y1', escala(ref)); l.setAttribute('y2', escala(ref));
-    l.setAttribute('style', 'stroke:var(--linha);stroke-dasharray:4 4;vector-effect:non-scaling-stroke');
-    g.appendChild(l);
+  document.querySelectorAll('svg[data-graf]').forEach(function (g) {
+    var esc = function (ms) { return 100 - ms / 20 * 95; }, p = [];
+    [8.33, 16.67].forEach(function (r) { var l = document.createElementNS(ns, 'line'); l.setAttribute('x1', 0); l.setAttribute('x2', 400); l.setAttribute('y1', esc(r)); l.setAttribute('y2', esc(r)); l.setAttribute('style', 'stroke:#34484a;stroke-dasharray:4 4;vector-effect:non-scaling-stroke'); g.appendChild(l); });
+    for (var i = 0; i <= 200; i++) { var ms = 8.5 + (ruido(i, 9) - .5) * 1.4; if (i === 62) ms = 15.8; if (i === 147) ms = 13.2; p.push(i * 2 + ',' + esc(ms).toFixed(1)); }
+    var t = document.createElementNS(ns, 'polyline'); t.setAttribute('points', p.join(' ')); t.setAttribute('style', 'fill:none;stroke:#4fa6a9;stroke-width:1.5;vector-effect:non-scaling-stroke'); g.appendChild(t);
   });
-  for (var i = 0; i <= 200; i++) {
-    var ms = 8.5 + (ruido(i, 9) - .5) * 1.4;
-    if (i === 62) ms = 15.8; if (i === 147) ms = 13.2;
-    p.push((i * 2) + ',' + escala(ms).toFixed(1));
-  }
-  var t = document.createElementNS(ns, 'polyline');
-  t.setAttribute('points', p.join(' '));
-  t.setAttribute('style', 'fill:none;stroke:var(--acento);stroke-width:1.5;vector-effect:non-scaling-stroke');
-  g.appendChild(t);
 })();
+
 </script>
 </body>
 </html>
