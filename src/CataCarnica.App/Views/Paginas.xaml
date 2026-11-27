@@ -1,0 +1,610 @@
+<ResourceDictionary x:Class="CataCarnica.App.Views.Paginas"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:CataCarnica.App.ViewModels"
+                    xmlns:v="clr-namespace:CataCarnica.App.Views"
+                    xmlns:c="clr-namespace:CataCarnica.App.Controls">
+
+  <BooleanToVisibilityConverter x:Key="BoolVisivel" />
+  <v:NaoNuloVisivel x:Key="NaoNuloVisivel" />
+
+  <!-- Faixa de estado: rótulo textual sempre ao lado da cor -->
+  <DataTemplate x:Key="FaixaEstado" DataType="{x:Type vm:PaginaVM}">
+    <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
+      <Border CornerRadius="4" Padding="8,2" Background="{StaticResource Petroleo}">
+        <TextBlock Foreground="White" Text="{Binding EstadoTexto}" AutomationProperties.Name="{Binding EstadoTexto, StringFormat='Estado: {0}'}" />
+      </Border>
+      <ProgressBar IsIndeterminate="True" Width="120" Height="4" Margin="10,0" VerticalAlignment="Center"
+                   Visibility="{Binding Ocupado, Converter={StaticResource BoolVisivel}}" AutomationProperties.Name="Em andamento" />
+      <TextBlock Text="{Binding Mensagem}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="8,0,0,0" MaxWidth="820" />
+    </StackPanel>
+  </DataTemplate>
+
+  <!-- ===================== VISÃO GERAL ===================== -->
+  <DataTemplate DataType="{x:Type vm:VisaoGeralVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Visão geral" />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Padding="16,8" Command="{Binding VerificarArquivosCommand}" Content="_Verificar arquivos" />
+          <Button Margin="0,0,8,8" Padding="16,8" Command="{Binding DiagnosticarPCCommand}" Content="_Diagnosticar PC" />
+          <Button Margin="0,0,8,8" Padding="16,8" Command="{Binding AnalisarDiscosCommand}" Content="_Analisar discos" />
+        </WrapPanel>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Proteção do Windows" />
+        <Border Style="{StaticResource Cartao}">
+          <StackPanel>
+            <TextBlock FontWeight="SemiBold" Text="{Binding ProtecaoTitulo, TargetNullValue='Lendo…'}" TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource Nota}" Text="{Binding ProtecaoDetalhe}" />
+            <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Varredura eventual pelo CataCarniça" />
+            <TextBlock Style="{StaticResource Nota}" Text="{Binding CapacidadeVarredura, TargetNullValue='Verificando motor…'}" />
+          </StackPanel>
+        </Border>
+
+        <StackPanel Visibility="{Binding UltimaVarredura, Converter={StaticResource NaoNuloVisivel}}">
+          <TextBlock Style="{StaticResource Subtitulo}" Text="Última varredura" />
+          <TextBlock Style="{StaticResource Nota}" Text="{Binding UltimaVarredura}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding UltimaComparacao, Converter={StaticResource NaoNuloVisivel}}">
+          <TextBlock Style="{StaticResource Subtitulo}" Text="Última comparação de jogo" />
+          <TextBlock Style="{StaticResource Nota}" Text="{Binding UltimaComparacao}" />
+        </StackPanel>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Espaço por unidade" />
+        <ItemsControl ItemsSource="{Binding Volumes}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:CartaoVolume}">
+              <Button Width="300" Margin="0,0,10,10" Padding="12" HorizontalContentAlignment="Stretch"
+                      Command="{Binding DataContext.AbrirVolumeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                      AutomationProperties.Name="{Binding Nome, StringFormat='Analisar unidade {0}'}">
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Nome}" />
+                  <ProgressBar Value="{Binding Ocupacao, Mode=OneWay}" Maximum="100" Height="8" Margin="0,6" />
+                  <TextBlock Text="{Binding OcupacaoTexto}" />
+                  <TextBlock Style="{StaticResource Nota}" Text="{Binding Detalhe}" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== VARREDURA ===================== -->
+  <DataTemplate DataType="{x:Type vm:VarreduraVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Varredura" />
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
+        <Border Style="{StaticResource Cartao}">
+          <StackPanel>
+            <TextBlock FontWeight="SemiBold" Text="{Binding MotorTexto, TargetNullValue='Verificando motor…'}" />
+            <TextBlock Style="{StaticResource Nota}" Text="{Binding BaseTexto}" />
+            <WrapPanel>
+              <Button Margin="0,0,8,8" Content="Verificar motor novamente" Command="{Binding AtualizarMotorCommand}" />
+              <Button Margin="0,0,8,8" Content="Atualizar base (freshclam)" Command="{Binding AtualizarBaseCommand}" />
+              <Button Margin="0,0,8,8" Content="Baixar ClamAV (site oficial)" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaClamAv}" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Escopo" />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Adicionar _arquivos…" Command="{Binding AdicionarArquivosCommand}" />
+          <Button Margin="0,0,8,8" Content="Adicionar _pasta…" Command="{Binding AdicionarPastaCommand}" />
+          <Button Margin="0,0,8,8" Content="Limpar" Command="{Binding LimparAlvosCommand}" />
+          <CheckBox Margin="8,0,0,8" VerticalAlignment="Center" IsChecked="{Binding EscopoAmpliado}" Content="Permitir raiz de unidade (escopo ampliado)" />
+        </WrapPanel>
+        <ListBox ItemsSource="{Binding Alvos}" MaxHeight="110" AutomationProperties.Name="Alvos escolhidos" />
+        <TextBlock Style="{StaticResource Nota}" Text="Links, junções, pontos de montagem, arquivos na nuvem sem conteúdo local e caminhos de dispositivo são ignorados e listados." />
+        <WrapPanel Margin="0,6,0,0">
+          <Button Margin="0,0,8,8" Padding="16,6" Content="_Iniciar" Command="{Binding IniciarCommand}" />
+          <Button Margin="0,0,8,8" Content="_Cancelar" Command="{Binding CancelarCommand}" />
+        </WrapPanel>
+        <TextBlock FontWeight="SemiBold" Text="{Binding Escopo}" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Margin="0,4">
+          <ProgressBar Width="180" Height="4" IsIndeterminate="{Binding ProgressoIndeterminado}" Visibility="{Binding Ocupado, Converter={StaticResource BoolVisivel}}" VerticalAlignment="Center" />
+          <TextBlock Margin="8,0" Text="{Binding Progresso}" />
+        </StackPanel>
+        <Border Style="{StaticResource Cartao}" Visibility="{Binding Resumo, Converter={StaticResource NaoNuloVisivel}}">
+          <StackPanel>
+            <TextBlock FontWeight="SemiBold" FontSize="15" Text="{Binding Resumo}" TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource Nota}" Text="{Binding AvisoAlcance}" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Resultados por item" />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+          <TextBlock Text="Filtrar por estado:" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <ComboBox ItemsSource="{Binding Filtros}" SelectedItem="{Binding Filtro}" Width="220" AutomationProperties.Name="Filtrar por estado" />
+        </StackPanel>
+        <DataGrid ItemsSource="{Binding ItensView}" SelectedItem="{Binding Selecionado}" AutoGenerateColumns="False" IsReadOnly="True"
+                  MaxHeight="360" EnableRowVirtualization="True" AutomationProperties.Name="Resultados da varredura">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Estado" Binding="{Binding EstadoTexto}" Width="150" />
+            <DataGridTextColumn Header="Arquivo" Binding="{Binding Nome}" Width="200" />
+            <DataGridTextColumn Header="Assinatura / motivo" Binding="{Binding Assinatura}" Width="200" />
+            <DataGridTextColumn Header="Caminho" Binding="{Binding Caminho}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+
+        <Border Style="{StaticResource Cartao}" Margin="0,10,0,0" Visibility="{Binding Selecionado, Converter={StaticResource NaoNuloVisivel}}">
+          <StackPanel DataContext="{Binding Selecionado}">
+            <TextBlock FontWeight="SemiBold" Text="{Binding Caminho}" TextWrapping="Wrap" />
+            <TextBlock TextWrapping="Wrap"><Run Text="Estado: " /><Run Text="{Binding EstadoTexto, Mode=OneWay}" /></TextBlock>
+            <TextBlock TextWrapping="Wrap"><Run Text="Motivo: " /><Run Text="{Binding Motivo, Mode=OneWay}" /></TextBlock>
+            <TextBlock TextWrapping="Wrap"><Run Text="Motor: " /><Run Text="{Binding Motor, Mode=OneWay}" /></TextBlock>
+            <TextBlock TextWrapping="Wrap"><Run Text="SHA-256: " /><Run Text="{Binding Sha256, Mode=OneWay}" /></TextBlock>
+            <TextBlock TextWrapping="Wrap"><Run Text="Reputação online (separada da análise local): " /><Run Text="{Binding Reputacao, Mode=OneWay}" /></TextBlock>
+            <TextBlock TextWrapping="Wrap"><Run Text="Segunda opinião do Defender: " /><Run Text="{Binding SegundaOpiniao, Mode=OneWay}" /></TextBlock>
+          </StackPanel>
+        </Border>
+        <WrapPanel Margin="0,6,0,0">
+          <Button Margin="0,0,8,8" Content="Consultar _reputação (só o SHA-256)" Command="{Binding ConsultarReputacaoCommand}" />
+          <Button Margin="0,0,8,8" Content="Segunda opinião do Defender" Command="{Binding SegundaOpiniaoDefenderCommand}" />
+        </WrapPanel>
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding ConsumoReputacao}" />
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Confirmação e remediação oficial" />
+        <TextBlock Style="{StaticResource Nota}" Text="O CataCarniça nunca remove, move ou executa arquivos. Em caso de detecção, use uma rota oficial. O Microsoft Safety Scanner é manual, pode remover ameaças e expira 10 dias após o download; o ESET Online Scanner também remove ameaças e oferece varredura periódica." />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Segurança do Windows" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaSeguranca}" />
+          <Button Margin="0,0,8,8" Content="Histórico de proteção" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaHistoricoProtecao}" />
+          <Button Margin="0,0,8,8" Content="Microsoft Safety Scanner" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaSafetyScanner}" />
+          <Button Margin="0,0,8,8" Content="ESET Online Scanner" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaEset}" />
+          <Button Margin="0,0,8,8" Content="Guia Microsoft de remoção" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaGuiaRemocao}" />
+        </WrapPanel>
+
+        <Expander Header="Itens ignorados no escopo" Margin="0,8,0,0">
+          <ListBox ItemsSource="{Binding Ignorados}" MaxHeight="220" />
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== HARDWARE ===================== -->
+  <DataTemplate DataType="{x:Type vm:HardwareVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Hardware" />
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Coletar novamente" Command="{Binding ColetarCommand}" />
+          <Button Margin="0,0,8,8" Content="Importar relatório CPU-Z / HWMonitor…" Command="{Binding ImportarRelatorioCommand}" />
+        </WrapPanel>
+        <TextBlock Style="{StaticResource Nota}" Text="Origem, horário e disponibilidade aparecem ao lado de cada valor. Valor ausente nunca é mostrado como zero." />
+        <ItemsControl ItemsSource="{Binding Secoes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Subtitulo}" Text="{Binding Nome}" />
+                <ItemsControl ItemsSource="{Binding Campos}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,2">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="260" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Rotulo}" TextWrapping="Wrap" Opacity="0.85" />
+                        <TextBlock Grid.Column="1" Text="{Binding ValorExibido}" TextWrapping="Wrap" Margin="8,0" />
+                        <TextBlock Grid.Column="2" Opacity="0.6" FontSize="11" VerticalAlignment="Center">
+                          <Run Text="{Binding Origem, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ColetadoEm, Mode=OneWay, StringFormat='HH:mm:ss'}" />
+                        </TextBlock>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Sensores importados" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding AvisoRelatorio, TargetNullValue='Nenhum relatório importado. Sensores ao vivo exigiriam driver e ficam fora desta versão.'}" />
+        <DataGrid ItemsSource="{Binding Sensores}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="320" AutomationProperties.Name="Sensores importados">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Dispositivo" Binding="{Binding Dispositivo}" Width="180" />
+            <DataGridTextColumn Header="Sensor" Binding="{Binding Sensor}" Width="140" />
+            <DataGridTextColumn Header="Rótulo" Binding="{Binding Rotulo}" Width="120" />
+            <DataGridTextColumn Header="Valor" Binding="{Binding Valor}" Width="110" />
+            <DataGridTextColumn Header="Mín – máx" Binding="{Binding MinMax}" Width="150" />
+            <DataGridTextColumn Header="Origem" Binding="{Binding Origem}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <Expander Header="Avisos da coleta" Margin="0,8,0,0">
+          <ListBox ItemsSource="{Binding Avisos}" MaxHeight="200" />
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== ARMAZENAMENTO ===================== -->
+  <DataTemplate x:Key="ColunaSelecao">
+    <CheckBox IsChecked="{Binding Selecionado, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding PodeSelecionar}"
+              AutomationProperties.Name="{Binding Caminho, StringFormat='Selecionar {0}'}" HorizontalAlignment="Center" />
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type vm:ArmazenamentoVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Armazenamento" />
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
+        <ItemsControl ItemsSource="{Binding Volumes}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:VolumeItemVM}">
+              <Border Style="{StaticResource Cartao}" Width="300">
+                <StackPanel>
+                  <CheckBox IsChecked="{Binding Selecionado}" Content="{Binding Nome}" FontWeight="SemiBold" />
+                  <ProgressBar Value="{Binding Ocupacao, Mode=OneWay}" Maximum="100" Height="8" Margin="0,6" />
+                  <TextBlock Style="{StaticResource Nota}" Text="{Binding Detalhe}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Escolher pasta específica…" Command="{Binding EscolherPastaCommand}" />
+          <TextBox Margin="0,0,8,8" MinWidth="320" Text="{Binding PastaEspecifica, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Pasta específica (deixe vazio para analisar as unidades marcadas)" />
+          <Button Margin="0,0,8,8" Padding="16,6" Content="_Analisar" Command="{Binding AnalisarCommand}" />
+          <Button Margin="0,0,8,8" Content="_Cancelar" Command="{Binding CancelarCommand}" />
+          <Button Margin="0,0,8,8" Content="Atualizar unidades" Command="{Binding RecarregarVolumesCommand}" />
+        </WrapPanel>
+        <TextBlock Text="{Binding Progresso}" TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding ResumoAnalise}" />
+
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
+          <TextBlock Text="Filtrar:" VerticalAlignment="Center" Margin="0,0,6,0" />
+          <TextBox Width="220" Text="{Binding FiltroTexto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filtrar por caminho, unidade ou tipo" />
+          <ComboBox Width="250" Margin="8,0" ItemsSource="{Binding Categorias}" SelectedItem="{Binding FiltroCategoria}" AutomationProperties.Name="Filtrar por recomendação" />
+          <TextBlock Text="Mín. MiB:" VerticalAlignment="Center" Margin="4,0" />
+          <TextBox Width="80" Text="{Binding FiltroMinimoMiB, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tamanho mínimo em MiB" />
+        </StackPanel>
+
+        <TabControl Margin="0,4,0,0">
+          <TabItem Header="Maiores pastas">
+            <DataGrid ItemsSource="{Binding PastasView}" AutoGenerateColumns="False" MaxHeight="420" CanUserAddRows="False" x:Name="GradePastas"
+                      EnableRowVirtualization="True" AutomationProperties.Name="Maiores pastas">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Sel." CellTemplate="{StaticResource ColunaSelecao}" Width="44" />
+                <DataGridTextColumn Header="Alocado" Binding="{Binding Alocado}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="Lógico" Binding="{Binding Tamanho}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="Recomendação" Binding="{Binding Categoria}" Width="170" IsReadOnly="True" />
+                <DataGridTextColumn Header="Modificado" Binding="{Binding Modificado}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="Caminho" Binding="{Binding Caminho}" Width="*" IsReadOnly="True" />
+              </DataGrid.Columns>
+              <DataGrid.RowDetailsTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="8,4">
+                    <TextBlock Text="{Binding Explicacao}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
+                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                      <Button Content="Entrar na pasta" Margin="0,0,8,0"
+                              Command="{Binding DataContext.EntrarNaPastaCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}" />
+                      <Button Content="Mostrar no Explorador"
+                              Command="{Binding DataContext.MostrarNoExploradorCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}" />
+                    </StackPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </DataGrid.RowDetailsTemplate>
+            </DataGrid>
+          </TabItem>
+          <TabItem Header="Maiores arquivos">
+            <DataGrid ItemsSource="{Binding ArquivosView}" AutoGenerateColumns="False" MaxHeight="420" CanUserAddRows="False"
+                      EnableRowVirtualization="True" AutomationProperties.Name="Maiores arquivos">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Sel." CellTemplate="{StaticResource ColunaSelecao}" Width="44" />
+                <DataGridTextColumn Header="Alocado" Binding="{Binding Alocado}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="Lógico" Binding="{Binding Tamanho}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="Tipo" Binding="{Binding Extensao}" Width="70" IsReadOnly="True" />
+                <DataGridTextColumn Header="Recomendação" Binding="{Binding Categoria}" Width="170" IsReadOnly="True" />
+                <DataGridTextColumn Header="Modificado" Binding="{Binding Modificado}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="Caminho" Binding="{Binding Caminho}" Width="*" IsReadOnly="True" />
+              </DataGrid.Columns>
+              <DataGrid.RowDetailsTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="8,4">
+                    <TextBlock Text="{Binding Explicacao}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
+                    <Button Content="Mostrar no Explorador" HorizontalAlignment="Left" Margin="0,4"
+                            Command="{Binding DataContext.MostrarNoExploradorCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}" />
+                  </StackPanel>
+                </DataTemplate>
+              </DataGrid.RowDetailsTemplate>
+            </DataGrid>
+          </TabItem>
+          <TabItem Header="Fora da análise">
+            <ListBox ItemsSource="{Binding Ignorados}" MaxHeight="420" />
+          </TabItem>
+        </TabControl>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Limpeza" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding AvisoLixeira}" />
+        <TextBlock Style="{StaticResource Nota}" Text="A seleção começa vazia. Recomendações nunca selecionam itens sozinhas. Itens Protegidos e de Gerenciar no aplicativo de origem não podem ser excluídos aqui." />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Prévia: enviar para a _Lixeira" Command="{Binding PreviaLixeiraCommand}" />
+          <Button Margin="0,0,8,8" Content="Prévia: excluir definitivamente" Command="{Binding PreviaPermanenteCommand}" />
+          <Button Margin="0,0,8,8" Content="Testar a Lixeira neste PC" Command="{Binding ValidarLixeiraCommand}" />
+          <Button Margin="0,0,8,8" Content="Recomendações de limpeza do Windows" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaLimpezaWindows}" />
+        </WrapPanel>
+        <Border Style="{StaticResource Cartao}" Visibility="{Binding Previa, Converter={StaticResource NaoNuloVisivel}}">
+          <StackPanel>
+            <TextBlock FontWeight="SemiBold" FontSize="15" Text="{Binding Previa.Consequencia}" TextWrapping="Wrap" />
+            <TextBlock><Run Text="Unidades: " /><Run Text="{Binding Previa.Volumes.Count, Mode=OneWay}" /></TextBlock>
+            <ListBox ItemsSource="{Binding Previa.Alvos}" DisplayMemberPath="Caminho" MaxHeight="160" AutomationProperties.Name="Itens que serão afetados" />
+            <TextBlock Margin="0,6,0,0" Text="Fora desta ação (com motivo):" />
+            <ListBox ItemsSource="{Binding Bloqueados}" MaxHeight="120" />
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+              <TextBlock Text="Para exclusão definitiva, digite EXCLUIR:" VerticalAlignment="Center" />
+              <TextBox Width="120" Margin="8,0" Text="{Binding ConfirmacaoDigitada, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Confirmação digitada" />
+            </StackPanel>
+            <WrapPanel Margin="0,8,0,0">
+              <Button Margin="0,0,8,8" Padding="16,6" Content="Confirmar" Command="{Binding ConfirmarExclusaoCommand}" />
+              <Button Margin="0,0,8,8" Content="Cancelar" Command="{Binding CancelarPreviaCommand}" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ResumoLimpeza}" />
+        <DataGrid ItemsSource="{Binding ResultadoLimpeza}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="260"
+                  Visibility="{Binding ResumoLimpeza, Converter={StaticResource NaoNuloVisivel}}" AutomationProperties.Name="Resultado por item">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Resultado" Binding="{Binding Resultado}" Width="200" />
+            <DataGridTextColumn Header="Detalhe" Binding="{Binding Detalhe}" Width="300" />
+            <DataGridTextColumn Header="Caminho" Binding="{Binding Caminho}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== DIAGNÓSTICO ===================== -->
+  <DataTemplate DataType="{x:Type vm:DiagnosticoVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Diagnóstico" />
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Padding="16,6" Content="_Executar diagnóstico" Command="{Binding ExecutarCommand}" />
+          <Button Margin="0,0,8,8" Content="Exportar resumo (local)…" Command="{Binding ExportarResumoCommand}" />
+        </WrapPanel>
+        <ItemsControl ItemsSource="{Binding Achados}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:AchadoVM}">
+              <Border Style="{StaticResource Cartao}">
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                    <Run Text="{Binding Severidade, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Achado.Componente, Mode=OneWay}" /><Run Text=" — " /><Run Text="{Binding Achado.Titulo, Mode=OneWay}" />
+                  </TextBlock>
+                  <TextBlock Style="{StaticResource Nota}" Text="{Binding Achado.Evidencia}" />
+                  <TextBlock Opacity="0.65" FontSize="11"><Run Text="Fonte: " /><Run Text="{Binding Achado.Fonte, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Quando, Mode=OneWay}" /></TextBlock>
+                  <Button HorizontalAlignment="Left" Margin="0,6,0,0" Content="{Binding TextoAcao}" Visibility="{Binding TemAcao, Converter={StaticResource BoolVisivel}}"
+                          Command="{Binding DataContext.ExecutarAcaoCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== JOGOS ===================== -->
+  <DataTemplate x:Key="ListaCapturas" DataType="{x:Type vm:CapturaVM}">
+    <StackPanel Margin="0,4">
+      <TextBlock FontWeight="SemiBold"><Run Text="{Binding Arquivo, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Esquema, Mode=OneWay}" /></TextBlock>
+      <ComboBox ItemsSource="{Binding Fluxos}" SelectedItem="{Binding Fluxo}" DisplayMemberPath="Grupo" MinWidth="300" HorizontalAlignment="Left" AutomationProperties.Name="Fluxo (processo e swap chain)" />
+      <TextBlock Style="{StaticResource Nota}" Text="{Binding Avisos}" />
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type vm:JogosVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Jogos" />
+        <TextBlock Style="{StaticResource Nota}" Text="Importe CSVs do PresentMon (1.7+ e 2.x). Para atribuir ganho, faça 3 capturas de 60–120 s por condição, com uma alteração por rodada." />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Importar captura(s) _A…" Command="{Binding ImportarACommand}" />
+          <Button Margin="0,0,8,8" Content="Importar captura(s) _B…" Command="{Binding ImportarBCommand}" />
+          <Button Margin="0,0,8,8" Content="Limpar" Command="{Binding LimparCapturasCommand}" />
+          <Button Margin="0,0,8,8" Content="PresentMon (site oficial)" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaPresentMon}" />
+        </WrapPanel>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Style="{StaticResource Subtitulo}" Text="A (antes)" />
+            <ItemsControl ItemsSource="{Binding CapturasA}" ItemTemplate="{StaticResource ListaCapturas}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1">
+            <TextBlock Style="{StaticResource Subtitulo}" Text="B (depois)" />
+            <ItemsControl ItemsSource="{Binding CapturasB}" ItemTemplate="{StaticResource ListaCapturas}" />
+          </StackPanel>
+        </Grid>
+
+        <Expander Header="Metadados do teste (condições equivalentes)" Margin="0,8,0,0">
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="160" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="Jogo / versão / trecho" VerticalAlignment="Center" />
+            <TextBox Grid.Row="0" Grid.Column="1" Margin="4" Text="{Binding Jogo}" AutomationProperties.Name="Jogo" />
+            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal">
+              <TextBox Width="120" Margin="4" Text="{Binding VersaoJogo}" AutomationProperties.Name="Versão do jogo" />
+              <TextBox Width="180" Margin="4" Text="{Binding Trecho}" AutomationProperties.Name="Trecho ou replay" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="A" FontWeight="SemiBold" Margin="4,0" />
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="B" FontWeight="SemiBold" Margin="4,0" />
+            <TextBlock Grid.Row="2" Text="Resolução" VerticalAlignment="Center" />
+            <TextBox Grid.Row="2" Grid.Column="1" Margin="4" Text="{Binding ResolucaoA}" AutomationProperties.Name="Resolução A" />
+            <TextBox Grid.Row="2" Grid.Column="2" Margin="4" Text="{Binding ResolucaoB}" AutomationProperties.Name="Resolução B" />
+            <TextBlock Grid.Row="3" Text="Preset" VerticalAlignment="Center" />
+            <TextBox Grid.Row="3" Grid.Column="1" Margin="4" Text="{Binding PresetA}" AutomationProperties.Name="Preset A" />
+            <TextBox Grid.Row="3" Grid.Column="2" Margin="4" Text="{Binding PresetB}" AutomationProperties.Name="Preset B" />
+            <TextBlock Grid.Row="4" Text="Limite de FPS / VSync" VerticalAlignment="Center" />
+            <TextBox Grid.Row="4" Grid.Column="1" Margin="4" Text="{Binding LimiteFpsA}" AutomationProperties.Name="Limite de FPS A" />
+            <TextBox Grid.Row="4" Grid.Column="2" Margin="4" Text="{Binding LimiteFpsB}" AutomationProperties.Name="Limite de FPS B" />
+            <TextBlock Grid.Row="5" Text="Driver de vídeo" VerticalAlignment="Center" />
+            <TextBox Grid.Row="5" Grid.Column="1" Margin="4" Text="{Binding DriverA}" AutomationProperties.Name="Driver A" />
+            <TextBox Grid.Row="5" Grid.Column="2" Margin="4" Text="{Binding DriverB}" AutomationProperties.Name="Driver B" />
+            <TextBlock Grid.Row="6" Text="Mudança aplicada em B" VerticalAlignment="Center" />
+            <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Margin="4" Text="{Binding MudancaB}" AutomationProperties.Name="Mudança aplicada em B" />
+          </Grid>
+        </Expander>
+
+        <StackPanel Orientation="Horizontal" Margin="0,8">
+          <TextBlock Text="Série:" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <ComboBox Width="300" ItemsSource="{Binding Series}" SelectedItem="{Binding SerieEscolhida}" AutomationProperties.Name="Série de tempo" />
+          <Button Margin="8,0" Padding="16,6" Content="_Comparar" Command="{Binding CompararCommand}" />
+        </StackPanel>
+        <Border Style="{StaticResource Cartao}" Height="260">
+          <c:GraficoFrametime SerieA="{Binding SerieGraficoA}" SerieB="{Binding SerieGraficoB}" AutomationProperties.Name="Gráfico de frametime: A em azul-petróleo, B em laranja" />
+        </Border>
+        <DataGrid ItemsSource="{Binding Linhas}" AutoGenerateColumns="False" IsReadOnly="True" AutomationProperties.Name="Métricas">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Métrica" Binding="{Binding Metrica}" Width="160" />
+            <DataGridTextColumn Header="A" Binding="{Binding A}" Width="100" />
+            <DataGridTextColumn Header="B" Binding="{Binding B}" Width="100" />
+            <DataGridTextColumn Header="Mudança" Binding="{Binding Delta}" Width="100" />
+            <DataGridTextColumn Header="Leitura" Binding="{Binding Rotulo}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <ItemsControl ItemsSource="{Binding Avisos}" Margin="0,6">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate><TextBlock Style="{StaticResource Nota}" Text="{Binding}" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding Formulas}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== AÇÕES ===================== -->
+  <DataTemplate DataType="{x:Type vm:AcoesVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Ações" />
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Plano de energia (reversível)" />
+        <TextBlock Style="{StaticResource Nota}" Text="Fluxo: ler estado → proposta → aplicar → reler → comparar → registrar. Só alterna entre planos já existentes." />
+        <StackPanel Orientation="Horizontal" Margin="0,4">
+          <TextBlock VerticalAlignment="Center"><Run Text="Atual: " /><Run Text="{Binding Atual.Nome, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+          <TextBlock Text="  →  Destino:" VerticalAlignment="Center" Margin="8,0" />
+          <ComboBox Width="260" ItemsSource="{Binding Planos}" SelectedItem="{Binding Destino}" DisplayMemberPath="Nome" AutomationProperties.Name="Plano de destino" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding Proposta}" />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Reler" Command="{Binding LerCommand}" />
+          <Button Margin="0,0,8,8" Content="Aplicar" Command="{Binding AplicarCommand}" />
+          <Button Margin="0,0,8,8" Content="Reverter" Command="{Binding ReverterCommand}" IsEnabled="{Binding PodeReverter}" />
+        </WrapPanel>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Ajustes guiados (tela oficial do Windows)" />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Gráficos (GPU por jogo, otimizações em janela)" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaGraficos}" />
+          <Button Margin="0,0,8,8" Content="Aplicativos de inicialização" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaInicializacao}" />
+          <Button Margin="0,0,8,8" Content="Armazenamento do Windows" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaArmazenamentoWindows}" />
+          <Button Margin="0,0,8,8" Content="Windows Update" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaWindowsUpdate}" />
+        </WrapPanel>
+        <TextBlock Style="{StaticResource Nota}" Text="Depois de um ajuste, compare o frametime no mesmo jogo e trecho na aba Jogos." />
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Reparo do Windows (manual)" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding TextoReparo}" />
+        <Button HorizontalAlignment="Left" Content="Guia oficial da Microsoft" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaReparo}" />
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Registro de ações" />
+        <DataGrid ItemsSource="{Binding Registros}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="300" AutomationProperties.Name="Registro de ações">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Quando" Binding="{Binding Em, StringFormat='dd/MM HH:mm'}" Width="90" />
+            <DataGridTextColumn Header="Ação" Binding="{Binding Acao}" Width="170" />
+            <DataGridTextColumn Header="Antes" Binding="{Binding ValorAnterior}" Width="130" />
+            <DataGridTextColumn Header="Proposto" Binding="{Binding ValorProposto}" Width="130" />
+            <DataGridTextColumn Header="Relido" Binding="{Binding ValorRelido}" Width="130" />
+            <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="100" />
+            <DataGridTextColumn Header="Detalhe" Binding="{Binding Detalhe}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== HISTÓRICO E CONFIGURAÇÕES ===================== -->
+  <DataTemplate DataType="{x:Type vm:ConfiguracoesVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel>
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Histórico e configurações" />
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Dependências e disponibilidade" />
+        <DataGrid ItemsSource="{Binding Dependencias}" AutoGenerateColumns="False" IsReadOnly="True" AutomationProperties.Name="Dependências">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Componente" Binding="{Binding Nome}" Width="220" />
+            <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="130" />
+            <DataGridTextColumn Header="Detalhe" Binding="{Binding Detalhe}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="ClamAV" />
+        <StackPanel Orientation="Horizontal">
+          <TextBox MinWidth="360" Text="{Binding PastaClamAv, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Pasta do ClamAV (vazio = detectar automaticamente)" />
+          <Button Margin="8,0" Content="Escolher…" Command="{Binding EscolherPastaClamAvCommand}" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource Nota}" Text="Vazio = detectar em Program Files, no registro ou em C:\ClamAV. A base de assinaturas do app fica na pasta de dados abaixo." />
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Reputação por hash (opcional)" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding TextoPrivacidade}" />
+        <CheckBox Content="Li o aviso acima e aceito enviar o SHA-256 de itens que eu escolher" IsChecked="{Binding Consentimento}" />
+        <CheckBox Content="Ativar consulta de reputação (VirusTotal)" IsChecked="{Binding ReputacaoAtivada}" Margin="0,4" />
+        <StackPanel Orientation="Horizontal" Margin="0,4">
+          <PasswordBox x:Name="CampoChave" Width="360" AutomationProperties.Name="Chave da API do VirusTotal" GotFocus="CampoChave_GotFocus" LostFocus="CampoChave_LostFocus" />
+          <Button Margin="8,0" Content="Salvar chave" Click="SalvarChave_Click" Tag="{Binding}" />
+          <Button Content="Remover chave" Command="{Binding RemoverChaveCommand}" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding EstadoChave}" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding Consumo}" />
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Escopo e limpeza" />
+        <CheckBox Content="Permitir varredura da raiz de uma unidade (escopo ampliado)" IsChecked="{Binding PermitirRaizDeVolume}" />
+        <StackPanel Orientation="Horizontal" Margin="0,6">
+          <TextBlock Text="Temporários são candidatos após (dias):" VerticalAlignment="Center" />
+          <TextBox Width="70" Margin="8,0" Text="{Binding DiasTemporario}" AutomationProperties.Name="Dias para temporários" />
+        </StackPanel>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Privacidade e dados locais" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding PoliticaDados}" />
+        <StackPanel Orientation="Horizontal" Margin="0,6">
+          <TextBlock Text="Reter histórico por (dias):" VerticalAlignment="Center" />
+          <TextBox Width="70" Margin="8,0" Text="{Binding RetencaoDias}" AutomationProperties.Name="Dias de retenção do histórico" />
+        </StackPanel>
+        <WrapPanel Margin="0,6">
+          <Button Margin="0,0,8,8" Padding="16,6" Content="_Salvar configurações" Command="{Binding SalvarCommand}" />
+          <Button Margin="0,0,8,8" Content="Apagar histórico local" Command="{Binding LimparHistoricoCommand}" />
+          <Button Margin="0,0,8,8" Content="Abrir pasta de dados" Command="{Binding AbrirPastaDadosCommand}" />
+        </WrapPanel>
+
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Histórico" />
+        <DataGrid ItemsSource="{Binding Historico}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="320" AutomationProperties.Name="Histórico">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Quando" Binding="{Binding Em, StringFormat='dd/MM/yyyy HH:mm'}" Width="130" />
+            <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}" Width="100" />
+            <DataGridTextColumn Header="Título" Binding="{Binding Titulo}" Width="200" />
+            <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="90" />
+            <DataGridTextColumn Header="Resumo" Binding="{Binding Resumo}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

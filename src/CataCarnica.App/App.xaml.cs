@@ -1,0 +1,41 @@
+using System.Windows;
+using System.Windows.Threading;
+using CataCarnica.App.ViewModels;
+
+namespace CataCarnica.App;
+
+public partial class App : Application
+{
+    private Servicos? _servicos;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnStartup(e);
+        DispatcherUnhandledException += AoErroNaoTratado;
+        var demo = e.Args.Any(a => string.Equals(a, "--demo", StringComparison.OrdinalIgnoreCase));
+        _servicos = await Servicos.CriarAsync(demo);
+        var janela = new MainWindow { DataContext = new MainViewModel(_servicos) };
+        MainWindow = janela;
+        janela.Show();
+    }
+
+    protected override async void OnExit(ExitEventArgs e)
+    {
+        if (_servicos is not null)
+        {
+            await _servicos.SalvarEstadoAsync();
+            _servicos.Caminhos.LimparTemporarios();
+            _servicos.Dispose();
+        }
+
+        base.OnExit(e);
+    }
+
+    private static void AoErroNaoTratado(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        MessageBox.Show("Ocorreu um erro inesperado e a ação foi interrompida:\n\n" + e.Exception.Message, "CataCarniça",
+            MessageBoxButton.OK, MessageBoxImage.Error);
+        e.Handled = true;
+    }
+}

@@ -139,7 +139,7 @@ public class ArmazenamentoTests
         Assert.Equal(CategoriaLimpeza.RevisarAntes, c.Classificar("/home/dev/Downloads/jogo.iso", false, 0, agora.AddDays(-400), agora).Categoria);
         Assert.Equal(CategoriaLimpeza.Protegido, c.Classificar("/home/dev/Saved Games/x", true, AtributosArquivo.Directory, agora, agora).Categoria);
         Assert.Equal(CategoriaLimpeza.Protegido, c.Classificar("/home/dev/Documents", true, AtributosArquivo.Directory, agora, agora).Categoria);
-        Assert.Equal(CategoriaLimpeza.Protegido, c.Classificar("/home/Program Files/app/x.dll", false, 0, agora, agora).Categoria);
+        Assert.Equal(CategoriaLimpeza.Protegido, c.Classificar(Path.GetFullPath("/home/Program Files/app/x.dll"), false, 0, agora, agora).Categoria);
         Assert.Equal(CategoriaLimpeza.Protegido, c.Classificar("/pagefile.sys", false, 0, agora, agora).Categoria);
         Assert.Equal(CategoriaLimpeza.GerenciarNoApp, c.Classificar("/d/SteamLibrary/steamapps/common/Jogo", true, AtributosArquivo.Directory, agora, agora).Categoria);
         Assert.Equal(CategoriaLimpeza.GerenciarNoApp, c.Classificar("/home/dev/OneDrive/a.docx", false, AtributosArquivo.RecallOnDataAccess, agora, agora).Categoria);
