@@ -16,7 +16,7 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 | 5 — Jogos | Implementada | Vetores T1–T7 da pesquisa reproduzidos nos testes |
 | 6 — Armazenamento e limpeza | Implementada | Fixtures descartáveis (ranking, links, revalidação, permanente, cancelamento); Lixeira pendente (L7–L9) |
 | 7 — Ações | Implementada | Plano de energia com conflito/aplicar/reverter (executor simulado); real pendente (L12) |
-| 8 — CI e entrega | Em andamento | Workflow pronto; aguardando primeiro push |
+| 8 — CI e entrega | CI verde; validação local pendente | Repositório privado github.com/gustadimas/catacarnica; run 45924223773 |
 
 ## Ambientes de teste
 
@@ -25,7 +25,7 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 | Nuvem Cowork | Linux x86_64, .NET SDK 10.0.404 | `dotnet build -c Release` (todos os projetos, `EnableWindowsTargeting`) | 0 avisos, 0 erros |
 | Nuvem Cowork | idem | `dotnet test -c Release` | **101 aprovados, 0 falhas** |
 | VM Linux no PC do Dev | Ubuntu 22.04 x86_64 | git, GitHub CLI 2.106.0 | Repositório local na pasta do projeto |
-| GitHub Actions | windows-2025 x64 | build, test, publish, ZIP + SHA-256 | **pendente** (primeiro push) |
+| GitHub Actions | Windows Server 2025 (10.0.26100) x64, SDK 10.0.404 | restore --locked-mode, build, test, auditoria de pacotes, publish self-contained, ZIP + SHA-256 | **run 45924223773: sucesso**; 101 aprovados, 0 falhas; artefato `CataCarnica-0.1.4-win-x64.zip` (SHA-256 `81a01d30…7eb418`, conferido após download) |
 | Windows físico do Dev | Windows x64 (`desktop-d7ldg55`) | — | **pendente**: `scripts/Test-Local.ps1` + `docs/TESTES-LOCAIS.md` |
 
 ## Decisões tomadas nesta sessão
@@ -45,9 +45,14 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 - `run-tests` (dotnet/skills @ `a273ceb8`): sintaxe `dotnet test` no modo MTP do SDK 10 (`global.json` → `test.runner`). Nenhum overlay criado.
 - ZIPs auditados prontos para upload em Personalizar → Habilidades (ver `docs/research/K-skills.md`).
 
-## Conectores Google
+## Repositório e conectores
 
-Só o Google Drive está disponível na sessão (sem conectores de edição de Docs/Sheets). A fonte de verdade fica no Git: `docs/PESQUISA.md` e `docs/ETAPAS-E-TESTES.csv`.
+- GitHub: https://github.com/gustadimas/catacarnica (privado, `main`). Autenticação pelo login oficial do GitHub CLI (fluxo por código) feito pelo Dev; token só na VM local.
+- Google Drive (pasta privada `CataCarniça`, só o dono tem acesso): https://drive.google.com/drive/folders/1tvVUjgu8QEWVIcqLlZmiEym-97ayBkXT
+  - Doc "CataCarniça — Pesquisa e decisões": https://docs.google.com/document/d/1Rwixi668mGmkuEWgwRF_SkwijZLlHF7UajGN7838ij4/edit
+  - Planilha "CataCarniça — Etapas e testes": https://docs.google.com/spreadsheets/d/1Uur_M5Js1nlLH0N5qJ6TFQ40eTBaXLtupM_72Is_ihc/edit
+- Os conectores de edição Google Docs/Sheets não estão nesta sessão: as cópias no Drive foram criadas por conversão e não são editadas no lugar. A fonte de verdade é o Git (`docs/PESQUISA.md`, `docs/ETAPAS-E-TESTES.csv`).
+- Dependabot: atualizações semanais de actions e NuGet; majors de System.*/Microsoft.* ignorados (linha 10.0 LTS). PRs #1–#3 (11.0.0) fechados por esse motivo.
 
 ## Bloqueios concretos
 
@@ -57,4 +62,4 @@ Só o Google Drive está disponível na sessão (sem conectores de edição de D
 
 ## Próximo passo
 
-Primeiro push → conferir o run do GitHub Actions (build/test/publish no Windows) → corrigir o que o CI apontar → validação local L1–L14.
+Validação local L1–L14 no Windows físico com o ZIP do CI (cópia em `out/` na pasta do projeto) → corrigir o que aparecer → spikes F-03 (accent), T-R1…R4 (Lixeira), C-T2 (DXGI).

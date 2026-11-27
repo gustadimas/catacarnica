@@ -1,6 +1,6 @@
 fase,responsavel,integracao,fonte_versao,ambiente,evidencia,status,pendencia
 0,agentes A-F + sessao principal,pesquisa,docs/research (26/11/2026),nuvem,docs/PESQUISA.md,concluido,
-1,sessao principal,SHA-256 + UI,.NET 10.0.404,nuvem Linux,testes HashTests (4),real (Core) / UI pendente,L3 no Windows
+1,sessao principal,SHA-256 + UI,.NET 10.0.404,nuvem Linux + CI Windows,HashTests (4) Linux e Windows,real (Core) / UI pendente,L3 no Windows
 2,sessao principal,ClamAV clamscan,1.5.5 (codigo-fonte),nuvem Linux,ClamscanTests com saidas literais,simulado,L4-L6 no Windows
 2,sessao principal,Defender WMI/MpCmdRun,doc Learn 2026,nuvem Linux,DefenderTests (5 estados),simulado,L1 e A-T16
 3,sessao principal,VirusTotal v3,doc 26/11/2026,nuvem Linux,ReputacaoTests (HTTP simulado),simulado,teste vivo opcional com chave do Dev
@@ -11,4 +11,4 @@ fase,responsavel,integracao,fonte_versao,ambiente,evidencia,status,pendencia
 6,sessao principal,Enumeracao + classificacao + exclusao permanente,.NET 10,nuvem Linux,ArmazenamentoTests (fixtures descartaveis),real (Linux),NTFS/hard links/esparsos no Windows
 6,sessao principal,Lixeira IFileOperation,shobjidl (IID via Wine),nuvem Linux (compila),-,pendente,L7-L9
 7,sessao principal,powercfg,doc Learn,nuvem Linux,AcoesTests (executor simulado),simulado,L12
-8,sessao principal,GitHub Actions windows-2025,checkout v7.0.1 / setup-dotnet v6.1.0 / upload-artifact v7.0.2,CI,-,pendente,primeiro push
+8,sessao principal,GitHub Actions windows-2025,checkout v7.0.1 / setup-dotnet v6.1.0 / upload-artifact v7.0.2,CI Windows Server 2025,run 45924223773: 101/101 + ZIP SHA-256 81a01d30,real (CI),abrir o ZIP no Windows do Dev (L1-L14)

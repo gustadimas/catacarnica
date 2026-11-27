@@ -8,3 +8,9 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    ignore:
+      # O projeto acompanha o .NET 10 LTS: pacotes System.* e Microsoft.* ficam na linha 10.0.x.
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
