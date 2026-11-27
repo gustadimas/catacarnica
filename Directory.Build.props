@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <NeutralLanguage>pt-BR</NeutralLanguage>
+    <Version>0.1.0</Version>
+    <Company>AkyomaStudio</Company>
+    <Product>CataCarniça</Product>
+    <Copyright>© 2026 Dev / AkyomaStudio</Copyright>
+  </PropertyGroup>
+</Project>

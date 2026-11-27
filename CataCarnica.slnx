@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CataCarnica.App/CataCarnica.App.csproj" />
+    <Project Path="src/CataCarnica.Core/CataCarnica.Core.csproj" />
+    <Project Path="src/CataCarnica.Windows/CataCarnica.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CataCarnica.Tests/CataCarnica.Tests.csproj" />
+  </Folder>
+</Solution>
