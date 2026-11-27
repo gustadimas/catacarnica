@@ -1,0 +1,37 @@
+# Testes locais no Windows físico
+
+O build e os testes do Core rodam no CI (Windows Server 2025) e em Linux. O que depende do seu Windows (WMI com sua conta, Defender, Shell/Lixeira, DXGI, sensores, jogos) **precisa ser confirmado aqui**. Registre o resultado em `docs/STATUS.md` (ou me envie a saída sanitizada).
+
+## 1. Automático (somente leitura, sem elevação)
+
+```powershell
+cd "E:\Misc Projects\catacarnica"
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-Local.ps1
+```
+
+Evidência esperada: `out\preflight.txt` e as linhas `OK: restore`, `OK: build Release`, `OK: test Release` e `OK: publish`.
+
+## 2. Roteiro manual (≈ 20 min)
+
+Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
+
+| # | Teste | Como | Esperado | Ref. |
+|---|---|---|---|---|
+| L1 | Estado da proteção | Visão geral | Estado do Defender coerente com Segurança do Windows (ativo/passivo/inativo/indisponível/acesso insuficiente), separado da "varredura eventual" | A §4 |
+| L2 | Hardware | Hardware → Coletar | CPU, RAM por slot, GPU com VRAM > 4 GiB correta (comparar com Gerenciador de Tarefas), discos com mídia/barramento; campos ausentes com motivo, nunca 0 | C-T1…T6 |
+| L3 | ClamAV ausente | Varredura com uma pasta pequena | "Somente hash calculado" e SHA-256 por item | Fase 1 |
+| L4 | ClamAV presente | Instale o ClamAV 1.5.x oficial → Atualizar base → varrer pasta pequena com nome acentuado | Itens "Sem detecção local", resumo "Sem detecções nesta varredura" só com cobertura completa | A-T1…T8 |
+| L5 | Cancelamento | Varra uma pasta grande e cancele | Estado "Cancelada", itens restantes "Ignorado", mensagem sobre parada do scanner | A §3.5 |
+| L6 | EICAR (opcional) | Somente se quiser, em pasta descartável, com a proteção vigente | Detecção local; nada é removido pelo app; o Defender ativo pode remover antes | A-T20 |
+| L7 | Lixeira | Armazenamento → "Testar a Lixeira neste PC" | Mensagem de sucesso e o arquivo de teste aparece na Lixeira | E-T-R1 |
+| L8 | Limpeza com fixture | Crie `%TEMP%\cc-teste\a.bin` (1 MB), analise a pasta, selecione, prévia Lixeira, confirme | Item enviado à Lixeira; restaurável; saldo medido por volume | E §4 |
+| L9 | Item alterado | Repita L8, mas altere o arquivo depois da prévia | "Mudou desde a análise", arquivo preservado | E-T-R8 |
+| L10 | Diagnóstico | Diagnóstico → Executar | Achados com fonte e horário; Kernel-Power 41 com a ressalva de causa | C-T7 |
+| L11 | Jogos | Grave 60 s com PresentMon 2.6 (`--process_id`) e importe em A; repita em B | Métricas, gráfico e comparação "descritiva" | D-T5 |
+| L12 | Plano de energia | Ações → escolher outro plano → Aplicar → Reverter | Releitura confirma; registro com antes/depois | Fase 7 |
+| L13 | Interface | 1024×768 com escala 125% e 150%; navegue só com teclado; tema escuro e alto contraste | Sem cortes (rolagem), foco visível, rótulo junto de cada cor | F-01…F-04 |
+| L14 | Encerramento | Feche o app e abra o Gerenciador de Tarefas → Inicializar | Nenhum processo `CataCarnica` restante; nenhum item de inicialização criado | Fase 8 |
+
+## 3. O que mandar de volta
+
+Só campos sanitizados: versão/build do Windows, resultado de cada linha (ok/falhou + mensagem), versões de ClamAV/PresentMon. Não envie listagens de disco, relatórios completos de CPU-Z/HWMonitor, chaves ou caminhos pessoais.
