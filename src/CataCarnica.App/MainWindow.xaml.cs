@@ -16,6 +16,13 @@ public partial class MainWindow : Window
                 vm.Servicos.JanelaPrincipal = new WindowInteropHelper(this).Handle;
             }
         };
+        Closing += async (_, _) =>
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                await vm.EncerrarAsync();
+            }
+        };
         SizeChanged += (_, e) =>
         {
             // Abaixo de ~900 DIP (1024×768 a 125–150 %), a navegação fica compacta: só ícones, com dica e nome de automação.

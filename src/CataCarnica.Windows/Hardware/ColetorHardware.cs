@@ -56,6 +56,39 @@ public sealed class ColetorHardware : IColetorHardware
             "importe um relatório do HWMonitor ou CPU-Z"));
         secoes.Add(new SecaoHardware("CPU", camposCpu.Count > 1 ? camposCpu : [Indisponivel("CPU", cpu)]));
 
+        // Identificação estilo CPU-Z (CPUID + topologia), sem driver
+        try
+        {
+            if (IdentificacaoNativa.Cpu() is { } id)
+            {
+                var hibrida = id.NucleosEficiencia > 0 ? $" ({id.Nucleos - id.NucleosEficiencia} de desempenho + {id.NucleosEficiencia} de eficiência)" : string.Empty;
+                secoes.Add(new SecaoHardware("Processador (CPUID)",
+                [
+                    new CampoHardware("Modelo", id.Modelo, "Instrução CPUID", agora),
+                    new CampoHardware("Fabricante", id.Fabricante, "Instrução CPUID", agora),
+                    new CampoHardware("Família / modelo / stepping", $"{id.Familia:X} / {id.ModeloNumero:X} / {id.Stepping:X} (hex)", "Instrução CPUID", agora),
+                    new CampoHardware("Núcleos / threads", $"{id.Nucleos} / {id.Threads}{hibrida}", "GetLogicalProcessorInformationEx", agora),
+                ]));
+            }
+        }
+        catch (PlatformNotSupportedException)
+        {
+        }
+
+        var modulos = IdentificacaoNativa.Memoria();
+        if (modulos.Count > 0)
+        {
+            secoes.Add(new SecaoHardware("Módulos de memória (SMBIOS)", [.. modulos.Select(m => new CampoHardware(
+                $"Slot {m.Slot}",
+                m.TamanhoBytes is null ? "vazio" : $"{Formatos.Bytes(m.TamanhoBytes)} {m.Tipo} {m.Formato}"
+                    + (m.VelocidadeMaxima is { } vm ? $" · máx. {vm} MT/s" : string.Empty)
+                    + (m.VelocidadeConfigurada is { } vc ? $" · configurada {vc} MT/s" : string.Empty)
+                    + (m.TensaoMv is { } mv ? $" · {mv} mV" : string.Empty)
+                    + (m.Fabricante is { } f ? $" · {f}" : string.Empty)
+                    + (m.PartNumber is { } pn ? $" {pn}" : string.Empty),
+                "SMBIOS tipo 17", agora))]));
+        }
+
         // Placa-mãe e BIOS
         var placa = Consultar(@"root\cimv2", "SELECT Manufacturer, Product, Version FROM Win32_BaseBoard", avisos);
         var bios = Consultar(@"root\cimv2", "SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS", avisos);

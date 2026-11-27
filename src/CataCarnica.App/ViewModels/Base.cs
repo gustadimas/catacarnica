@@ -38,6 +38,9 @@ public abstract partial class PaginaVM : ObservableObject
 
     public virtual Task AoEntrarAsync() => Task.CompletedTask;
 
+    /// <summary>Chamado ao sair da página: serviços ao vivo param aqui (nada fica rodando em segundo plano).</summary>
+    public virtual Task AoSairAsync() => Task.CompletedTask;
+
     [RelayCommand]
     private static void AbrirRota(string? uri)
     {

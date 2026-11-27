@@ -10,6 +10,7 @@ public sealed partial class MainViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(s);
         Servicos = s;
         VisaoGeral = new VisaoGeralVM(s, this);
+        Sensores = new SensoresVM(s);
         Varredura = new VarreduraVM(s);
         Hardware = new HardwareVM(s);
         Armazenamento = new ArmazenamentoVM(s);
@@ -17,7 +18,7 @@ public sealed partial class MainViewModel : ObservableObject
         Jogos = new JogosVM(s);
         Acoes = new AcoesVM(s);
         Configuracoes = new ConfiguracoesVM(s);
-        Paginas = [VisaoGeral, Varredura, Hardware, Armazenamento, Diagnostico, Jogos, Acoes, Configuracoes];
+        Paginas = [VisaoGeral, Sensores, Varredura, Hardware, Armazenamento, Diagnostico, Jogos, Acoes, Configuracoes];
         PaginaAtual = VisaoGeral;
     }
 
@@ -28,6 +29,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<PaginaVM> Paginas { get; }
 
     public VisaoGeralVM VisaoGeral { get; }
+    public SensoresVM Sensores { get; }
     public VarreduraVM Varredura { get; }
     public HardwareVM Hardware { get; }
     public ArmazenamentoVM Armazenamento { get; }
@@ -39,8 +41,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial PaginaVM? PaginaAtual { get; set; }
 
-    partial void OnPaginaAtualChanged(PaginaVM? value)
+    partial void OnPaginaAtualChanged(PaginaVM? oldValue, PaginaVM? newValue)
     {
+        if (oldValue is not null)
+        {
+            _ = oldValue.AoSairAsync();
+        }
+
+        var value = newValue;
         if (value is not null)
         {
             _ = value.AoEntrarAsync();
@@ -48,4 +56,6 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public void IrPara(PaginaVM pagina) => PaginaAtual = pagina;
+
+    public Task EncerrarAsync() => PaginaAtual?.AoSairAsync() ?? Task.CompletedTask;
 }
