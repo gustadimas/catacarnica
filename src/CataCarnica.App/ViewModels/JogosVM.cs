@@ -42,9 +42,11 @@ public sealed record LinhaMetricaVM(string Metrica, string A, string B, string D
 public sealed partial class JogosVM : PaginaVM
 {
     public JogosVM(Servicos s)
-        : base(s, "Jogos (comparação A/B)", "")
+        : base(s, "Comparar jogos", "")
     {
     }
+
+    public override string Descricao => "Compara duas gravações de FPS, por exemplo antes e depois de mudar um ajuste.";
 
     public ObservableCollection<CapturaVM> CapturasA { get; } = [];
     public ObservableCollection<CapturaVM> CapturasB { get; } = [];

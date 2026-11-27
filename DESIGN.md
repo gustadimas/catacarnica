@@ -16,7 +16,7 @@ Palavras: calmo e simples, confiável como o Windows, moderno e caprichado, com 
 Nunca assim: antivírus que assusta (vermelho em tudo, "SEU PC ESTÁ EM PERIGO"); painel técnico (tabelas enormes, siglas, números sem explicação, como o app de hoje); gamer exagerado (RGB, neon, brilho); cheio de propaganda (banners, ofertas, "upgrade").
 
 ## Brand
-Design system no código: `src/CataCarnica.App/Themes/Tema.Petroleo.xaml` sobre o WPF Fluent (ThemeMode=System, claro/escuro do Windows).
+Design system source: `src/CataCarnica.App/Themes/Tema.Petroleo.xaml` sobre o WPF Fluent (ThemeMode=System, claro/escuro do Windows); o desenho em HTML (docs/mockup) espelha esses valores (design-sync.json).
 Destaque azul-petróleo #0E6E73, escuro #0A5458. Estados: verde #2E6B30, âmbar #8A5A00, vermelho #B3261E (o vermelho só para "vírus conhecido" e erro). Fonte do sistema (Segoe UI Variable). Ícones Segoe Fluent Icons.
 
 ## References
@@ -40,6 +40,10 @@ WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste r
 - 2026-11-27 — Brief e lista de estados aprovados pelo Dev; desenho de 5 áreas com folhas de estado em docs/mockup/index.html.
 - 2026-11-27 — Painel do jogo escuro mesmo no tema claro — toque gamer pedido, limitado a um painel (referências Game Bar e NVIDIA/AMD).
 - 2026-11-27 — Nome de arquivo em uma linha com reticências; etiqueta e pasta na linha de baixo — nomes longos quebravam a linha (craft-critique).
+
+- 2026-11-27 — Desenho aplicado no app (craft-sync, exportação aprovada pelo Dev): telas Início, Proteção, Desempenho, Espaço em disco e Mais ferramentas; telas antigas renomeadas em palavras simples e guardadas em Mais ferramentas. Fundos das faixas com transparência para funcionar no tema escuro.
+- 2026-11-27 — Textos das telas novas revisados com a humanizer: voz ativa ("O CataCarniça não apagou nada"), sem "Pronto:" de abertura e sem ênfase vazia ("de verdade").
+- 2026-11-27 — Espaço em disco diz a verdade sobre a Lixeira: o espaço só volta quando ela é esvaziada.
 
 ## Open questions
 - "Pôr de lado" é um nome claro para a quarentena? (assumido)

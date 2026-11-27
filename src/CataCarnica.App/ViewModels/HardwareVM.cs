@@ -12,9 +12,11 @@ public sealed record LinhaSensor(string Dispositivo, string Sensor, string Valor
 public sealed partial class HardwareVM : PaginaVM
 {
     public HardwareVM(Servicos s)
-        : base(s, "Hardware", "")
+        : base(s, "Ficha do PC", "")
     {
     }
+
+    public override string Descricao => "Processador, placa de vídeo, memória e discos instalados.";
 
     public ObservableCollection<SecaoHardware> Secoes { get; } = [];
 

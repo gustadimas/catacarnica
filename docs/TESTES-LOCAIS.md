@@ -48,6 +48,19 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L25 | AMSI | Ligar o AMSI e varrer um `.ps1` comum seu | Motor AMSI "Sem achado" (ou "Indisponível" sem antivírus ativo); nunca "limpo" por falha | v2/V T-A1 |
 | L19 | Jogo ao vivo — limpeza | Saia da aba e rode `logman query -ets` num terminal | Nenhuma sessão `CataCarnica-JogoAoVivo` aberta | v2/J §7 |
 
+### 2.2 Telas simples (redesenho de 27/11)
+
+| # | Teste | Como | Esperado |
+|---|---|---|---|
+| L26 | Primeira abertura | Apague `%LocalAppData%\CataCarnica\configuracoes.json` (ou use um usuário novo) e abra o app | Início mostra "Bem-vindo ao CataCarniça" com um único botão principal "Verificar agora" |
+| L27 | Procurar vírus | Início → Verificar agora | Proteção mostra o progresso e termina com "Nada encontrado em N arquivos" (faixa verde) ou a lista do que precisa de atenção; nenhum termo técnico fora de "Mostrar detalhes técnicos" |
+| L28 | Pôr de lado e desfazer | Com um item na lista (ex.: EICAR do L22), "Pôr de lado" e depois "Desfazer" | O arquivo some e volta para o mesmo lugar; "Arquivos postos de lado (N)" atualiza |
+| L29 | Vigiar novos downloads | Deixe ligado (padrão), baixe o EICAR pelo navegador (se o Defender deixar) | Faixa vermelha no topo "Download suspeito: …" com "Ver" |
+| L30 | Desempenho | Abra sem e com administrador, com um jogo aberto | Sem admin: painel escuro pede "Reabrir como administrador". Com admin: FPS grande, "nos piores momentos", gráfico, "Gravar 60 segundos" conta até 0 e mostra a média |
+| L31 | Espaço em disco | Ver o que ocupa mais → Mandar para a Lixeira | Itens temporários vão para a Lixeira; aviso de que o espaço só volta ao esvaziar a Lixeira |
+| L32 | Tema e tamanho | Tema claro e escuro do Windows; janela pequena (1024×768 a 125%) | Faixas e etiquetas legíveis nos dois temas; botões principais azul-petróleo com texto branco; nada cortado (rolagem) |
+| L33 | Mais ferramentas | Abrir cada cartão e usar "‹ Mais ferramentas" para voltar | Todas as telas antigas abrem; o menu lateral mostra "Mais ferramentas" selecionado |
+
 ## 3. O que mandar de volta
 
 Só campos sanitizados: versão/build do Windows, resultado de cada linha (ok/falhou + mensagem), versões de ClamAV/PresentMon. Não envie listagens de disco, relatórios completos de CPU-Z/HWMonitor, chaves ou caminhos pessoais.

@@ -50,12 +50,14 @@ public sealed partial class ArmazenamentoVM : PaginaVM
     private CancellationTokenSource? _cts;
 
     public ArmazenamentoVM(Servicos s)
-        : base(s, "Armazenamento", "")
+        : base(s, "Análise detalhada do disco", "")
     {
         PastasView = CollectionViewSource.GetDefaultView(Pastas);
         ArquivosView = CollectionViewSource.GetDefaultView(Arquivos);
         PastasView.Filter = ArquivosView.Filter = Filtrar;
     }
+
+    public override string Descricao => "Todas as pastas e arquivos grandes, com filtros e exclusão definitiva.";
 
     public ObservableCollection<VolumeItemVM> Volumes { get; } = [];
     public ObservableCollection<LinhaRankingVM> Pastas { get; } = [];

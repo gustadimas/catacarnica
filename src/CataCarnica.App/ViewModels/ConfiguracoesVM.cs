@@ -14,9 +14,11 @@ public sealed record LinhaDependencia(string Nome, string Estado, string Detalhe
 public sealed partial class ConfiguracoesVM : PaginaVM
 {
     public ConfiguracoesVM(Servicos s)
-        : base(s, "Histórico e configurações", "")
+        : base(s, "Configurações", "")
     {
     }
+
+    public override string Descricao => "Histórico, privacidade e chave do VirusTotal.";
 
     public ObservableCollection<EntradaHistorico> Historico { get; } = [];
 

@@ -37,10 +37,12 @@ public sealed partial class DiagnosticoVM : PaginaVM
     private IReadOnlyList<Achado> _achados = [];
 
     public DiagnosticoVM(Servicos s, MainViewModel main)
-        : base(s, "Diagnóstico", "")
+        : base(s, "Problemas do Windows", "")
     {
         _main = main;
     }
+
+    public override string Descricao => "Erros e travamentos recentes, explicados.";
 
     public ObservableCollection<AchadoVM> Achados { get; } = [];
 

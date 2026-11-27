@@ -12,9 +12,11 @@ public sealed partial class AcoesVM : PaginaVM
     private PlanoEnergia? _anterior;
 
     public AcoesVM(Servicos s)
-        : base(s, "Ações", "")
+        : base(s, "Ajustes rápidos", "")
     {
     }
+
+    public override string Descricao => "Plano de energia e atalhos para telas do Windows.";
 
     public ObservableCollection<PlanoEnergia> Planos { get; } = [];
 

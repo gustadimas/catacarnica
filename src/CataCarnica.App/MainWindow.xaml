@@ -14,7 +14,7 @@
     <Border DockPanel.Dock="Top" Background="{StaticResource Laranja}" Padding="10,6"
             Visibility="{Binding Demo, Converter={StaticResource BoolVisivel}}">
       <TextBlock Foreground="White" FontWeight="SemiBold" TextWrapping="Wrap"
-                 Text="MODO DE DEMONSTRAÇÃO — os dados de Visão geral, Hardware e Diagnóstico são fictícios. Inicie sem --demo para dados reais." />
+                 Text="Modo de demonstração: o Início, a Ficha do PC e os Problemas do Windows mostram dados de exemplo. Abra sem --demo para ver os dados reais." />
     </Border>
 
     <!-- Navegação lateral -->
@@ -24,18 +24,42 @@
           <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE721;" FontSize="22" Foreground="{StaticResource Petroleo}" VerticalAlignment="Center" />
           <TextBlock x:Name="NomeApp" Text="CataCarniça" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
-        <ListBox ItemsSource="{Binding Paginas}" SelectedItem="{Binding PaginaAtual}"
+        <ListBox ItemsSource="{Binding Paginas}" SelectedItem="{Binding ItemMenu}"
                  AutomationProperties.Name="Navegação principal" BorderThickness="0" Background="Transparent">
           <ListBox.ItemTemplate>
             <DataTemplate DataType="{x:Type vm:PaginaVM}">
-              <StackPanel Orientation="Horizontal" Margin="4,6" ToolTip="{Binding Nome}" AutomationProperties.Name="{Binding Nome}">
-                <TextBlock FontFamily="{StaticResource Icones}" Text="{Binding Icone}" FontSize="16" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Nome}" Margin="12,0,0,0" VerticalAlignment="Center" x:Name="Rotulo" />
+              <StackPanel ToolTip="{Binding Nome}" AutomationProperties.Name="{Binding Nome}">
+                <Separator Margin="0,4,0,8" Visibility="{Binding Separador, Converter={StaticResource BoolVisivel}}" />
+                <StackPanel Orientation="Horizontal" Margin="4,6">
+                  <TextBlock FontFamily="{StaticResource Icones}" Text="{Binding Icone}" FontSize="16" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Nome}" Margin="12,0,0,0" VerticalAlignment="Center" x:Name="Rotulo" />
+                </StackPanel>
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
       </DockPanel>
+    </Border>
+
+    <!-- Aviso que vale para o app todo (ex.: download suspeito) -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource VermelhoFundo}" Padding="16,8"
+            Visibility="{Binding AvisoGlobal, Converter={StaticResource NaoNuloVisivel}}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Fechar" Command="{Binding FecharAvisoCommand}" />
+        <Button DockPanel.Dock="Right" Content="Ver" Command="{Binding VerAvisoCommand}" />
+        <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Vermelho}" VerticalAlignment="Center" />
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding AvisoGlobal}" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <!-- Caminho de volta quando uma ferramenta está aberta -->
+    <Border DockPanel.Dock="Top" Padding="20,10,0,0" Visibility="{Binding EmFerramenta, Converter={StaticResource BoolVisivel}}">
+      <Button HorizontalAlignment="Left" Command="{Binding VoltarParaFerramentasCommand}" AutomationProperties.Name="Voltar para Mais ferramentas">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE72B;" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <TextBlock Text="Mais ferramentas" />
+        </StackPanel>
+      </Button>
     </Border>
 
     <!-- Conteúdo da página atual; cada página tem rolagem própria -->

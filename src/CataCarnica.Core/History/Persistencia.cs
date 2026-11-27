@@ -24,6 +24,15 @@ public sealed record Configuracoes
     public bool AmsiAtivo { get; init; }
 
     public DateTimeOffset? UltimoDownloadMalwareBazaar { get; init; }
+
+    /// <summary>"Vigiar novos downloads" vem ligado (decisão do Dev, DESIGN.md 2026-11-27); só funciona com o app aberto.</summary>
+    public bool VigiarDownloads { get; init; } = true;
+
+    public DateTimeOffset? UltimaVerificacaoEm { get; init; }
+
+    public int UltimaVerificacaoArquivos { get; init; }
+
+    public int UltimaVerificacaoAchados { get; init; }
 }
 
 public enum TipoRegistro

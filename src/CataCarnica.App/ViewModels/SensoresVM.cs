@@ -48,7 +48,7 @@ public sealed partial class SensoresVM : PaginaVM
     private IReadOnlyList<LeituraSensor> _ultima = [];
 
     public SensoresVM(Servicos s)
-        : base(s, "Sensores ao vivo", "")
+        : base(s, "Todos os sensores", "")
     {
         LinhasView = CollectionViewSource.GetDefaultView(Linhas);
         LinhasView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LinhaSensorVM.Grupo)));
@@ -56,6 +56,8 @@ public sealed partial class SensoresVM : PaginaVM
             && (l.Nome.Contains(Filtro, StringComparison.OrdinalIgnoreCase) || l.Grupo.Contains(Filtro, StringComparison.OrdinalIgnoreCase)));
         Administrador = AbridorWindows.EhAdministrador();
     }
+
+    public override string Descricao => "A lista completa, com mínimo, máximo e exportação.";
 
     public ObservableCollection<LinhaSensorVM> Linhas { get; } = [];
 

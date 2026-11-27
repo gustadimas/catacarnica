@@ -36,6 +36,12 @@ public abstract partial class PaginaVM : ObservableObject
 
     public bool Demo => S.Demo;
 
+    /// <summary>Uma frase para o cartão em "Mais ferramentas".</summary>
+    public virtual string Descricao => string.Empty;
+
+    /// <summary>Linha divisória antes do item no menu lateral.</summary>
+    public bool Separador { get; init; }
+
     public virtual Task AoEntrarAsync() => Task.CompletedTask;
 
     /// <summary>Chamado ao sair da página: serviços ao vivo param aqui (nada fica rodando em segundo plano).</summary>

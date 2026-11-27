@@ -1,0 +1,27 @@
+{
+  "source": "src/CataCarnica.App/Themes/Tema.Petroleo.xaml (+ WPF Fluent, ThemeMode=System)",
+  "tool": "html: docs/mockup/index.html (tokens no bloco :root)",
+  "naming": "Chave x:Key do XAML; no HTML, o mesmo nome em minúsculas como custom property (--petroleo, --verde...)",
+  "synced": "2026-11-27",
+  "tokens": {
+    "Petroleo": "#0E6E73",
+    "PetroleoEscuro": "#0A5458",
+    "Verde": "#2E6B30",
+    "Ambar": "#8A5A00",
+    "Vermelho": "#B3261E",
+    "VerdeFundo": "#2E6B30 @16%",
+    "AmbarFundo": "#C08A1E @18%",
+    "VermelhoFundo": "#B3261E @14%",
+    "PetroleoFundo": "#0E6E73 @12%",
+    "PainelJogoFundo": "#101617",
+    "PetroleoClaro": "#4FA6A9"
+  },
+  "components": {
+    "Cartao": "in code (Border); drawn as .cartao",
+    "Faixa": "in code (Tema.Petroleo.xaml) + drawn",
+    "Chip": "in code (Tema.Petroleo.xaml) + drawn",
+    "Medidor": "in code (Paginas.xaml MedidorTpl) + drawn",
+    "PainelJogo": "in code (Tema.Petroleo.xaml) + drawn",
+    "BotaoPrincipal": "in code (cores locais no botão, sem estilo próprio) + drawn"
+  }
+}

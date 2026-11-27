@@ -77,11 +77,13 @@ public sealed partial class VarreduraVM : PaginaVM
     private CancellationTokenSource? _cts;
 
     public VarreduraVM(Servicos s)
-        : base(s, "Varredura", "")
+        : base(s, "Verificação avançada", "")
     {
         ItensView = CollectionViewSource.GetDefaultView(Itens);
         ItensView.Filter = o => Filtro == "Todos" || (o is ItemVarreduraVM i && i.EstadoTexto == Filtro);
     }
+
+    public override string Descricao => "Escolher motor, listas de vírus conhecidos, AMSI e quarentena.";
 
     public ObservableCollection<string> Alvos { get; } = [];
 

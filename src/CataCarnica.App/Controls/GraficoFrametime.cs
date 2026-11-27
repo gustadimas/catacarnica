@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using CataCarnica.Core.Games;
 
@@ -66,7 +67,7 @@ public sealed class GraficoFrametime : FrameworkElement
         var w = ActualWidth;
         var h = ActualHeight;
         const double margemE = 48, margemB = 22;
-        var texto = (Brush?)TryFindResource(SystemColors.ControlTextBrushKey) ?? Brushes.Gray;
+        var texto = GetValue(TextElement.ForegroundProperty) as Brush ?? (Brush?)TryFindResource(SystemColors.ControlTextBrushKey) ?? Brushes.Gray;
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
         if (SerieA is not { Count: > 1 } && SerieB is not { Count: > 1 })
         {
