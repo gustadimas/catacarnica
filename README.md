@@ -43,7 +43,7 @@ dotnet --version              # SDK 10.0.1xx ou superior (global.json usa latest
 dotnet restore --locked-mode
 dotnet build -c Release
 dotnet test -c Release
-dotnet publish src/CataCarnica.App -c Release -r win-x64 --self-contained -o out/CataCarnica
+dotnet publish src/CataCarnica.App -c Release --self-contained -o out/CataCarnica   # RID win-x64 fixado no csproj
 ```
 
 Verificação local completa no Windows (somente leitura, sem elevação): `scripts/Test-Local.ps1`. Roteiro manual: [docs/TESTES-LOCAIS.md](docs/TESTES-LOCAIS.md).

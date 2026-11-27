@@ -85,7 +85,7 @@ Passo 'restore (locked-mode)' { dotnet restore --locked-mode }
 Passo 'build Release' { dotnet build -c Release --no-restore }
 Passo 'test Release' { dotnet test -c Release --no-build }
 if (-not $SemPublish) {
-    Passo 'publish win-x64 self-contained' { dotnet publish src/CataCarnica.App -c Release -r win-x64 --self-contained -o out/CataCarnica }
+    Passo 'publish win-x64 self-contained' { dotnet publish src/CataCarnica.App -c Release --self-contained -o out/CataCarnica }
     $exe = Join-Path $raiz 'out\CataCarnica\CataCarnica.exe'
     Write-Host "`nExecutável: $exe"
     Write-Host "SHA-256: $((Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant())"
