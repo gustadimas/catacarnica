@@ -16,6 +16,14 @@ public sealed record Configuracoes
     public int DiasTemporario { get; init; } = 7;
     public string? CaminhoPresentMon { get; init; }
     public string Tema { get; init; } = "Sistema";
+
+    /// <summary>"CataCarniça" (motor próprio, padrão) ou "ClamAV" (externo, se instalado).</summary>
+    public string MotorPreferido { get; init; } = "CataCarniça";
+
+    /// <summary>AMSI desligado por padrão: o provedor (ex.: Defender) pode enviar conteúdo à nuvem dele.</summary>
+    public bool AmsiAtivo { get; init; }
+
+    public DateTimeOffset? UltimoDownloadMalwareBazaar { get; init; }
 }
 
 public enum TipoRegistro

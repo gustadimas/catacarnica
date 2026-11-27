@@ -227,7 +227,7 @@ public sealed partial class JogoAoVivoVM : PaginaVM
     private void AbrirPastaCapturas()
     {
         Directory.CreateDirectory(S.Caminhos.Capturas);
-        AbridorWindows.AbrirRota(S.Caminhos.Capturas);
+        AbridorWindows.MostrarNoExplorador(UltimoArquivo is { } u && File.Exists(u) ? u : S.Caminhos.Capturas);
     }
 
     [RelayCommand]

@@ -6,9 +6,11 @@ using CataCarnica.Core.History;
 using CataCarnica.Core.Reputation;
 using CataCarnica.Core.Scanning;
 using CataCarnica.Core.Scanning.ClamAv;
+using CataCarnica.Core.Scanning.Proprio;
 using CataCarnica.Core.Storage;
 using CataCarnica.Windows.Armazenamento;
 using CataCarnica.Windows.Hardware;
+using CataCarnica.Windows.Seguranca.Proprio;
 using CataCarnica.Windows.Sistema;
 
 namespace CataCarnica.App;
@@ -39,6 +41,10 @@ public sealed class Servicos : IDisposable
         Reciclagem = new ReciclagemShell(() => JanelaPrincipal);
         Limpeza = new ServicoLimpeza(Enumerador, Volumes, Reciclagem);
         PlanoEnergia = new ServicoPlanoEnergia(Executor, AbridorWindows.CaminhoPowercfg);
+        Bases = new ColecaoBasesHashes(Path.Combine(caminhos.Raiz, "bases"));
+        ProblemasBases = Bases.Recarregar();
+        ChaveMalwareBazaar = new ArmazenamentoChaveDpapi(Path.Combine(caminhos.Raiz, "malwarebazaar.key.dpapi"), "CataCarnica.MalwareBazaar.v1");
+        Quarentena = new Quarentena(Path.Combine(caminhos.Raiz, "quarentena"), new ProtetorDpapi());
         RecarregarMotor();
     }
 
@@ -91,8 +97,60 @@ public sealed class Servicos : IDisposable
 
     public ClassificadorLimpeza Classificador => new(AmbienteLimpeza.DoSistema(), diasTemporario: Configuracoes.DiasTemporario);
 
+    public PacoteRegras Regras { get; } = PacoteRegras.Embutido();
+
+    public ColecaoBasesHashes Bases { get; }
+
+    public IReadOnlyList<string> ProblemasBases { get; private set; }
+
+    public IArmazenamentoChave ChaveMalwareBazaar { get; }
+
+    public Quarentena Quarentena { get; }
+
+    public MotorProprio MotorProprio { get; private set; } = null!;
+
+    public string? EstadoAmsi { get; private set; }
+
+    /// <summary>Monitor de pastas (só enquanto o app está aberto); encerrado no Dispose.</summary>
+    public MonitorPastas? Monitor { get; set; }
+
+    public bool UsandoClamAv => Configuracoes.MotorPreferido == "ClamAV";
+
+    public IMotorVarredura MotorAtivo => UsandoClamAv ? MotorClamAv : MotorProprio;
+
+    private ScannerAmsi? _amsi;
+
+    public static IReadOnlyList<string> PastasDeRisco =>
+    [
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
+        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+        Path.GetTempPath(),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+    ];
+
+    public IReadOnlyList<string> RecarregarBases() => ProblemasBases = Bases.Recarregar();
+
+    private void RecarregarMotorProprio()
+    {
+        if (Configuracoes.AmsiAtivo && _amsi is null)
+        {
+            _amsi = ScannerAmsi.Criar(out var motivo);
+            EstadoAmsi = motivo;
+        }
+        else if (!Configuracoes.AmsiAtivo)
+        {
+            _amsi?.Dispose();
+            _amsi = null;
+            EstadoAmsi = "AMSI desligado.";
+        }
+
+        MotorProprio = new MotorProprio(Regras, Bases, new VerificadorAuthenticode(), _amsi,
+            new OpcoesMotorProprio { AmsiAtivo = _amsi is not null, PastasDeRisco = PastasDeRisco });
+    }
+
     public void RecarregarMotor()
     {
+        RecarregarMotorProprio();
         ClamAv = InstalacaoClamAv.Localizar(AbridorWindows.CandidatasClamAv(Configuracoes.PastaClamAv));
         MotorClamAv = new MotorClamAv(ClamAv, new OpcoesClamAv(Caminhos.ClamAvBase, Caminhos.Temporarios) { CaminhoCurto = AbridorWindows.CaminhoCurto }, Executor);
     }
@@ -130,6 +188,10 @@ public sealed class Servicos : IDisposable
 
     public void Dispose()
     {
+        Monitor?.Dispose();
+        Monitor = null;
+        _amsi?.Dispose();
+        Bases.Dispose();
         Reputacao.Dispose();
         _vt.Dispose();
         Repositorio.Dispose();

@@ -19,7 +19,8 @@ public sealed record ResumoVarredura(
     int Inconclusivos,
     bool Cancelada,
     string? FalhaGlobal,
-    EstadoBase EstadoBase)
+    EstadoBase EstadoBase,
+    int Suspeitos = 0)
 {
     public const string AvisoAlcance =
         "A varredura cobre apenas os arquivos acessíveis no escopo escolhido e o motor usado. Ela não certifica que o PC está livre de malware.";
@@ -53,6 +54,13 @@ public sealed record ResumoVarredura(
                 return Deteccoes == 1
                     ? "1 detecção local nesta varredura. Revise a evidência e use a rota oficial de confirmação."
                     : $"{Deteccoes} detecções locais nesta varredura. Revise a evidência e use a rota oficial de confirmação.";
+            }
+
+            if (Suspeitos > 0)
+            {
+                return Suspeitos == 1
+                    ? "Nenhuma detecção confirmada; 1 arquivo suspeito pela heurística (não confirma infecção). Veja os motivos e peça uma segunda opinião."
+                    : $"Nenhuma detecção confirmada; {Suspeitos} arquivos suspeitos pela heurística (não confirma infecção). Veja os motivos e peça uma segunda opinião.";
             }
 
             if (CoberturaCompleta && EstadoBase is EstadoBase.Atualizada or EstadoBase.Aviso)
@@ -107,7 +115,8 @@ public sealed record ResumoVarredura(
         var ign = itens.Count(i => i.Estado == EstadoItem.Ignorado) + ignoradosNaEnumeracao.Count;
         var fal = itens.Count(i => i.Estado == EstadoItem.Falha);
         var inc = itens.Count(i => i.Estado == EstadoItem.Inconclusivo);
-        return new ResumoVarredura(motor, versaoMotor, versaoBase, enumerados, det + sem, det, sem, ign, fal, inc,
-            resultado.Cancelado, resultado.FalhaGlobal, estadoBase);
+        var sus = itens.Count(i => i.Estado == EstadoItem.Suspeito);
+        return new ResumoVarredura(motor, versaoMotor, versaoBase, enumerados, det + sem + sus, det, sem, ign, fal, inc,
+            resultado.Cancelado, resultado.FalhaGlobal, estadoBase, sus);
     }
 }

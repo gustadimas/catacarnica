@@ -24,7 +24,7 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 |---|---|---|
 | v2.1 — Sensores ao vivo (PDH, NVML, ADLX, IGCL, IOCTL de discos, CPUID, SMBIOS) | Implementada, publicada (`93141cf`) | 8 testes de Core; Windows real pendente (L15) |
 | v2.2 — FPS/frametime ao vivo (consumidor ETW próprio, DXGI + D3D9) | Implementada | 8 testes de Core (pareamento Start/Stop, 1% low igual ao pós-processamento, CSV lido pelo importador); Windows real pendente (L16–L19) |
-| v2.3 — Antivírus próprio (hashes sob demanda, heurística PE, regras próprias, quarentena) | Em andamento | `docs/research/v2/V-antivirus-proprio.md` |
+| v2.3 — Antivírus próprio (hash SHA-256 com listas do MalwareBazaar sob demanda, Authenticode/catálogo, heurística PE/script/LNK/macro, regras `cc-regras/1` com Aho-Corasick, AMSI opcional, monitor com app aberto, quarentena AES-GCM + DPAPI) | Implementada | 29 testes de Core com fixtures benignas geradas em tempo de execução (EICAR só em memória); Windows real pendente (L20–L25) |
 
 ## Ambientes de teste
 

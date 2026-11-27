@@ -8,6 +8,9 @@ public enum EstadoItem
     Ignorado,
     Falha,
     Inconclusivo,
+
+    /// <summary>Só a heurística do motor próprio: características comuns em malware, sem confirmação.</summary>
+    Suspeito,
 }
 
 public static class EstadoItemTexto
@@ -19,6 +22,7 @@ public static class EstadoItemTexto
         EstadoItem.Ignorado => "Ignorado",
         EstadoItem.Falha => "Falha",
         EstadoItem.Inconclusivo => "Inconclusivo",
+        EstadoItem.Suspeito => "Suspeito (heurística)",
         _ => e.ToString(),
     };
 }
@@ -31,7 +35,42 @@ public sealed record ResultadoItem(
     string? VersaoBase,
     DateTimeOffset Em,
     string? Motivo = null,
-    string? Assinatura = null);
+    string? Assinatura = null,
+    string? Sha256 = null,
+    IReadOnlyList<AchadoMotor>? PorMotor = null);
+
+public enum VereditoMotor
+{
+    Detectado,
+    Suspeito,
+    Atencao,
+    SemAchado,
+    Permitido,
+    NaoAplicavel,
+    Ignorado,
+    Indisponivel,
+    Falha,
+}
+
+/// <summary>Resultado de um motor interno do motor próprio (hash, assinatura, heurística, regras, AMSI).</summary>
+public sealed record AchadoMotor(string Motor, VereditoMotor Veredito, int Pontos, IReadOnlyList<string> Motivos)
+{
+    public string VereditoTexto => Veredito switch
+    {
+        VereditoMotor.Detectado => "Detectado",
+        VereditoMotor.Suspeito => "Suspeito",
+        VereditoMotor.Atencao => "Atenção",
+        VereditoMotor.SemAchado => "Sem achado",
+        VereditoMotor.Permitido => "Permitido",
+        VereditoMotor.NaoAplicavel => "Não se aplica",
+        VereditoMotor.Ignorado => "Ignorado",
+        VereditoMotor.Indisponivel => "Indisponível",
+        _ => "Falha",
+    };
+
+    public override string ToString() =>
+        $"{Motor}: {VereditoTexto}" + (Pontos > 0 ? $" ({Pontos} pts)" : string.Empty) + (Motivos.Count > 0 ? " — " + string.Join(" ", Motivos) : string.Empty);
+}
 
 public enum EstadoBase
 {

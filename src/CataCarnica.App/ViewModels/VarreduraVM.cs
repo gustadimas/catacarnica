@@ -45,6 +45,13 @@ public sealed partial class ItemVarreduraVM(string caminho) : ObservableObject
     [ObservableProperty]
     public partial DateTimeOffset? Em { get; set; }
 
+    [ObservableProperty]
+    public partial string? PorMotor { get; set; }
+
+    public IReadOnlyList<AchadoMotor> Achados { get; private set; } = [];
+
+    public bool PodeIrParaQuarentena => Estado is EstadoItem.DeteccaoLocal or EstadoItem.Suspeito or EstadoItem.Inconclusivo && Sha256 is not null;
+
     public string EstadoTexto => Estado is { } e ? EstadoItemTexto.Rotulo(e) : Sha256 is null ? "Aguardando" : "Somente hash calculado";
 
     public void Aplicar(ResultadoItem r)
@@ -54,6 +61,14 @@ public sealed partial class ItemVarreduraVM(string caminho) : ObservableObject
         Assinatura = r.Assinatura;
         Motor = $"{r.Motor} {r.VersaoMotor} · base {r.VersaoBase ?? "?"}";
         Em = r.Em;
+        if (r.Sha256 is not null)
+        {
+            Sha256 = r.Sha256;
+        }
+
+        Achados = r.PorMotor ?? [];
+        PorMotor = Achados.Count == 0 ? null : string.Join(Environment.NewLine, Achados.Select(a => "• " + a));
+        OnPropertyChanged(nameof(PodeIrParaQuarentena));
     }
 }
 
@@ -77,7 +92,7 @@ public sealed partial class VarreduraVM : PaginaVM
     public ICollectionView ItensView { get; }
 
     public IReadOnlyList<string> Filtros { get; } =
-        ["Todos", "Detecção local", "Sem detecção local", "Ignorado", "Falha", "Inconclusivo", "Somente hash calculado"];
+        ["Todos", "Detecção local", "Suspeito (heurística)", "Sem detecção local", "Ignorado", "Falha", "Inconclusivo", "Somente hash calculado"];
 
     [ObservableProperty]
     public partial string Filtro { get; set; } = "Todos";
@@ -120,6 +135,12 @@ public sealed partial class VarreduraVM : PaginaVM
     public override async Task AoEntrarAsync()
     {
         EscopoAmpliado = S.Configuracoes.PermitirRaizDeVolume;
+        _carregandoConfig = true;
+        MotorEscolhido = S.UsandoClamAv ? Motores[1] : Motores[0];
+        AmsiAtivo = S.Configuracoes.AmsiAtivo;
+        _carregandoConfig = false;
+        AtualizarBases();
+        AtualizarQuarentena();
         await AtualizarMotor();
     }
 
@@ -127,9 +148,16 @@ public sealed partial class VarreduraVM : PaginaVM
     private async Task AtualizarMotor()
     {
         S.RecarregarMotor();
-        var e = await S.MotorClamAv.ObterEstadoAsync(CancellationToken.None);
+        var e = await S.MotorAtivo.ObterEstadoAsync(CancellationToken.None);
         MotorDisponivel = e.Disponivel;
-        MotorTexto = e.Disponivel ? $"ClamAV {e.Versao} em {S.ClamAv?.Pasta}" : "Motor local indisponível";
+        if (!S.UsandoClamAv)
+        {
+            MotorTexto = $"CataCarniça {e.Versao} (motor próprio: hash conhecido, assinatura, heurística, regras{(S.Configuracoes.AmsiAtivo ? ", AMSI" : string.Empty)})";
+            BaseTexto = e.Mensagem;
+            return;
+        }
+
+        MotorTexto = e.Disponivel ? $"ClamAV {e.Versao} em {S.ClamAv?.Pasta}" : "ClamAV não encontrado neste PC";
         BaseTexto = e.EstadoBase switch
         {
             EstadoBase.Ausente => "Base de assinaturas ausente. ",
@@ -220,7 +248,8 @@ public sealed partial class VarreduraVM : PaginaVM
             return;
         }
 
-        var estadoMotor = await S.MotorClamAv.ObterEstadoAsync(ct);
+        var motor = S.MotorAtivo;
+        var estadoMotor = await motor.ObterEstadoAsync(ct);
         if (!estadoMotor.Disponivel)
         {
             await SomenteHashAsync(ct);
@@ -229,7 +258,7 @@ public sealed partial class VarreduraVM : PaginaVM
 
         var feitos = 0;
         var total = enumeracao.Arquivos.Count;
-        Progresso = $"Carregando a base do ClamAV (pode levar de 10 a 30 s)… 0 de {total} itens";
+        Progresso = S.UsandoClamAv ? $"Carregando a base do ClamAV (pode levar de 10 a 30 s)… 0 de {total} itens" : $"Analisando… 0 de {total} itens";
         var prog = new Progress<ResultadoItem>(r =>
         {
             if (mapa.TryGetValue(r.Caminho, out var vm))
@@ -241,7 +270,7 @@ public sealed partial class VarreduraVM : PaginaVM
             ProgressoIndeterminado = false;
             Progresso = $"{feitos} de {total} itens com resultado do motor";
         });
-        var resultado = await Task.Run(() => S.MotorClamAv.VarrerAsync(enumeracao.Arquivos, prog, ct), CancellationToken.None);
+        var resultado = await Task.Run(() => motor.VarrerAsync(enumeracao.Arquivos, prog, ct), CancellationToken.None);
         foreach (var r in resultado.Itens)
         {
             if (mapa.TryGetValue(r.Caminho, out var vm))
@@ -250,14 +279,20 @@ public sealed partial class VarreduraVM : PaginaVM
             }
         }
 
-        var resumo = ResumoVarredura.Calcular("ClamAV", estadoMotor.Versao, estadoMotor.VersaoBase, estadoMotor.EstadoBase, total, enumeracao.Ignorados, resultado);
+        var resumo = ResumoVarredura.Calcular(motor.Nome, estadoMotor.Versao, estadoMotor.VersaoBase, estadoMotor.EstadoBase, total, enumeracao.Ignorados, resultado);
         S.UltimaVarredura = resumo;
         var parada = resultado.Cancelado
             ? (resultado.ScannerConfirmadoParado ? " O processo do scanner foi encerrado." : " Não foi possível confirmar que o scanner parou.")
             : string.Empty;
         Terminar(resumo.Estado, resumo.Frase + parada + (resultado.LinhasNaoReconhecidas.Count > 0 ? $" {resultado.LinhasNaoReconhecidas.Count} linhas do motor não reconhecidas." : string.Empty));
-        await S.RegistrarAsync(TipoRegistro.Varredura, $"Varredura ClamAV ({total} arquivos)", resumo.Frase, resumo.Estado.ToString(),
-            new() { ["detecoes"] = resumo.Deteccoes.ToString(Formatos.PtBr), ["ignorados"] = resumo.Ignorados.ToString(Formatos.PtBr), ["falhas"] = resumo.Falhas.ToString(Formatos.PtBr) });
+        await S.RegistrarAsync(TipoRegistro.Varredura, $"Varredura {motor.Nome} ({total} arquivos)", resumo.Frase, resumo.Estado.ToString(),
+            new()
+            {
+                ["detecoes"] = resumo.Deteccoes.ToString(Formatos.PtBr),
+                ["suspeitos"] = resumo.Suspeitos.ToString(Formatos.PtBr),
+                ["ignorados"] = resumo.Ignorados.ToString(Formatos.PtBr),
+                ["falhas"] = resumo.Falhas.ToString(Formatos.PtBr),
+            });
     }
 
     private async Task SomenteHashAsync(CancellationToken ct)
@@ -282,7 +317,7 @@ public sealed partial class VarreduraVM : PaginaVM
         }
 
         Terminar(ct.IsCancellationRequested ? EstadoAcao.Cancelada : EstadoAcao.Parcial,
-            "Somente hash calculado: nenhum motor local está conectado, então nenhum arquivo foi verificado por malware. Configure o ClamAV ou consulte a reputação de itens escolhidos.");
+            "Somente hash calculado: o ClamAV não está instalado, então nenhum arquivo foi verificado por malware. Escolha o motor próprio do CataCarniça ou instale o ClamAV.");
     }
 
     private void Terminar(EstadoAcao estado, string resumo)

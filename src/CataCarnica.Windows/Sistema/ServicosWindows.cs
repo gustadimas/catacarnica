@@ -12,9 +12,9 @@ namespace CataCarnica.Windows.Sistema;
 
 /// <summary>Chave de API protegida com DPAPI (CurrentUser) em arquivo local. Remoção trivial.</summary>
 [SupportedOSPlatform("windows")]
-public sealed class ArmazenamentoChaveDpapi(string arquivo) : IArmazenamentoChave
+public sealed class ArmazenamentoChaveDpapi(string arquivo, string proposito = "CataCarnica.VirusTotal.v1") : IArmazenamentoChave
 {
-    private static readonly byte[] Entropia = Encoding.UTF8.GetBytes("CataCarnica.VirusTotal.v1");
+    private readonly byte[] Entropia = Encoding.UTF8.GetBytes(proposito);
 
     public bool Existe => File.Exists(arquivo);
 

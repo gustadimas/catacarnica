@@ -40,6 +40,12 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L16 | Jogo ao vivo — permissão | Aba "Jogo ao vivo (FPS)" sem elevação → Iniciar captura | Mensagem pedindo administrador ou grupo "Usuários de log de desempenho" (não trava, não fecha) | v2/J §4 |
 | L17 | Jogo ao vivo — FPS | Como administrador: abra um jogo DirectX 11/12 com limite de FPS fixo (ex.: 60), Iniciar captura, escolha o processo | FPS ≈ limite, frametime ≈ 16,7 ms, gráfico andando; a própria janela do CataCarniça não aparece na lista | v2/J §8 |
 | L18 | Jogo ao vivo × PresentMon | Grave 60 s no app e, ao mesmo tempo, `PresentMon --process_id <pid> --no_track_display --timed 60`; importe os dois em A e B | Diferença de FPS médio e 1% low abaixo de 1–2 %; "eventos perdidos" = 0 | v2/J §8 |
+| L20 | Motor próprio — sem listas | Varredura (motor CataCarniça) de `C:\Windows\System32\drivers\etc` e de uma pasta de jogos | Itens "Sem detecção local"; arquivos do Windows com "Assinatura: catálogo"; nenhum travamento; anotar quantos ficam "Suspeito" (falsos positivos) | v2/V T-E8 |
+| L21 | Lista MalwareBazaar | Salvar Auth-Key → Baixar lista recente; repetir no mesmo dia | Contagem de hashes exibida; segunda tentativa recusada pelo limite de 24 h; a chave não aparece em nenhuma mensagem | v2/V §4 |
+| L22 | EICAR (opcional) | Somente se quiser: crie o arquivo de teste EICAR numa pasta descartável (o Defender pode removê-lo antes) e varra | "Detecção local: Teste EICAR (regra CC.Teste.EICAR)" | v2/V T-R1m |
+| L23 | Quarentena | Com um arquivo benigno de teste marcado como suspeito/inconclusivo (ou o EICAR do L22), "Mover para a quarentena" → Restaurar | Some da pasta, aparece na lista; volta com o mesmo SHA-256 e a marca "veio da internet" | v2/V T-Q1 |
+| L24 | Monitor | Ligar o monitor e baixar um arquivo qualquer pelo navegador | Uma linha no monitor depois que o download termina; nenhum erro no navegador | v2/V T-M1 |
+| L25 | AMSI | Ligar o AMSI e varrer um `.ps1` comum seu | Motor AMSI "Sem achado" (ou "Indisponível" sem antivírus ativo); nunca "limpo" por falha | v2/V T-A1 |
 | L19 | Jogo ao vivo — limpeza | Saia da aba e rode `logman query -ets` num terminal | Nenhuma sessão `CataCarnica-JogoAoVivo` aberta | v2/J §7 |
 
 ## 3. O que mandar de volta
