@@ -45,3 +45,8 @@ dotnet_diagnostic.xUnit1051.severity = none
 dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA1849.severity = none
 dotnet_diagnostic.CA5394.severity = none
+
+[src/CataCarnica.App/**.cs]
+dotnet_diagnostic.CA1001.severity = none
+dotnet_diagnostic.CA1010.severity = none
+dotnet_diagnostic.CA1822.severity = suggestion

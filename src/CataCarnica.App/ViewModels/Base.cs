@@ -1,0 +1,69 @@
+using System.Windows;
+using CataCarnica.Core.Actions;
+using CataCarnica.Core.Common;
+using CataCarnica.Windows.Sistema;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace CataCarnica.App.ViewModels;
+
+public abstract partial class PaginaVM : ObservableObject
+{
+    protected PaginaVM(Servicos servicos, string nome, string icone)
+    {
+        S = servicos;
+        Nome = nome;
+        Icone = icone;
+    }
+
+    protected Servicos S { get; }
+
+    public string Nome { get; }
+
+    /// <summary>Glifo da fonte Segoe Fluent Icons.</summary>
+    public string Icone { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstadoTexto), nameof(Ocupado))]
+    public partial EstadoAcao Estado { get; set; } = EstadoAcao.Ociosa;
+
+    [ObservableProperty]
+    public partial string? Mensagem { get; set; }
+
+    public string EstadoTexto => EstadoAcaoTexto.Rotulo(Estado);
+
+    public bool Ocupado => Estado == EstadoAcao.EmAndamento;
+
+    public bool Demo => S.Demo;
+
+    public virtual Task AoEntrarAsync() => Task.CompletedTask;
+
+    [RelayCommand]
+    private static void AbrirRota(string? uri)
+    {
+        if (uri is not null && !AbridorWindows.AbrirRota(uri))
+        {
+            MessageBox.Show("Não foi possível abrir: " + uri, "CataCarniça", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    protected static bool Confirmar(string texto, string titulo = "CataCarniça", MessageBoxImage icone = MessageBoxImage.Question) =>
+        MessageBox.Show(Application.Current?.MainWindow!, texto, titulo, MessageBoxButton.YesNo, icone, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    protected static void Informar(string texto, MessageBoxImage icone = MessageBoxImage.Information) =>
+        MessageBox.Show(Application.Current?.MainWindow!, texto, "CataCarniça", MessageBoxButton.OK, icone);
+
+    public static string RotaSafetyScanner => RotasWindows.SafetyScanner;
+    public static string RotaEset => RotasWindows.EsetOnline;
+    public static string RotaSeguranca => RotasWindows.SegurancaWindows;
+    public static string RotaHistoricoProtecao => RotasWindows.HistoricoProtecao;
+    public static string RotaGuiaRemocao => RotasWindows.GuiaRemocaoMalware;
+    public static string RotaLimpezaWindows => RotasWindows.RecomendacoesLimpeza;
+    public static string RotaArmazenamentoWindows => RotasWindows.Armazenamento;
+    public static string RotaGraficos => RotasWindows.Graficos;
+    public static string RotaInicializacao => RotasWindows.AppsInicializacao;
+    public static string RotaWindowsUpdate => RotasWindows.WindowsUpdate;
+    public static string RotaClamAv => RotasWindows.ClamAvDownload;
+    public static string RotaPresentMon => RotasWindows.PresentMon;
+    public static string RotaReparo => RotasWindows.ReparoSfc;
+}

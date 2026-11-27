@@ -4,7 +4,6 @@
     <RootNamespace>CataCarnica.Windows</RootNamespace>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\CataCarnica.Core\CataCarnica.Core.csproj" />
