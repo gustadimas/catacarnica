@@ -32,6 +32,16 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L13 | Interface | 1024×768 com escala 125% e 150%; navegue só com teclado; tema escuro e alto contraste | Sem cortes (rolagem), foco visível, rótulo junto de cada cor | F-01…F-04 |
 | L14 | Encerramento | Feche o app e abra o Gerenciador de Tarefas → Inicializar | Nenhum processo `CataCarnica` restante; nenhum item de inicialização criado | Fase 8 |
 
+### 2.1 Versão 2 (código próprio, ao vivo)
+
+| # | Teste | Como | Esperado | Ref. |
+|---|---|---|---|---|
+| L15 | Sensores ao vivo | Aba "Sensores ao vivo" sem elevação, depois "Reabrir como administrador" | Uso/clock de CPU, RAM, GPU (uso, VRAM; temperatura/clock/ventoinha da GPU NVIDIA/AMD/Intel quando o driver expõe), discos; temperatura de CPU marcada como indisponível; valores próximos ao Gerenciador de Tarefas; coleta para ao sair da aba | v2/S |
+| L16 | Jogo ao vivo — permissão | Aba "Jogo ao vivo (FPS)" sem elevação → Iniciar captura | Mensagem pedindo administrador ou grupo "Usuários de log de desempenho" (não trava, não fecha) | v2/J §4 |
+| L17 | Jogo ao vivo — FPS | Como administrador: abra um jogo DirectX 11/12 com limite de FPS fixo (ex.: 60), Iniciar captura, escolha o processo | FPS ≈ limite, frametime ≈ 16,7 ms, gráfico andando; a própria janela do CataCarniça não aparece na lista | v2/J §8 |
+| L18 | Jogo ao vivo × PresentMon | Grave 60 s no app e, ao mesmo tempo, `PresentMon --process_id <pid> --no_track_display --timed 60`; importe os dois em A e B | Diferença de FPS médio e 1% low abaixo de 1–2 %; "eventos perdidos" = 0 | v2/J §8 |
+| L19 | Jogo ao vivo — limpeza | Saia da aba e rode `logman query -ets` num terminal | Nenhuma sessão `CataCarnica-JogoAoVivo` aberta | v2/J §7 |
+
 ## 3. O que mandar de volta
 
 Só campos sanitizados: versão/build do Windows, resultado de cada linha (ok/falhou + mensagem), versões de ClamAV/PresentMon. Não envie listagens de disco, relatórios completos de CPU-Z/HWMonitor, chaves ou caminhos pessoais.

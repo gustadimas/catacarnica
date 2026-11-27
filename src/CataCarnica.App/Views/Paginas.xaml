@@ -130,6 +130,66 @@
     </DockPanel>
   </DataTemplate>
 
+  <!-- ===================== JOGO AO VIVO ===================== -->
+  <DataTemplate DataType="{x:Type vm:JogoAoVivoVM}">
+    <DockPanel Margin="16">
+      <StackPanel DockPanel.Dock="Top">
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Jogo ao vivo (FPS e frametime)" />
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding Explicacao}" />
+        <WrapPanel Margin="0,6,0,0">
+          <Button Margin="0,0,8,8" Content="_Iniciar captura" Command="{Binding IniciarCommand}" IsEnabled="{Binding PodeIniciar}" />
+          <Button Margin="0,0,8,8" Content="_Parar captura" Command="{Binding PararCommand}" IsEnabled="{Binding Capturando}" />
+          <Button Margin="0,0,8,8" Content="Reabrir como administrador" Command="{Binding ReiniciarComoAdministradorCommand}" />
+        </WrapPanel>
+        <WrapPanel>
+          <TextBlock VerticalAlignment="Center" Margin="0,0,8,8" Text="Processo:" />
+          <ComboBox Width="440" Margin="0,0,8,8" ItemsSource="{Binding Processos}" SelectedItem="{Binding ProcessoEscolhido}"
+                    DisplayMemberPath="Descricao" IsEnabled="{Binding Capturando}" AutomationProperties.Name="Processo do jogo" />
+        </WrapPanel>
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding StatusCaptura}" />
+        <WrapPanel Margin="0,6,0,0">
+          <Border Style="{StaticResource Cartao}" Width="200">
+            <StackPanel AutomationProperties.Name="FPS no último segundo">
+              <TextBlock Text="FPS (último segundo)" Opacity="0.8" />
+              <TextBlock Text="{Binding Fps}" FontSize="30" FontWeight="SemiBold" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Cartao}" Width="220">
+            <StackPanel AutomationProperties.Name="Frametime atual">
+              <TextBlock Text="Frametime atual" Opacity="0.8" />
+              <TextBlock Text="{Binding Frametime}" FontSize="30" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding FrametimeDetalhe}" FontSize="11" Opacity="0.7" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Cartao}" Width="260">
+            <StackPanel AutomationProperties.Name="1% low nos últimos 10 segundos">
+              <TextBlock Text="1% low (últimos 10 s)" Opacity="0.8" />
+              <TextBlock Text="{Binding Low1}" FontSize="30" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Low1Detalhe}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </WrapPanel>
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Gravar para comparar depois" />
+        <WrapPanel>
+          <TextBlock VerticalAlignment="Center" Margin="0,0,8,8" Text="Duração:" />
+          <ComboBox Width="130" Margin="0,0,8,8" ItemsSource="{Binding Duracoes}" SelectedItem="{Binding DuracaoEscolhida}" IsEnabled="{Binding Capturando}"
+                    AutomationProperties.Name="Duração da gravação" />
+          <Button Margin="0,0,8,8" Content="{Binding TextoGravar}" Command="{Binding GravarCommand}" IsEnabled="{Binding Capturando}" />
+          <Button Margin="0,0,8,8" Content="Enviar para A" Command="{Binding EnviarParaACommand}" />
+          <Button Margin="0,0,8,8" Content="Enviar para B" Command="{Binding EnviarParaBCommand}" />
+          <Button Margin="0,0,8,8" Content="Abrir pasta das capturas" Command="{Binding AbrirPastaCapturasCommand}" />
+        </WrapPanel>
+        <TextBlock Style="{StaticResource Nota}" Text="O CSV sai no formato do PresentMon 2.6.0 (sem colunas de exibição/GPU), então a aba Jogos (comparação A/B) lê do mesmo jeito que lê um CSV do PresentMon." />
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Frametime — últimos 10 s" />
+      </StackPanel>
+      <Border Style="{StaticResource Cartao}" MinHeight="200">
+        <c:GraficoFrametime SerieA="{Binding SerieGrafico}" MostrarRotulos="False"
+                            TextoVazio="Inicie a captura e escolha o processo do jogo para ver o frametime." AutomationProperties.Name="Gráfico de frametime ao vivo" />
+      </Border>
+    </DockPanel>
+  </DataTemplate>
+
   <!-- ===================== VARREDURA ===================== -->
   <DataTemplate DataType="{x:Type vm:VarreduraVM}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">

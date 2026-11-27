@@ -18,6 +18,14 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 | 7 — Ações | Implementada | Plano de energia com conflito/aplicar/reverter (executor simulado); real pendente (L12) |
 | 8 — CI e entrega | CI verde; validação local pendente | Repositório privado github.com/gustadimas/catacarnica; run 45924223773 |
 
+### Versão 2 (pedido de 26/11: tudo ao vivo e com código próprio, sem bibliotecas abertas no produto)
+
+| Etapa | Situação | Evidência |
+|---|---|---|
+| v2.1 — Sensores ao vivo (PDH, NVML, ADLX, IGCL, IOCTL de discos, CPUID, SMBIOS) | Implementada, publicada (`93141cf`) | 8 testes de Core; Windows real pendente (L15) |
+| v2.2 — FPS/frametime ao vivo (consumidor ETW próprio, DXGI + D3D9) | Implementada | 8 testes de Core (pareamento Start/Stop, 1% low igual ao pós-processamento, CSV lido pelo importador); Windows real pendente (L16–L19) |
+| v2.3 — Antivírus próprio (hashes sob demanda, heurística PE, regras próprias, quarentena) | Em andamento | `docs/research/v2/V-antivirus-proprio.md` |
+
 ## Ambientes de teste
 
 | Ambiente | SO / arquitetura | O que rodou | Resultado |
@@ -34,7 +42,8 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 - ClamAV não empacotado; base privada em `%LocalAppData%\CataCarnica\clamav\db`; uma invocação por tarefa com `--file-list`.
 - Defender lido por WMI; `MpCmdRun` só como segunda opinião serial, sem remediação.
 - VirusTotal opt-in, por item, chave do usuário em DPAPI, 1 req/15 s e 500/dia.
-- Sensores ao vivo fora da v1 (sem driver); importação de CPU-Z/HWMonitor.
+- v1: sensores ao vivo fora (sem driver). **v2 (26/11):** sensores e FPS ao vivo com código próprio; temperatura da CPU, ventoinhas e tensões da placa-mãe seguem indisponíveis (exigiriam driver de kernel de terceiros).
+- v2: nada de descompilar/copiar apps proprietários (CPU-Z, HWMonitor, antivírus comerciais) — direitos autorais; implementação própria a partir de documentação pública.
 - Enumeração de disco por handle (`FileIdExtdDirectoryInfo`), hard links por (volume, FileId), links nunca seguidos.
 - Lixeira via `IFileOperation` com aviso nativo preservado, auditoria por item e guarda em `PreDeleteItem`; botão "Testar a Lixeira neste PC".
 - ViewModels no projeto App (dependem de diálogos WPF); toda a lógica testável fica no Core.

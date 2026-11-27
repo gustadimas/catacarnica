@@ -16,9 +16,10 @@ public sealed partial class MainViewModel : ObservableObject
         Armazenamento = new ArmazenamentoVM(s);
         Diagnostico = new DiagnosticoVM(s, this);
         Jogos = new JogosVM(s);
+        JogoAoVivo = new JogoAoVivoVM(s, Jogos);
         Acoes = new AcoesVM(s);
         Configuracoes = new ConfiguracoesVM(s);
-        Paginas = [VisaoGeral, Sensores, Varredura, Hardware, Armazenamento, Diagnostico, Jogos, Acoes, Configuracoes];
+        Paginas = [VisaoGeral, Sensores, JogoAoVivo, Varredura, Hardware, Armazenamento, Diagnostico, Jogos, Acoes, Configuracoes];
         PaginaAtual = VisaoGeral;
     }
 
@@ -35,6 +36,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ArmazenamentoVM Armazenamento { get; }
     public DiagnosticoVM Diagnostico { get; }
     public JogosVM Jogos { get; }
+    public JogoAoVivoVM JogoAoVivo { get; }
     public AcoesVM Acoes { get; }
     public ConfiguracoesVM Configuracoes { get; }
 

@@ -63,3 +63,18 @@ dotnet_diagnostic.CA1812.severity = none
 dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CA1806.severity = none
 dotnet_diagnostic.CA2215.severity = none
+
+[src/CataCarnica.Windows/Jogos/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1069.severity = none
+dotnet_diagnostic.CA1028.severity = none
+dotnet_diagnostic.CA1008.severity = none
+dotnet_diagnostic.CA2101.severity = none
+dotnet_diagnostic.SYSLIB1054.severity = none
+dotnet_diagnostic.CA1823.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.IDE1006.severity = none
+dotnet_diagnostic.CA1806.severity = none
+dotnet_diagnostic.CA2215.severity = none
+dotnet_diagnostic.CA1031.severity = none
+dotnet_diagnostic.CA1716.severity = none

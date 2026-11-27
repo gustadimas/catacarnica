@@ -53,6 +53,27 @@ public abstract partial class PaginaVM : ObservableObject
     protected static bool Confirmar(string texto, string titulo = "CataCarniça", MessageBoxImage icone = MessageBoxImage.Question) =>
         MessageBox.Show(Application.Current?.MainWindow!, texto, titulo, MessageBoxButton.YesNo, icone, MessageBoxResult.No) == MessageBoxResult.Yes;
 
+    /// <summary>Reabre o app elevado (o Windows pede confirmação). Devolve falso se o usuário recusar.</summary>
+    protected bool ReabrirElevado(string pergunta)
+    {
+        if (!Confirmar(pergunta))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" });
+            Application.Current.Shutdown();
+            return true;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            Mensagem = "Elevação cancelada.";
+            return false;
+        }
+    }
+
     protected static void Informar(string texto, MessageBoxImage icone = MessageBoxImage.Information) =>
         MessageBox.Show(Application.Current?.MainWindow!, texto, "CataCarniça", MessageBoxButton.OK, icone);
 

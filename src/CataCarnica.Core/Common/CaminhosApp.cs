@@ -19,6 +19,7 @@ public sealed class CaminhosApp
     public string Configuracoes => Path.Combine(Raiz, "configuracoes.json");
     public string Historico => Path.Combine(Raiz, "historico");
     public string Temporarios => Path.Combine(Raiz, "tmp");
+    public string Capturas => Path.Combine(Raiz, "capturas");
     public string ClamAvBase => Path.Combine(Raiz, "clamav", "db");
     public string ClamAvConfig => Path.Combine(Raiz, "clamav", "freshclam.conf");
     public string CacheReputacao => Path.Combine(Raiz, "reputacao-cache.json");

@@ -17,6 +17,12 @@ public sealed class GraficoFrametime : FrameworkElement
     public static readonly DependencyProperty SerieBProperty = DependencyProperty.Register(nameof(SerieB), typeof(IReadOnlyList<double>), typeof(GraficoFrametime),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty TextoVazioProperty = DependencyProperty.Register(nameof(TextoVazio), typeof(string), typeof(GraficoFrametime),
+        new FrameworkPropertyMetadata("Importe capturas e clique em Comparar para ver o frametime.", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty MostrarRotulosProperty = DependencyProperty.Register(nameof(MostrarRotulos), typeof(bool), typeof(GraficoFrametime),
+        new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private static readonly Brush CorA = Congelar(new SolidColorBrush(Color.FromRgb(0x0E, 0x6E, 0x73)));
     private static readonly Brush CorB = Congelar(new SolidColorBrush(Color.FromRgb(0xC2, 0x5A, 0x12)));
     private static readonly Pen Grade = Congelar(new Pen(new SolidColorBrush(Color.FromArgb(0x55, 0x80, 0x80, 0x80)), 1) { DashStyle = DashStyles.Dash });
@@ -31,6 +37,19 @@ public sealed class GraficoFrametime : FrameworkElement
     {
         get => (IReadOnlyList<double>?)GetValue(SerieBProperty);
         set => SetValue(SerieBProperty, value);
+    }
+
+    public string TextoVazio
+    {
+        get => (string)GetValue(TextoVazioProperty);
+        set => SetValue(TextoVazioProperty, value);
+    }
+
+    /// <summary>Mostra as letras A/B das séries (desligado no gráfico ao vivo, que só tem uma série).</summary>
+    public bool MostrarRotulos
+    {
+        get => (bool)GetValue(MostrarRotulosProperty);
+        set => SetValue(MostrarRotulosProperty, value);
     }
 
     private static T Congelar<T>(T f)
@@ -51,7 +70,7 @@ public sealed class GraficoFrametime : FrameworkElement
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
         if (SerieA is not { Count: > 1 } && SerieB is not { Count: > 1 })
         {
-            Texto(dc, "Importe capturas e clique em Comparar para ver o frametime.", new Point(margemE, h / 2 - 10), texto);
+            Texto(dc, TextoVazio, new Point(margemE, h / 2 - 10), texto);
             return;
         }
 
@@ -78,6 +97,11 @@ public sealed class GraficoFrametime : FrameworkElement
         Texto(dc, tempoMax.ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) + " s", new Point(margemE + largura - 40, 8 + altura + 4), texto);
         Desenhar(dc, SerieA, CorA, largura, altura, yMax, tempoMax, margemE);
         Desenhar(dc, SerieB, CorB, largura, altura, yMax, tempoMax, margemE);
+        if (!MostrarRotulos)
+        {
+            return;
+        }
+
         Texto(dc, "A", new Point(margemE + 6, 10), CorA);
         if (SerieB is { Count: > 1 })
         {

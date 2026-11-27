@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Data;
 using CataCarnica.Core.Common;
@@ -210,19 +209,9 @@ public sealed partial class SensoresVM : PaginaVM
     [RelayCommand]
     private void ReiniciarComoAdministrador()
     {
-        if (Administrador || !Confirmar("Reabrir o CataCarniça como administrador? Alguns contadores (ex.: SMART de discos) só respondem com elevação. O Windows vai pedir confirmação."))
+        if (!Administrador)
         {
-            return;
-        }
-
-        try
-        {
-            using var p = Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" });
-            Application.Current.Shutdown();
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            Mensagem = "Elevação cancelada.";
+            ReabrirElevado("Reabrir o CataCarniça como administrador? Alguns contadores (ex.: SMART de discos) só respondem com elevação. O Windows vai pedir confirmação.");
         }
     }
 }

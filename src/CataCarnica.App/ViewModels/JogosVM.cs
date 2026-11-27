@@ -42,7 +42,7 @@ public sealed record LinhaMetricaVM(string Metrica, string A, string B, string D
 public sealed partial class JogosVM : PaginaVM
 {
     public JogosVM(Servicos s)
-        : base(s, "Jogos", "")
+        : base(s, "Jogos (comparação A/B)", "")
     {
     }
 
