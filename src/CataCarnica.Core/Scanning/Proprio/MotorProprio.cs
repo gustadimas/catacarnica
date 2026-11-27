@@ -39,6 +39,9 @@ public sealed record OpcoesMotorProprio
     public IReadOnlyList<string> PastasDeRisco { get; init; } = [];
 
     public bool AmsiAtivo { get; init; }
+
+    /// <summary>Como abrir um arquivo para leitura (no Windows pode usar a leitura de backup como administrador). Nulo: abertura normal.</summary>
+    public Func<string, Microsoft.Win32.SafeHandles.SafeFileHandle>? AbrirLeitura { get; init; }
 }
 
 /// <summary>
@@ -145,7 +148,9 @@ public sealed class MotorProprio : IMotorVarredura
         FileStream fs;
         try
         {
-            fs = new FileStream(caminho, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 0, FileOptions.SequentialScan);
+            fs = _op.AbrirLeitura is { } abrir
+                ? new FileStream(abrir(caminho), FileAccess.Read, 0)
+                : new FileStream(caminho, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 0, FileOptions.SequentialScan);
         }
         catch (FileNotFoundException)
         {

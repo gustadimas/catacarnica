@@ -24,6 +24,9 @@ Cada item: **aplica** (o que a tela mostra), **não aplica** (por quê) ou **per
 - Pôr de lado: deu certo — aplica: a linha some e aparece "Posto de lado. Desfazer".
 - Pôr de lado: arquivo em uso — aplica: na linha, "Feche o programa que usa este arquivo e tente de novo."
 - Arquivos postos de lado (0 / vários) — aplica: vazio "Nenhum arquivo posto de lado"; com itens, lista com "Devolver" e "Apagar de vez".
+- PC inteiro: sem administrador — aplica: pergunta Sim (reabrir como administrador e começar) / Não (só o que a conta lê) / Cancelar.
+- PC inteiro: verificando — aplica: "Parte 3 de 18: C:\Program Files" + arquivos da parte + barra por partes.
+- PC inteiro: muitos não lidos — aplica: contagem total e só os 500 primeiros na lista.
 - Aviso do monitor (download novo suspeito) — aplica: notificação dentro do app com o nome do arquivo e "Ver".
 
 ## 3 · Desempenho

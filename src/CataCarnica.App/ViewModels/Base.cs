@@ -60,16 +60,21 @@ public abstract partial class PaginaVM : ObservableObject
         MessageBox.Show(Application.Current?.MainWindow!, texto, titulo, MessageBoxButton.YesNo, icone, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     /// <summary>Reabre o app elevado (o Windows pede confirmação). Devolve falso se o usuário recusar.</summary>
-    protected bool ReabrirElevado(string pergunta)
+    protected bool ReabrirElevado(string? pergunta, string? argumentos = null)
     {
-        if (!Confirmar(pergunta))
+        if (pergunta is not null && !Confirmar(pergunta))
         {
             return false;
         }
 
         try
         {
-            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" });
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                Arguments = argumentos ?? string.Empty,
+            });
             Application.Current.Shutdown();
             return true;
         }

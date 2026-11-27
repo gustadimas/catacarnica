@@ -60,6 +60,8 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L31 | Espaço em disco | Ver o que ocupa mais → Mandar para a Lixeira | Itens temporários vão para a Lixeira; aviso de que o espaço só volta ao esvaziar a Lixeira |
 | L32 | Tema e tamanho | Tema claro e escuro do Windows; janela pequena (1024×768 a 125%) | Faixas e etiquetas legíveis nos dois temas; botões principais azul-petróleo com texto branco; nada cortado (rolagem) |
 | L33 | Mais ferramentas | Abrir cada cartão e usar "‹ Mais ferramentas" para voltar | Todas as telas antigas abrem; o menu lateral mostra "Mais ferramentas" selecionado |
+| L34 | PC inteiro sem administrador | Proteção → Verificar o PC inteiro… → "Não" | Verifica os discos internos; no fim, "N arquivos não puderam ser lidos" lista pastas sem permissão |
+| L35 | PC inteiro como administrador | Proteção → Verificar o PC inteiro… → "Sim" (reabre elevado e já começa) | Barra por partes ("Parte 3 de 18: C:\Program Files"); bem menos arquivos não lidos; o PC não suspende durante a verificação; "Parar" e "Continuar de onde parou" funcionam |
 
 ## 3. O que mandar de volta
 

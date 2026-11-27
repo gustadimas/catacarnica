@@ -15,9 +15,16 @@ public partial class App : Application
         DispatcherUnhandledException += AoErroNaoTratado;
         var demo = e.Args.Any(a => string.Equals(a, "--demo", StringComparison.OrdinalIgnoreCase));
         _servicos = await Servicos.CriarAsync(demo);
-        var janela = new MainWindow { DataContext = new MainViewModel(_servicos) };
+        var main = new MainViewModel(_servicos);
+        var janela = new MainWindow { DataContext = main };
         MainWindow = janela;
         janela.Show();
+        if (e.Args.Any(a => string.Equals(a, ProtecaoVM.ArgumentoVerificarPc, StringComparison.OrdinalIgnoreCase)))
+        {
+            // Reaberto como administrador a partir de "Verificar o PC inteiro": continua de onde o usuário pediu.
+            main.IrPara(main.Protecao);
+            await main.Protecao.VerificarPcInteiroCommand.ExecuteAsync(null);
+        }
     }
 
     protected override async void OnExit(ExitEventArgs e)

@@ -145,7 +145,7 @@ public sealed class Servicos : IDisposable
         }
 
         MotorProprio = new MotorProprio(Regras, Bases, new VerificadorAuthenticode(), _amsi,
-            new OpcoesMotorProprio { AmsiAtivo = _amsi is not null, PastasDeRisco = PastasDeRisco });
+            new OpcoesMotorProprio { AmsiAtivo = _amsi is not null, PastasDeRisco = PastasDeRisco, AbrirLeitura = LeituraProtegida.Abrir });
     }
 
     public void RecarregarMotor()

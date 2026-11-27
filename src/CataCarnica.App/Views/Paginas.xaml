@@ -178,8 +178,10 @@
               <Button Margin="0,0,8,0" Padding="20,8" FontWeight="SemiBold"
                       Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
                       Content="Verificar agora" Command="{Binding VerificarAgoraCommand}" />
+              <Button Margin="0,0,8,0" Content="Verificar o PC inteiro…" Command="{Binding VerificarPcInteiroCommand}" />
               <Button Content="Escolher outra pasta…" Command="{Binding EscolherPastaCommand}" />
             </WrapPanel>
+            <TextBlock Style="{StaticResource Nota}" Margin="0,8,0,0" Text="O PC inteiro inclui todos os arquivos dos discos internos. Pode levar horas; dá para parar e continuar depois." />
           </StackPanel>
         </Border>
 
@@ -187,6 +189,7 @@
         <Border Style="{StaticResource Cartao}" Visibility="{Binding EmVerificando, Converter={StaticResource BoolVisivel}}">
           <StackPanel>
             <TextBlock Style="{StaticResource TituloCartao}" Text="Verificando…" />
+            <TextBlock Text="{Binding EtapaTexto}" TextTrimming="CharacterEllipsis" Margin="0,0,0,2" Visibility="{Binding EtapaTexto, Converter={StaticResource NaoNuloVisivel}}" />
             <TextBlock Text="{Binding ProgressoTexto}" Margin="0,0,0,6" />
             <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Percentual, Mode=OneWay}" AutomationProperties.Name="Progresso da verificação" />
             <TextBlock Margin="0,6,0,0" Opacity="0.7" FontFamily="Consolas" FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding ArquivoAtual}" />
@@ -263,6 +266,7 @@
           </Border>
           <WrapPanel Margin="0,4,0,8">
             <Button Margin="0,0,8,0" Content="Verificar de novo" Command="{Binding VerificarAgoraCommand}" />
+            <Button Margin="0,0,8,0" Content="Verificar o PC inteiro…" Command="{Binding VerificarPcInteiroCommand}" />
             <Button Content="Escolher outra pasta…" Command="{Binding EscolherPastaCommand}" />
           </WrapPanel>
         </StackPanel>

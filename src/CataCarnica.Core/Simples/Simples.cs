@@ -236,3 +236,55 @@ public static class ResumoEspaco
         return perfil is { Length: > 0 } && Dentro(caminho, perfil) ? caminho[(perfil.TrimEnd('\\', '/').Length + 1)..] : caminho;
     }
 }
+
+/// <summary>Verificação do PC inteiro: quais discos entram, como dividir em etapas e como falar do tempo.</summary>
+public static class VerificacaoCompleta
+{
+    /// <summary>Arquivos do próprio Windows que ficam sempre em uso e não têm conteúdo de programa (memória virtual, hibernação).</summary>
+    private static readonly string[] ArquivosDeSistema = ["pagefile.sys", "hiberfil.sys", "swapfile.sys", "DumpStack.log.tmp", "DumpStack.log"];
+
+    /// <summary>Discos internos prontos (pen drives e rede ficam de fora).</summary>
+    public static IReadOnlyList<string> Discos(IEnumerable<VolumeInfo> volumes) =>
+        volumes.Where(v => v.Pronto && v.Tipo == "Fixa").Select(v => v.Raiz).Order(StringComparer.OrdinalIgnoreCase).ToList();
+
+    public static bool Ignorar(string caminho, string? pastaDoApp)
+    {
+        ArgumentNullException.ThrowIfNull(caminho);
+        // Separadores tratados à mão para o mesmo resultado no Windows e nos testes em Linux.
+        var corte = caminho.LastIndexOfAny(['\\', '/']);
+        var nome = caminho[(corte + 1)..];
+        var pasta = corte < 0 ? string.Empty : caminho[..corte].TrimEnd('\\', '/');
+        var naRaiz = pasta.Length == 2 && pasta[1] == ':';
+        return (naRaiz && ArquivosDeSistema.Contains(nome, StringComparer.OrdinalIgnoreCase))
+            || (pastaDoApp is { Length: > 0 } && ResumoEspaco.Dentro(caminho, pastaDoApp));
+    }
+
+    public static string Duracao(TimeSpan t)
+    {
+        if (t.TotalSeconds < 90)
+        {
+            var s = Math.Max(1, (int)Math.Round(t.TotalSeconds));
+            return s == 1 ? "1 segundo" : $"{s} segundos";
+        }
+
+        if (t.TotalMinutes < 60)
+        {
+            var m = (int)Math.Round(t.TotalMinutes);
+            return $"{m} minutos";
+        }
+
+        return $"{(int)t.TotalHours} h {t.Minutes:00} min";
+    }
+
+    public static string Discos(IReadOnlyList<string> raizes)
+    {
+        ArgumentNullException.ThrowIfNull(raizes);
+        var letras = raizes.Select(r => r.TrimEnd('\\', '/')).ToList();
+        return letras.Count switch
+        {
+            0 => "nenhum disco",
+            1 => "o disco " + letras[0],
+            _ => "os discos " + string.Join(", ", letras.Take(letras.Count - 1)) + " e " + letras[^1],
+        };
+    }
+}

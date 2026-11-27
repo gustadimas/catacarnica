@@ -87,7 +87,6 @@ public sealed partial class ProtecaoVM : PaginaVM
     private readonly DispatcherTimer _relogioDemora;
     private CancellationTokenSource? _cts;
     private List<string> _restantes = [];
-    private DateTime _inicio;
     private bool _carregando;
 
     public ProtecaoVM(Servicos s, MainViewModel main)
@@ -106,6 +105,11 @@ public sealed partial class ProtecaoVM : PaginaVM
     }
 
     public static string PastasPadrao => "Downloads e Área de Trabalho";
+
+    /// <summary>Argumento usado ao reabrir como administrador para já começar a verificação do PC inteiro.</summary>
+    public const string ArgumentoVerificarPc = "--verificar-pc";
+
+    public bool Administrador { get; } = CataCarnica.Windows.Sistema.AbridorWindows.EhAdministrador();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EmPronta), nameof(EmVerificando), nameof(EmResultado), nameof(EmParada), nameof(EmPostosDeLado), nameof(MostrarVigia), nameof(MostrarAvisoLista))]
@@ -135,7 +139,10 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     public string ProgressoTexto => Total == 0 ? "Procurando arquivos…" : $"{ExplicacaoVerificacao.Numero(Feitos)} de {ExplicacaoVerificacao.Numero(Total)} arquivos";
 
-    public double Percentual => Total == 0 ? 0 : 100.0 * Feitos / Total;
+    /// <summary>Na verificação do PC inteiro, a barra anda por partes (pastas); dentro de cada parte, pelos arquivos.</summary>
+    public double Percentual => _etapasTotal <= 1
+        ? (Total == 0 ? 0 : 100.0 * Feitos / Total)
+        : 100.0 * (Math.Max(0, _etapaAtual - 1) + (Total == 0 ? 0 : (double)Feitos / Total)) / _etapasTotal;
 
     // ---------- Resultado ----------
     public ObservableCollection<ArquivoAchadoVM> Achados { get; } = [];
@@ -274,6 +281,20 @@ public sealed partial class ProtecaoVM : PaginaVM
         }
     }
 
+    /// <summary>Uma parte da verificação: uma pasta (ou lista de arquivos) enumerada só quando chega a vez dela.</summary>
+    private sealed record Etapa(string Nome, IReadOnlyList<string> Raizes, bool RaizDeVolume = false);
+
+    private readonly Queue<Etapa> _etapas = new();
+    private int _etapasTotal;
+    private int _etapaAtual;
+    private int _verificados;
+    private TimeSpan _tempoAtivo;
+    private bool _completa;
+    private int _naoLidosTotal;
+
+    [ObservableProperty]
+    public partial string? EtapaTexto { get; set; }
+
     private async Task VerificarAsync(IReadOnlyList<string> raizes, string nomeEscopo)
     {
         if (Fase == FaseProtecao.Verificando)
@@ -281,84 +302,233 @@ public sealed partial class ProtecaoVM : PaginaVM
             return;
         }
 
-        _cts = new CancellationTokenSource();
-        var ct = _cts.Token;
+        IniciarNova(nomeEscopo, completa: false);
+        _etapas.Enqueue(new Etapa(nomeEscopo, raizes));
+        _etapasTotal = 1;
+        await ExecutarAsync();
+    }
+
+    [RelayCommand]
+    private async Task VerificarPcInteiro()
+    {
+        if (Fase == FaseProtecao.Verificando)
+        {
+            return;
+        }
+
+        var discos = VerificacaoCompleta.Discos(S.Volumes.Listar());
+        if (discos.Count == 0)
+        {
+            Informar("Não encontrei nenhum disco interno pronto para verificar.");
+            return;
+        }
+
+        var nomes = VerificacaoCompleta.Discos(discos);
+        if (!Administrador)
+        {
+            var escolha = MessageBox.Show(Application.Current?.MainWindow!,
+                "Para ver todos os arquivos, inclusive os que sua conta não tem permissão de abrir (pastas do Windows, de outros usuários e de programas), " +
+                "o CataCarniça precisa ser aberto como administrador.\n\nSim: reabrir como administrador e começar.\nNão: verificar só o que sua conta consegue abrir.",
+                "CataCarniça", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
+            if (escolha == MessageBoxResult.Cancel)
+            {
+                return;
+            }
+
+            if (escolha == MessageBoxResult.Yes)
+            {
+                ReabrirElevado(null, ArgumentoVerificarPc);
+                return;
+            }
+        }
+
+        if (!Confirmar($"Verificar o PC inteiro?\n\nO CataCarniça vai ler todos os arquivos de {nomes}. Pode levar de 30 minutos a algumas horas, conforme o tamanho dos discos.\n\n" +
+            "Dá para usar o PC enquanto isso e parar quando quiser. O PC não entra em suspensão até terminar."))
+        {
+            return;
+        }
+
+        IniciarNova("PC inteiro (" + string.Join(", ", discos.Select(d => d.TrimEnd('\\'))) + ")", completa: true);
+        // Uma etapa por pasta do primeiro nível de cada disco: a lista de arquivos fica pequena e dá para mostrar onde está.
+        foreach (var disco in discos)
+        {
+            var soltos = new List<string>();
+            IEnumerable<string> filhos;
+            try
+            {
+                filhos = Directory.EnumerateFileSystemEntries(disco).Order(StringComparer.OrdinalIgnoreCase).ToList();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                RegistrarNaoLido($"{disco}: {ex.Message}");
+                continue;
+            }
+
+            foreach (var f in filhos)
+            {
+                if (Directory.Exists(f))
+                {
+                    _etapas.Enqueue(new Etapa(f, [f]));
+                }
+                else if (!VerificacaoCompleta.Ignorar(f, S.Caminhos.Raiz))
+                {
+                    soltos.Add(f);
+                }
+            }
+
+            if (soltos.Count > 0)
+            {
+                _etapas.Enqueue(new Etapa(disco, soltos));
+            }
+        }
+
+        _etapasTotal = _etapas.Count;
+        await ExecutarAsync();
+    }
+
+    private void IniciarNova(string escopo, bool completa)
+    {
         LimparResultado();
-        Fase = FaseProtecao.Verificando;
+        _etapas.Clear();
+        _restantes = [];
+        _etapaAtual = 0;
+        _verificados = 0;
+        _naoLidosTotal = 0;
+        _tempoAtivo = TimeSpan.Zero;
+        _completa = completa;
+        _escopo = escopo;
         Feitos = Total = 0;
+        EtapaTexto = null;
         ArquivoAtual = null;
-        var enumeracao = await Task.Run(() => EnumeradorAlvos.Enumerar(raizes, new LimitesEnumeracao(), false, ct), CancellationToken.None);
-        if (enumeracao.Cancelado)
-        {
-            Fase = FaseProtecao.Pronta;
-            return;
-        }
-
-        if (enumeracao.Arquivos.Count == 0)
-        {
-            ResumoTitulo = "Não há arquivos para verificar";
-            ResumoTexto = $"As pastas escolhidas ({nomeEscopo}) estão vazias ou não deu para abrir.";
-            Fase = FaseProtecao.Resultado;
-            AtualizarLista();
-            return;
-        }
-
-        _restantes = [.. enumeracao.Arquivos];
-        _inicio = DateTime.UtcNow;
-        _escopo = nomeEscopo;
-        await VerificarListaAsync(enumeracao.Arquivos.Count);
     }
 
     private string _escopo = PastasPadrao;
 
-    private async Task VerificarListaAsync(int total)
+    private async Task ExecutarAsync()
     {
-        _cts ??= new CancellationTokenSource();
+        _cts = new CancellationTokenSource();
         var ct = _cts.Token;
         Fase = FaseProtecao.Verificando;
-        Total = total;
-        Feitos = total - _restantes.Count;
         Demorando = false;
         _relogioDemora.Start();
-        var prog = new Progress<ResultadoItem>(r =>
+        var inicio = DateTime.UtcNow;
+        if (_completa)
         {
-            Feitos++;
-            ArquivoAtual = r.Caminho;
-        });
-        var lista = _restantes.ToList();
-        var r = await Task.Run(() => S.MotorProprio.VarrerAsync(lista, prog, ct), CancellationToken.None);
-        _relogioDemora.Stop();
-        Demorando = false;
-        var feitosAgora = new HashSet<string>(r.Itens.Select(i => i.Caminho), StringComparer.OrdinalIgnoreCase);
-        _restantes = lista.Where(c => !feitosAgora.Contains(c)).ToList();
-        foreach (var item in r.Itens)
-        {
-            Registrar(item);
+            _ = CataCarnica.Windows.Sistema.EnergiaWindows.ManterAcordado(true);
+            if (Administrador)
+            {
+                _ = CataCarnica.Windows.Seguranca.Proprio.LeituraProtegida.Ativar();
+            }
         }
 
-        Feitos = total - _restantes.Count;
-        _cts.Dispose();
-        _cts = null;
-        if (r.Cancelado && _restantes.Count > 0)
+        var cancelado = false;
+        try
         {
-            ParadaTexto = $"{ExplicacaoVerificacao.Numero(Feitos)} de {ExplicacaoVerificacao.Numero(total)} arquivos verificados, "
+            while (!ct.IsCancellationRequested)
+            {
+                if (_restantes.Count == 0)
+                {
+                    if (!_etapas.TryDequeue(out var etapa))
+                    {
+                        break;
+                    }
+
+                    _etapaAtual++;
+                    EtapaTexto = _completa ? $"Parte {_etapaAtual} de {_etapasTotal}: {etapa.Nome}" : null;
+                    Feitos = Total = 0;
+                    var en = await Task.Run(() => EnumeradorAlvos.Enumerar(etapa.Raizes, new LimitesEnumeracao(MaxArquivos: 1_000_000), etapa.RaizDeVolume, ct), CancellationToken.None);
+                    if (en.Cancelado)
+                    {
+                        _etapas.Enqueue(etapa); // volta para a fila: "continuar" refaz esta parte
+                        cancelado = true;
+                        break;
+                    }
+
+                    foreach (var ig in en.Ignorados.Where(i => i.Motivo.StartsWith("Acesso negado", StringComparison.Ordinal)))
+                    {
+                        RegistrarNaoLido($"{ig.Caminho}: pasta sem permissão de leitura");
+                    }
+
+                    _restantes = en.Arquivos.Where(a => !VerificacaoCompleta.Ignorar(a, S.Caminhos.Raiz)).ToList();
+                    Total = _restantes.Count;
+                    if (_restantes.Count == 0)
+                    {
+                        continue;
+                    }
+                }
+
+                var prog = new Progress<ResultadoItem>(r =>
+                {
+                    Feitos++;
+                    ArquivoAtual = r.Caminho;
+                });
+                var lista = _restantes.ToList();
+                var feitosAntes = Total - lista.Count;
+                var r = await Task.Run(() => S.MotorProprio.VarrerAsync(lista, prog, ct), CancellationToken.None);
+                var feitosAgora = new HashSet<string>(r.Itens.Select(i => i.Caminho), StringComparer.OrdinalIgnoreCase);
+                _restantes = lista.Where(c => !feitosAgora.Contains(c)).ToList();
+                foreach (var item in r.Itens)
+                {
+                    Registrar(item);
+                }
+
+                _verificados += r.Itens.Count;
+                Feitos = feitosAntes + r.Itens.Count;
+                if (_completa)
+                {
+                    AtualizarLista();
+                }
+
+                if (r.Cancelado)
+                {
+                    cancelado = true;
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            _relogioDemora.Stop();
+            Demorando = false;
+            _tempoAtivo += DateTime.UtcNow - inicio;
+            if (_completa)
+            {
+                _ = CataCarnica.Windows.Sistema.EnergiaWindows.ManterAcordado(false);
+                CataCarnica.Windows.Seguranca.Proprio.LeituraProtegida.Desativar();
+            }
+
+            _cts.Dispose();
+            _cts = null;
+        }
+
+        if (cancelado || ct.IsCancellationRequested)
+        {
+            ParadaTexto = $"{ExplicacaoVerificacao.Numero(_verificados)} arquivos verificados até agora, "
                 + (Achados.Count == 0 ? "nada encontrado neles." : $"{Achados.Count} precisam de atenção.");
             Fase = FaseProtecao.Parada;
             AtualizarLista();
             return;
         }
 
-        var segundos = (int)Math.Round((DateTime.UtcNow - _inicio).TotalSeconds);
-        FecharResultado(total, segundos);
+        if (_verificados == 0)
+        {
+            ResumoTitulo = "Não há arquivos para verificar";
+            ResumoTexto = $"As pastas escolhidas ({_escopo}) estão vazias ou não deu para abrir.";
+            Fase = FaseProtecao.Resultado;
+            AtualizarLista();
+            return;
+        }
+
+        FecharResultado(_verificados, _tempoAtivo);
         await S.SalvarConfiguracoesAsync(S.Configuracoes with
         {
             UltimaVerificacaoEm = DateTimeOffset.Now,
-            UltimaVerificacaoArquivos = total,
+            UltimaVerificacaoArquivos = _verificados,
             UltimaVerificacaoAchados = Achados.Count,
         });
         AtualizarUltima();
         await S.RegistrarAsync(TipoRegistro.Varredura, $"Procura por vírus ({_escopo})", ResumoTitulo ?? string.Empty, Achados.Count == 0 ? "Concluída" : "Com achados",
-            new() { ["arquivos"] = total.ToString(Formatos.PtBr), ["achados"] = Achados.Count.ToString(Formatos.PtBr) });
+            new() { ["arquivos"] = _verificados.ToString(Formatos.PtBr), ["achados"] = Achados.Count.ToString(Formatos.PtBr) });
     }
 
     private void LimparResultado()
@@ -366,6 +536,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         Achados.Clear();
         AchadosVisiveis.Clear();
         NaoLidos.Clear();
+        _naoLidosTotal = 0;
         NaoLidosTexto = null;
         NaoLidosAbertos = false;
         MostrandoTodos = false;
@@ -388,8 +559,18 @@ public sealed partial class ProtecaoVM : PaginaVM
                 Achados.Add(a);
                 break;
             case EstadoItem.Falha or EstadoItem.Inconclusivo:
-                NaoLidos.Add($"{Path.GetFileName(r.Caminho)}: {r.Motivo}");
+                RegistrarNaoLido($"{r.Caminho}: {r.Motivo}");
                 break;
+        }
+    }
+
+    /// <summary>Numa verificação do PC inteiro o Windows protege milhares de arquivos: guarda só os 500 primeiros nomes.</summary>
+    private void RegistrarNaoLido(string texto)
+    {
+        _naoLidosTotal++;
+        if (NaoLidos.Count < 500)
+        {
+            NaoLidos.Add(texto);
         }
     }
 
@@ -398,18 +579,19 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     private IReadOnlyDictionary<string, string>? _familias;
 
-    private void FecharResultado(int total, int segundos)
+    private void FecharResultado(int total, TimeSpan tempo)
     {
+        var duracao = VerificacaoCompleta.Duracao(tempo);
         var n = ExplicacaoVerificacao.Numero(total);
         if (Achados.Count == 0)
         {
             ResumoTitulo = $"Nada encontrado em {n} arquivos";
-            ResumoTexto = $"Levou {segundos} segundos. Nenhum vírus conhecido apareceu, o que não garante um PC 100% limpo.";
+            ResumoTexto = $"Levou {duracao}. Nenhum vírus conhecido apareceu, o que não garante um PC 100% limpo.";
         }
         else
         {
             ResumoTitulo = Achados.Count == 1 ? "1 arquivo precisa da sua atenção" : $"{Achados.Count} arquivos precisam da sua atenção";
-            ResumoTexto = $"Verificamos {n} arquivos em {segundos} segundos. O CataCarniça não apagou nada.";
+            ResumoTexto = $"Verificamos {n} arquivos em {duracao}. O CataCarniça não apagou nada.";
         }
 
         Fase = FaseProtecao.Resultado;
@@ -445,16 +627,17 @@ public sealed partial class ProtecaoVM : PaginaVM
             conhecidos == 0 ? null : conhecidos == 1 ? "1 vírus conhecido" : $"{conhecidos} vírus conhecidos",
             suspeitos == 0 ? null : suspeitos == 1 ? "1 parece suspeito" : $"{suspeitos} parecem suspeitos",
         }.Where(x => x is not null));
-        NaoLidosTexto = NaoLidos.Count == 0 ? null
-            : NaoLidos.Count == 1 ? "1 arquivo não pôde ser lido (em uso ou sem permissão)."
-            : $"{NaoLidos.Count} arquivos não puderam ser lidos (em uso ou sem permissão).";
+        NaoLidosTexto = _naoLidosTotal == 0 ? null
+            : _naoLidosTotal == 1 ? "1 arquivo não pôde ser lido (em uso ou sem permissão)."
+            : $"{ExplicacaoVerificacao.Numero(_naoLidosTotal)} arquivos não puderam ser lidos (em uso, protegidos pelo Windows ou sem permissão)"
+              + (_naoLidosTotal > NaoLidos.Count ? $"; mostrando os {NaoLidos.Count} primeiros." : ".");
     }
 
     [RelayCommand]
     private void Parar() => _cts?.Cancel();
 
     [RelayCommand]
-    private Task ContinuarDeOndeParou() => VerificarListaAsync(Total);
+    private Task ContinuarDeOndeParou() => ExecutarAsync();
 
     [RelayCommand]
     private void MostrarTodos()

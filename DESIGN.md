@@ -45,6 +45,8 @@ WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste r
 - 2026-11-27 — Textos das telas novas revisados com a humanizer: voz ativa ("O CataCarniça não apagou nada"), sem "Pronto:" de abertura e sem ênfase vazia ("de verdade").
 - 2026-11-27 — Espaço em disco diz a verdade sobre a Lixeira: o espaço só volta quando ela é esvaziada.
 
+- 2026-11-27 — "Verificar o PC inteiro…" como botão secundário na Proteção (pedido do Dev): todos os discos internos, por partes; como administrador lê também arquivos sem permissão (leitura de backup, só durante a verificação). O botão principal continua "Verificar agora".
+
 ## Open questions
 - "Pôr de lado" é um nome claro para a quarentena? (assumido)
 - A verificação rápida (Downloads + Área de Trabalho) é o que o Dev espera de "procurar vírus"? (assumido)

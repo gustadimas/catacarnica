@@ -71,3 +71,34 @@ public class SimplesTests
         Assert.Equal(@"Downloads", ResumoEspaco.Amigavel(@"C:\Users\d\Downloads", @"C:\Users\d\"));
     }
 }
+
+public class VerificacaoCompletaTests
+{
+    private static VolumeInfo V(string raiz, string tipo, bool pronto = true) => new(raiz, null, "NTFS", tipo, pronto, 100, 50, 50);
+
+    [Fact]
+    public void So_discos_internos_prontos()
+    {
+        var d = VerificacaoCompleta.Discos([V(@"D:\", "Fixa"), V(@"C:\", "Fixa"), V(@"E:\", "Removível"), V(@"F:\", "Fixa", false), V(@"Z:\", "Rede")]);
+        Assert.Equal([@"C:\", @"D:\"], d);
+        Assert.Equal("os discos C: e D:", VerificacaoCompleta.Discos(d));
+        Assert.Equal("o disco C:", VerificacaoCompleta.Discos([@"C:\"]));
+    }
+
+    [Theory]
+    [InlineData(@"C:\pagefile.sys", true)]
+    [InlineData(@"C:\hiberfil.sys", true)]
+    [InlineData(@"C:\jogos\pagefile.sys", false)]
+    [InlineData(@"C:\Users\d\AppData\Local\CataCarnica\bases\mb-sha256.ccb", true)]
+    [InlineData(@"C:\Users\d\Downloads\setup.exe", false)]
+    public void Ignora_arquivos_de_sistema_e_a_pasta_do_app(string caminho, bool esperado) =>
+        Assert.Equal(esperado, VerificacaoCompleta.Ignorar(caminho, @"C:\Users\d\AppData\Local\CataCarnica"));
+
+    [Fact]
+    public void Duracao_em_palavras()
+    {
+        Assert.Equal("52 segundos", VerificacaoCompleta.Duracao(TimeSpan.FromSeconds(52)));
+        Assert.Equal("12 minutos", VerificacaoCompleta.Duracao(TimeSpan.FromMinutes(12.2)));
+        Assert.Equal("1 h 12 min", VerificacaoCompleta.Duracao(TimeSpan.FromMinutes(72)));
+    }
+}
