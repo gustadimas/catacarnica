@@ -48,7 +48,7 @@ public sealed partial class ConfiguracoesVM : PaginaVM
 
     public string PoliticaDados =>
         "Tudo fica neste PC, em " + S.Caminhos.Raiz + ". O CataCarniça não tem telemetria, backend, serviço residente nem item de inicialização. " +
-        "Arquivos escaneados, listas de disco, histórico de exclusão e relatórios importados nunca saem do PC. A única saída de rede opcional é a consulta de reputação por SHA-256 e o download de listas de vírus conhecidos quando você pede.";
+        "Arquivos escaneados, listas de disco, histórico de exclusão e relatórios importados nunca saem do PC. Saídas de rede: ao abrir, o app pergunta ao GitHub se há versão nova (só o número da versão vai junto); e, se você pedir, a consulta de reputação por SHA-256 e o download de listas de vírus conhecidos.";
 
     public string Consumo => $"{S.Reputacao.UsadasHoje} de {S.Reputacao.LimiteDiario} consultas usadas hoje (UTC); limite local de 1 consulta a cada 15 s.";
 

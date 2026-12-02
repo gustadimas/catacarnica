@@ -24,14 +24,15 @@ public enum FaseOtimizar
 /// <summary>Uma linha da tela: o item verificado, a caixa marcada e o aviso que aparece depois de aplicar.</summary>
 public sealed partial class ItemOtimizarVM : ObservableObject
 {
-    public ItemOtimizarVM(ItemJogo item, Action aoMudar)
+    public ItemOtimizarVM(ItemJogo item, Action? aoMudar)
     {
+        // A ação vem antes da caixa: marcar dispara OnMarcadoChanged (erro de 02/12: NullReference ao verificar).
+        _aoMudar = aoMudar;
         Item = item;
         Marcado = item.MarcadoPorPadrao;
-        _aoMudar = aoMudar;
     }
 
-    private readonly Action _aoMudar;
+    private readonly Action? _aoMudar;
 
     public ItemJogo Item { get; }
 
@@ -60,7 +61,7 @@ public sealed partial class ItemOtimizarVM : ObservableObject
     [ObservableProperty]
     public partial bool Marcado { get; set; }
 
-    partial void OnMarcadoChanged(bool value) => _aoMudar();
+    partial void OnMarcadoChanged(bool value) => _aoMudar?.Invoke();
 
     /// <summary>Depois de aplicar: "Feito.", "Vale depois de reiniciar o PC." ou o motivo de não ter dado.</summary>
     [ObservableProperty]

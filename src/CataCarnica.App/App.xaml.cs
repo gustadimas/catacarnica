@@ -19,6 +19,7 @@ public partial class App : Application
         var janela = new MainWindow { DataContext = main };
         MainWindow = janela;
         janela.Show();
+        _ = main.ProcurarAtualizacaoAsync();
         if (e.Args.Any(a => string.Equals(a, ProtecaoVM.ArgumentoVerificarPc, StringComparison.OrdinalIgnoreCase)))
         {
             // Reaberto como administrador a partir de "Verificar o PC inteiro": continua de onde o usuário pediu.

@@ -24,6 +24,7 @@
           <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE721;" FontSize="22" Foreground="{StaticResource Petroleo}" VerticalAlignment="Center" />
           <TextBlock x:Name="NomeApp" Text="CataCarniça" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Margin="12,8,0,0" FontSize="12" Opacity="0.6" Text="{Binding VersaoTexto}" />
         <ListBox ItemsSource="{Binding Paginas}" SelectedItem="{Binding ItemMenu}"
                  AutomationProperties.Name="Navegação principal" BorderThickness="0" Background="Transparent">
           <ListBox.ItemTemplate>
@@ -38,6 +39,20 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- Versão nova disponível (atualização dentro do app) -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource PetroleoFundo}" Padding="16,8"
+            Visibility="{Binding AtualizacaoTexto, Converter={StaticResource NaoNuloVisivel}}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Depois" Command="{Binding FecharAtualizacaoCommand}" />
+        <Button DockPanel.Dock="Right" MinWidth="150" FontWeight="SemiBold" Content="{Binding TextoBotaoAtualizar}" Command="{Binding AtualizarAgoraCommand}"
+                Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}" />
+        <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE896;" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{StaticResource Petroleo}" />
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+          <Run Text="{Binding AtualizacaoTexto, Mode=OneWay}" /><Run Text=" O app fecha, troca os arquivos e abre sozinho; suas configurações ficam." FontWeight="Normal" />
+        </TextBlock>
       </DockPanel>
     </Border>
 

@@ -5,14 +5,18 @@ using CataCarnica.Core.Reputation;
 
 namespace CataCarnica.Core.History;
 
+/// <summary>
+/// Propriedades com valor padrão usam set (não init): o gerador do System.Text.Json zera campos init que faltam no arquivo,
+/// e configurações antigas perdiam o padrão (ex.: "Vigiar novos downloads" e "Modo partida" vinham desligados).
+/// </summary>
 public sealed record Configuracoes
 {
     public bool ReputacaoAtivada { get; init; }
     public bool ConsentimentoReputacao { get; init; }
-    public int RetencaoHistoricoDias { get; init; } = 90;
+    public int RetencaoHistoricoDias { get; set; } = 90;
     public bool PermitirRaizDeVolume { get; init; }
-    public int DiasTemporario { get; init; } = 7;
-    public string Tema { get; init; } = "Sistema";
+    public int DiasTemporario { get; set; } = 7;
+    public string Tema { get; set; } = "Sistema";
 
     /// <summary>AMSI desligado por padrão: o provedor (ex.: Defender) pode enviar conteúdo à nuvem dele.</summary>
     public bool AmsiAtivo { get; init; }
@@ -20,7 +24,7 @@ public sealed record Configuracoes
     public DateTimeOffset? UltimoDownloadMalwareBazaar { get; init; }
 
     /// <summary>"Vigiar novos downloads" vem ligado (decisão do Dev, DESIGN.md 2026-11-27); só funciona com o app aberto.</summary>
-    public bool VigiarDownloads { get; init; } = true;
+    public bool VigiarDownloads { get; set; } = true;
 
     public DateTimeOffset? UltimaVerificacaoEm { get; init; }
 
@@ -29,7 +33,10 @@ public sealed record Configuracoes
     public int UltimaVerificacaoAchados { get; init; }
 
     /// <summary>Modo partida: com o app aberto, fecha programas pesados quando o Valorant abre (pedido do Dev: automatizar).</summary>
-    public bool ModoPartida { get; init; } = true;
+    public bool ModoPartida { get; set; } = true;
+
+    /// <summary>Correções de arquivo já aplicadas (1 = 02/12: religa os padrões perdidos pelo erro de init).</summary>
+    public int Migracao { get; set; }
 }
 
 public enum TipoRegistro
@@ -74,8 +81,17 @@ public sealed class RepositorioLocal : IDisposable
 
     private string ArquivoHist => Path.Combine(_caminhos.Historico, "historico.json");
 
-    public async Task<Configuracoes> CarregarConfiguracoesAsync(CancellationToken ct = default) =>
-        await ArquivoAtomico.CarregarJsonAsync(_caminhos.Configuracoes, CataJsonContext.Default.Configuracoes, ct) ?? new Configuracoes();
+    public async Task<Configuracoes> CarregarConfiguracoesAsync(CancellationToken ct = default)
+    {
+        var c = await ArquivoAtomico.CarregarJsonAsync(_caminhos.Configuracoes, CataJsonContext.Default.Configuracoes, ct) ?? new Configuracoes();
+        if (c.Migracao < 1)
+        {
+            // Os padrões escolhidos pelo Dev nunca chegaram a valer em arquivos antigos: liga uma vez.
+            c = c with { VigiarDownloads = true, ModoPartida = true, Migracao = 1 };
+        }
+
+        return c;
+    }
 
     public Task SalvarConfiguracoesAsync(Configuracoes c, CancellationToken ct = default) =>
         ArquivoAtomico.SalvarJsonAsync(_caminhos.Configuracoes, c, CataJsonContext.Default.Configuracoes, ct);

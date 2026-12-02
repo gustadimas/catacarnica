@@ -35,6 +35,11 @@ Atualizado em 01/12/2026 (sessão Cowork, Claude Opus 5.5).
 | Windows (registro, monitores, DXGI com saídas, WMI, NVAPI DRS no perfil do Valorant, ponto de restauração, modo partida) | Implementado | Build OK; Windows real pendente (L36–L46) |
 | Tela "Otimizar jogos" | Implementada a partir do mockup aprovado | WPF não visto renderizado ainda |
 
+### Atualização dentro do app (02/12)
+
+- `Core/Atualizacao`: lê `releases/latest` do repositório público só de versões, só aceita links `github.com/<repo>/releases/download/`, confere SHA-256 e extrai; `Windows/Sistema/InstaladorAtualizacao`: `.cmd` temporário espera o app fechar, `robocopy /E` por cima e reabre. CI grava a versão `0.1.<run>` no executável. 9 testes.
+- Correções: travamento "Object reference" ao verificar em Otimizar jogos (caixa marcada antes da ação); padrões de configuração perdidos por propriedades `init` no System.Text.Json (migração única religa "Vigiar novos downloads" e "Modo partida").
+
 ## Ambientes de teste
 
 | Ambiente | SO / arquitetura | O que rodou | Resultado |

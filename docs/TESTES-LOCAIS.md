@@ -79,6 +79,14 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L45 | Modo partida | Deixe "Modo partida" ligado, Chrome aberto, abra o Valorant | Em até 5 s o Chrome fecha e aparece o aviso cinza "O Valorant abriu: fechei…"; nada acontece com o jogo nem com o Vanguard |
 | L46 | FPS antes/depois | No treino do Valorant, grave 60 s em Desempenho antes e depois de aplicar | Anote média e 1% low dos dois; mande os números |
 
+### 2.4 Atualização dentro do app (02/12)
+
+| # | Teste | Como | Esperado |
+|---|---|---|---|
+| L47 | Versão no menu | Abra a 0.1.14 | Pé do menu mostra "Versão 0.1.14"; em segundos aparece a faixa "Versão 0.1.15 disponível" |
+| L48 | Atualizar | "Atualizar agora" | Botão mostra "Baixando… N%"; o app fecha e abre sozinho em poucos segundos com "Versão 0.1.15"; configurações e histórico continuam |
+| L49 | Sem internet | Desligue a rede e abra o app | Nenhuma faixa, nenhum erro |
+
 ## 3. O que mandar de volta
 
 Só campos sanitizados: versão/build do Windows, resultado de cada linha (ok/falhou + mensagem). Não envie listagens de disco, relatórios completos de CPU-Z/HWMonitor, chaves ou caminhos pessoais.

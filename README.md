@@ -21,6 +21,10 @@ Aplicativo desktop para Windows, em português do Brasil, para verificar o seu p
 | Ações | Alternar plano de energia com releitura e reversão; atalhos para telas oficiais do Windows | `powercfg` |
 | Histórico e configurações | Dependências, chave do VirusTotal (DPAPI), retenção e limpeza do histórico, privacidade | `%LocalAppData%\CataCarnica` |
 
+## Atualizações
+
+O app confere, ao abrir, se há versão nova em [gustadimas/catacarnica-releases](https://github.com/gustadimas/catacarnica-releases) (só os ZIPs; o código é privado). "Atualizar agora" baixa o ZIP, confere o SHA-256, fecha o app, troca os arquivos e abre de novo. Configurações e histórico ficam em `%LocalAppData%\CataCarnica`. A pasta do app precisa permitir gravação (ex.: Documentos, não Arquivos de Programas).
+
 ## Requisitos
 
 - Windows 10 1607+ ou Windows 11, x64. O pacote é *self-contained* (não precisa instalar o .NET).

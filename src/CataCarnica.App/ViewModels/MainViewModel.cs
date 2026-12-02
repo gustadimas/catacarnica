@@ -1,3 +1,5 @@
+using System.IO;
+using System.Net.Http;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -121,6 +123,84 @@ public sealed partial class MainViewModel : ObservableObject
     private void FecharAviso() => AvisoGlobal = null;
 
     public Task EncerrarAsync() => PaginaAtual?.AoSairAsync() ?? Task.CompletedTask;
+
+    // ───────── Atualização dentro do app (DESIGN.md 2026-12-02) ─────────
+
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(10) };
+    private CataCarnica.Core.Atualizacao.VersaoDisponivel? _novaVersao;
+
+    public static Version VersaoAtual { get; } = typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0, 0);
+
+    public string VersaoTexto => "Versão " + VersaoAtual.ToString(3);
+
+    [ObservableProperty]
+    public partial string? AtualizacaoTexto { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoBotaoAtualizar))]
+    public partial bool Atualizando { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoBotaoAtualizar))]
+    public partial int PercentualAtualizacao { get; set; }
+
+    public string TextoBotaoAtualizar => Atualizando ? $"Baixando… {PercentualAtualizacao}%" : "Atualizar agora";
+
+    /// <summary>Procura em silêncio ao abrir: sem internet ou sem versão nova, nada aparece.</summary>
+    public async Task ProcurarAtualizacaoAsync()
+    {
+        if (Servicos.Demo)
+        {
+            return;
+        }
+
+        try
+        {
+            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Http);
+            _novaVersao = await s.ProcurarAsync(VersaoAtual, CancellationToken.None);
+            AtualizacaoTexto = _novaVersao is { } v ? $"Versão {v.Versao.ToString(3)} disponível." : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            AtualizacaoTexto = null;
+        }
+    }
+
+    [RelayCommand]
+    private async Task AtualizarAgora()
+    {
+        if (_novaVersao is not { } v || Atualizando)
+        {
+            return;
+        }
+
+        if (!CataCarnica.Windows.Sistema.InstaladorAtualizacao.PastaGravavel())
+        {
+            System.Windows.MessageBox.Show(System.Windows.Application.Current?.MainWindow!,
+                "A pasta do CataCarniça não deixa gravar sem administrador. Mova a pasta do app para Documentos (ou outra pasta sua) e tente de novo.",
+                "CataCarniça", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            return;
+        }
+
+        Atualizando = true;
+        try
+        {
+            var pasta = Path.Combine(Servicos.Caminhos.Raiz, "atualizacao");
+            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Http);
+            var nova = await s.BaixarAsync(v, pasta, new Progress<double>(p => PercentualAtualizacao = (int)(p * 100)), CancellationToken.None);
+            await EncerrarAsync();
+            CataCarnica.Windows.Sistema.InstaladorAtualizacao.Agendar(nova);
+            System.Windows.Application.Current.Shutdown();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            Atualizando = false;
+            AtualizacaoTexto = "Não deu para atualizar agora: " + ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void FecharAtualizacao() => AtualizacaoTexto = null;
 }
 
 /// <summary>Cartões das ferramentas de uso raro.</summary>

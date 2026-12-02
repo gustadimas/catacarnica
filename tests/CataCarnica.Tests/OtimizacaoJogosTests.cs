@@ -382,6 +382,17 @@ public sealed class OtimizacaoJogosTests
     }
 
     [Fact]
+    public async Task ConfiguracaoAntiga_SemModoPartida_VemLigado()
+    {
+        using var pasta = new PastaTemporaria();
+        var caminhos = new CataCarnica.Core.Common.CaminhosApp(pasta.Caminho);
+        caminhos.GarantirPastas();
+        await File.WriteAllTextAsync(caminhos.Configuracoes, "{\"Tema\": \"Sistema\", \"AmsiAtivo\": false}", TestContext.Current.CancellationToken);
+        using var repo = new CataCarnica.Core.History.RepositorioLocal(caminhos, new RelogioFixo(Agora));
+        Assert.True((await repo.CarregarConfiguracoesAsync(TestContext.Current.CancellationToken)).ModoPartida);
+    }
+
+    [Fact]
     public void PreferenciasDx_LeEEscreve()
     {
         var m = PreferenciasDx.Ler(" GpuPreference=2; SwapEffectUpgradeEnable=1 ;lixo;");

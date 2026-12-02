@@ -48,7 +48,7 @@ jobs:
           Write-Output $out
           if ($out -match 'has the following vulnerable packages') { exit 1 }
       - name: Publish self-contained win-x64
-        run: dotnet publish src/CataCarnica.App -c Release --self-contained -p:RestoreLockedMode=true -o out/CataCarnica
+        run: dotnet publish src/CataCarnica.App -c Release --self-contained -p:RestoreLockedMode=true -p:Version=0.1.${{ github.run_number }} -o out/CataCarnica
       - name: ZIP + SHA-256
         run: |
           $ver = "0.1.${{ github.run_number }}"
