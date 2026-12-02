@@ -469,6 +469,7 @@ public sealed class ColecaoBasesHashes : IDisposable
 {
     public const string FonteMalwareBazaar = "MalwareBazaar";
     public const string FonteUsuario = "Lista pessoal";
+    public const string FonteThreatFox = "ThreatFox";
     public static readonly TimeSpan IdadeDesatualizada = TimeSpan.FromDays(7);
 
     private readonly string _pasta;
@@ -484,6 +485,7 @@ public sealed class ColecaoBasesHashes : IDisposable
     {
         FonteMalwareBazaar => "mb-sha256.ccb",
         FonteUsuario => "usuario-sha256.ccb",
+        FonteThreatFox => "tf-sha256.ccb",
         _ => throw new ArgumentOutOfRangeException(nameof(fonte)),
     };
 
@@ -494,7 +496,7 @@ public sealed class ColecaoBasesHashes : IDisposable
     {
         var problemas = new List<string>();
         var novas = new List<LeitorBaseHashes>();
-        foreach (var f in new[] { FonteMalwareBazaar, FonteUsuario })
+        foreach (var f in new[] { FonteMalwareBazaar, FonteThreatFox, FonteUsuario })
         {
             var c = Caminho(f);
             if (!File.Exists(c))
@@ -548,7 +550,7 @@ public sealed class ColecaoBasesHashes : IDisposable
     {
         lock (_trava)
         {
-            return new[] { FonteMalwareBazaar, FonteUsuario }.Select(f =>
+            return new[] { FonteMalwareBazaar, FonteThreatFox, FonteUsuario }.Select(f =>
             {
                 var b = _abertas.FirstOrDefault(x => x.Fonte == f);
                 if (b is null)

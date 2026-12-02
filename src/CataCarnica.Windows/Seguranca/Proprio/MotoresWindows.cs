@@ -166,6 +166,22 @@ public sealed class VerificadorAuthenticode : IVerificadorAssinatura
         return PastasSistema.Any(r => r.Length > 0 && p.StartsWith(r.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Impressões SHA-1 e SHA-256 e número de série do certificado que assinou (para a lista de certificados usados por vírus).</summary>
+    public static IReadOnlyList<string> Impressoes(string caminho)
+    {
+        try
+        {
+#pragma warning disable SYSLIB0057 // único jeito na BCL de ler o certificado embutido num PE
+            using var c = new X509Certificate2(X509Certificate.CreateFromSignedFile(caminho));
+#pragma warning restore SYSLIB0057
+            return [c.Thumbprint, c.GetCertHashString(HashAlgorithmName.SHA256), c.SerialNumber];
+        }
+        catch (CryptographicException)
+        {
+            return [];
+        }
+    }
+
     private static string? Signatario(string caminho)
     {
         try

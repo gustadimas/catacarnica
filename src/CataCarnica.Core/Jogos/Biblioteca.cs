@@ -44,6 +44,14 @@ public static class CaminhoWin
         return t[(t.LastIndexOfAny(['\\', '/']) + 1)..];
     }
 
+    /// <summary>A pasta de um caminho (tudo antes da última barra).</summary>
+    public static string Pasta(string caminho)
+    {
+        ArgumentNullException.ThrowIfNull(caminho);
+        var i = caminho.LastIndexOfAny(['\\', '/']);
+        return i <= 0 ? caminho : caminho[..i];
+    }
+
     public static string Juntar(string pasta, string relativo)
     {
         ArgumentNullException.ThrowIfNull(pasta);
