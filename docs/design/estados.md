@@ -88,3 +88,18 @@ Normal, passar o mouse, pressionado, foco do teclado, desligado: vêm do WPF Flu
 - Resultado — aplica: "Nos seus jogos" (placa de vídeo, NVIDIA energia, textura) contando jogos, depois "No PC todo"; "Dicas dos seus jogos" (Valorant: lista da Riot; outros: Reflex se o jogo tiver).
 - Verificar/aplicar/falhou/administrador/mudou/desfazer — como §6.
 - (02/12, decisão do Dev) Sem mexer nas configurações dos jogos: a lista de cada jogo só tem placa de vídeo, otimizações em janela e NVIDIA (perfil do jogo). Linha do jogo: caixa, nome, loja, "aberto agora", estado ("N ajustes para fazer" / "Tudo certo" / "Não achei o executável"), "Ver ajustes". Aberta: itens com caixa, "Aplicar neste jogo", "Desfazer neste jogo"; resultado em uma linha abaixo. Botão principal "Otimizar meus jogos (N ajustes)"; desligado quando N = 0 ("Tudo certo nos seus jogos").
+
+## 2b · Proteção com programas abertos e instalados (aprovado em 02/12)
+- Sem Defender (o Dev não usa): o motor é só o do CataCarniça. Fontes com chave do Dev: MalwareBazaar (lista completa na 1ª vez, novidades todo dia, sozinho), ThreatFox (servidores de vírus → conexões dos programas abertos; hashes), certificados usados por vírus (CSCB) — uma chave do abuse.ch; VirusTotal automático para programas sem assinatura abertos ou na inicialização (4/min, 500/dia).
+- "Verificar agora" olha tudo: arquivos (Downloads + Área de Trabalho), programas abertos, instalados e o que abre com o Windows (Run, pasta Inicializar, tarefas agendadas, serviços que não são da Microsoft).
+- Resultado — aplica: faixa com contagem exata; grupos Vírus conhecidos (vermelho), Programas abertos suspeitos, Instalados e inicialização, Arquivos suspeitos (âmbar), Não deu para ver (cinza); linha "Sem nada: …"; status da lista; links Arquivos postos de lado, Ignorados, Chaves e listas. 10 por grupo + "Mostrar todos (N)". Nome numa linha com reticências; onde fica em linha curta; caminho completo em "Por quê?".
+- Primeira vez — aplica: cartão "Ligue as listas de vírus" com as duas chaves (DPAPI), "Criar chave grátis", "Salvar chaves"; dá para verificar sem chave ("Sem a lista, só acho vírus pelo comportamento.").
+- Verificando — aplica: passos Arquivos → Programas abertos → Instalados e inicialização → VirusTotal; fila "3 de 9 (até 4 por minuto no plano grátis)".
+- Lista falhou / chave recusada / sem internet / limite do VirusTotal — aplica: linha cinza ou âmbar com a ação ("Tentar de novo", "Trocar chave"); nunca para a verificação.
+- PC sem antivírus em tempo real — aplica: linha cinza, sem alarme.
+- Ações — programa aberto: Fechar (sem desfazer), Ignorar; vírus conhecido aberto: "Fechar e pôr de lado" (espera o clique do Dev, decisão de 02/12). Instalado: "Desinstalar…" (desinstalador do próprio programa; confere de novo depois), "Tirar da inicialização" (com desfazer), Ignorar. Arquivo: Pôr de lado, Ignorar.
+- Confirmação só em: ignorar vírus conhecido, fechar algo com nome de programa do Windows, desinstalar.
+- Mudou enquanto olhava — aplica: "Este programa já fechou." / "Já não está instalado." / "O arquivo não existe mais."
+- Ignorados — aplica: lista com tipo, data e "Voltar a avisar"; arquivo ignorado volta a avisar se mudar (hash); vazio "Nada ignorado."
+- Sem administrador — aplica: "Não deu para ver N programas abertos (precisa de administrador)" + "Abrir como administrador".
+- Outra pessoa, papéis, expiração — não aplica: um usuário, tudo local.

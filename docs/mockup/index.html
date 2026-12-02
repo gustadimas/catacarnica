@@ -217,6 +217,17 @@ button.texto { white-space: nowrap; }
 .subcat { padding: 10px 18px 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-2); }
 .subcat + .item { border-top: 0; }
 .item + .subcat { border-top: 1px solid var(--linha); margin-top: 0; padding-top: 12px; }
+/* --- v4: Proteção com programas abertos e instalados (02/12) --- */
+.campo { display: grid; gap: 4px; }
+.campo label { font-size: 13px; font-weight: 600; }
+.campo .entrada { display: flex; align-items: center; min-height: 34px; padding: 6px 10px; border: 1px solid var(--linha); border-bottom: 2px solid var(--texto-2); border-radius: 6px; background: var(--cartao); color: var(--texto-2); font-size: 14px; }
+.campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.item .onde { display: block; color: var(--texto-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dialogo { max-width: 440px; box-shadow: 0 8px 28px rgba(0,0,0,.12); display: grid; gap: 10px; }
+.resumo-ok { display: flex; gap: 10px; align-items: center; color: var(--texto-2); font-size: 14px; padding: 0 2px; }
+@media (max-width: 860px) { .campos { grid-template-columns: 1fr; } }
+#protecao2 ~ .quadro .lista, #protecao2 .lista { container-type: inline-size; }
+@container (max-width: 600px) { .item { grid-template-columns: 1fr; } .item .botoes { justify-content: flex-start; } }
 </style>
 </head>
 <body>
@@ -227,7 +238,8 @@ button.texto { white-space: nowrap; }
   <p>Desenho feito com as skills craft, humanizer e revenue-centric-design, a partir do brief aprovado. São 4 áreas, com um botão principal em cada tela. Cada tela aparece com os estados que você aprovou. Nada foi mudado no app ainda.</p>
   <ul class="indice">
     <li><a href="#inicio">1 · Início</a></li>
-    <li><a href="#protecao">2 · Proteção</a></li>
+    <li><a href="#protecao2">Novo · Proteção com programas</a></li>
+    <li><a href="#protecao">2 · Proteção (antes)</a></li>
     <li><a href="#jogos">Novo · Otimizar para jogos</a></li>
     <li><a href="#desempenho">3 · Desempenho</a></li>
     <li><a href="#espaco">4 · Espaço em disco</a></li>
@@ -282,6 +294,198 @@ button.texto { white-space: nowrap; }
   <div class="folha">
     <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto atencao"></span>O antivírus do Windows está desligado.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Antivírus do Windows desligado</figcaption></figure>
     <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto neutro"></span>Não deu para ver o estado do antivírus do Windows.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Não deu para ler (nunca mostrado como "desligado")</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= NOVO · PROTEÇÃO COM PROGRAMAS (02/12) ================= -->
+<section class="quadro" id="protecao2">
+  <div class="legenda"><b>2 · Proteção · encontrou 9 coisas</b><span>Estado principal: arquivos, programas abertos e instalados juntos, nomes longos, um item já desfeito</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Proteção</h2>
+      <div class="faixa alerta">
+        <span data-ic="alerta"></span>
+        <div><p class="grande">9 coisas precisam da sua atenção</p><p>Olhamos 1.284 arquivos, 143 programas abertos e 96 programas instalados em 3 min 12 s. Nada foi apagado, fechado ou desinstalado.</p></div>
+      </div>
+      <div class="desfazer"><span>"OneLaunch" não abre mais com o Windows.</span><button class="texto">Desfazer</button></div>
+
+      <div class="grupo-titulo"><h3>Vírus conhecidos (2)</h3></div>
+      <div class="lista">
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">svchost.exe</span><span class="chip ruim">Vírus conhecido</span><span class="chip neutro-c">aberto agora</span></span>
+            <span class="frase">Está na lista de vírus (XWorm) e está conectado a um servidor de vírus conhecido. O svchost de verdade fica na pasta do Windows.</span>
+            <span class="onde">AppData\Roaming\Microsoft\Windows (pasta escondida do seu usuário)</span></div>
+          <div class="botoes"><button class="primario">Fechar e pôr de lado</button><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">fatura-novembro-2026-banco-do-brasil-segunda-via.pdf.exe</span><span class="chip ruim">Vírus conhecido</span></span>
+            <span class="frase">Idêntico a um vírus da lista MalwareBazaar. Finge ser PDF, mas é um programa.</span>
+            <span class="onde">Downloads</span></div>
+          <div class="botoes"><button>Pôr de lado</button><button>Ignorar…</button><button class="texto">Por quê?</button></div>
+        </div>
+      </div>
+
+      <div class="grupo-titulo"><h3>Programas abertos suspeitos (2)</h3></div>
+      <div class="lista">
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">WindowsUpdateHelper.exe</span><span class="chip atencao">Parece suspeito</span></span>
+            <span class="frase">Roda escondido da pasta Temp, sem assinatura, e usa 38% do processador. No VirusTotal, 9 de 72 antivírus acusam.</span>
+            <span class="onde">Temp\wuh (pasta de arquivos temporários)</span></div>
+          <div class="botoes"><button>Fechar</button><button>Ignorar</button><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">trainer-elden-ring-v1.16-plus-38.exe</span><span class="chip atencao">Parece suspeito</span></span>
+            <span class="frase">Sem assinatura e aberto de Downloads. No VirusTotal, nenhum de 72 antivírus acusa.</span>
+            <span class="onde">Downloads\Trainers</span></div>
+          <div class="botoes"><button>Fechar</button><button>Ignorar</button><button class="texto">Por quê?</button></div>
+        </div>
+      </div>
+
+      <div class="grupo-titulo"><h3>Instalados e inicialização (4)</h3></div>
+      <div class="lista">
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">Wave Browser</span><span class="chip atencao">Programa indesejado</span></span>
+            <span class="frase">Navegador que costuma vir escondido em outros instaladores. Abre com o Windows.</span>
+            <span class="onde">Instalado na sua pasta de usuário · Wavesor Software</span></div>
+          <div class="botoes"><button>Desinstalar…</button><button>Tirar da inicialização</button><button>Ignorar</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">PC App Store - Programas e Jogos Grátis Para Windows (Atualização Automática)</span><span class="chip atencao">Programa indesejado</span></span>
+            <span class="frase">Loja de programas conhecida por mostrar anúncios e instalar outros programas.</span>
+            <span class="onde">Editor desconhecido</span></div>
+          <div class="botoes"><button>Desinstalar…</button><button>Ignorar</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">Tarefa agendada "SysHelperUpdate"</span><span class="chip atencao">Parece suspeito</span></span>
+            <span class="frase">A cada 30 minutos abre um programa sem assinatura da pasta AppData.</span>
+            <span class="onde">Abre AppData\Roaming\SysHelper\upd.exe</span></div>
+          <div class="botoes"><button>Tirar da inicialização</button><button>Ignorar</button></div>
+        </div>
+        <div class="recolhido"><span class="mudo">e mais 1</span><button class="texto">Mostrar todos (4)</button></div>
+      </div>
+
+      <div class="grupo-titulo"><h3>Arquivos suspeitos (1)</h3></div>
+      <div class="lista">
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">mod-menu-loader.dll</span><span class="chip atencao">Parece suspeito</span></span>
+            <span class="frase">Tenta se injetar em outros programas, como vírus costumam fazer. Mods de jogos às vezes fazem o mesmo.</span>
+            <span class="onde">Downloads\mods</span></div>
+          <div class="botoes"><button>Pôr de lado</button><button>Ignorar</button><button class="texto">Por quê?</button></div>
+        </div>
+      </div>
+
+      <div class="lista"><div class="recolhido"><span class="linha-estado"><span class="ponto neutro"></span>Não deu para ver 12 programas abertos (precisa de administrador)</span><button class="texto">Abrir como administrador</button></div></div>
+      <div class="resumo-ok"><span class="ponto ok"></span>Sem nada: 1.282 arquivos, 128 programas abertos e 92 instalados.</div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Lista de vírus atualizada hoje, 14h20 · 1.083.412 vírus · 61.204 servidores de vírus</span></div>
+      <div class="botoes"><button>Verificar de novo</button><button class="texto">Arquivos postos de lado (2)</button><button class="texto">Ignorados (3)</button><button class="texto">Chaves e listas</button></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · primeira vez</b><span>Sem chaves: dá para verificar já; as listas ligam quando as chaves forem salvas</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Proteção</h2>
+      <p class="sub">Procura vírus nos seus arquivos, nos programas abertos e no que está instalado.</p>
+      <div class="cartao acao">
+        <h3>Procurar vírus</h3>
+        <p>Olha Downloads e Área de Trabalho, os programas abertos agora e o que está instalado ou abre com o Windows.</p>
+        <div class="botoes rodape"><button class="primario">Verificar agora</button><button>Escolher outra pasta…</button></div>
+      </div>
+      <div class="cartao" style="display:grid;gap:14px">
+        <div><h3>Ligue as listas de vírus</h3><p>Sem elas, só acho vírus pelo jeito que o arquivo se comporta. As duas chaves são grátis e você cola uma vez só.</p></div>
+        <div class="campos">
+          <div class="campo"><label>Chave do abuse.ch</label><span class="entrada">Cole a chave aqui</span><span class="mudo">Liga a lista de vírus, os servidores de vírus e os certificados roubados. <button class="texto">Criar chave grátis</button></span></div>
+          <div class="campo"><label>Chave do VirusTotal</label><span class="entrada">Cole a chave aqui</span><span class="mudo">Pergunta a dezenas de antivírus sobre programas sem assinatura. <button class="texto">Criar chave grátis</button></span></div>
+        </div>
+        <div class="botoes"><button>Salvar chaves</button><span class="mudo">Ficam guardadas protegidas pelo Windows, só nesta conta.</span></div>
+      </div>
+      <div class="cartao"><div class="chave"><span class="trilho"></span><div><b>Vigiar novos downloads</b><br><span class="mudo">Ligado. Cada arquivo baixado é verificado assim que termina, enquanto o CataCarniça estiver aberto.</span></div></div></div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">O Windows está sem antivírus em tempo real. O CataCarniça vigia os downloads enquanto está aberto.</span></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · verificando</b><span>Passos por parte; a barra e o botão mantêm o tamanho</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Proteção</h2>
+      <p class="sub">Procura vírus nos seus arquivos, nos programas abertos e no que está instalado.</p>
+      <div class="cartao acao">
+        <h3>Verificando…</h3>
+        <ul class="passos">
+          <li><span class="m feito">✓</span>Arquivos: 1.284 verificados</li>
+          <li><span class="m agora">⟳</span>Programas abertos: 87 de 143</li>
+          <li><span class="m depois">○</span>Instalados e o que abre com o Windows</li>
+          <li><span class="m depois">○</span>Perguntar ao VirusTotal sobre o que ficou em dúvida</li>
+        </ul>
+        <div class="progresso" role="progressbar" aria-valuenow="46" aria-valuemin="0" aria-valuemax="100"><i style="width:46%"></i></div>
+        <span class="mudo mono">C:\Program Files\NVIDIA Corporation\NVIDIA app\CEF\NVIDIA Overlay.exe</span>
+        <div class="botoes rodape"><button>Parar</button></div>
+      </div>
+      <p class="mudo">Pode continuar usando o PC. Nada é fechado, movido ou desinstalado durante a verificação.</p>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · nada encontrado</b><span>Fim honesto: nunca "PC limpo"</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Proteção</h2>
+      <div class="faixa boa">
+        <span data-ic="ok"></span>
+        <div><p class="grande">Nada encontrado</p><p>Olhamos 1.284 arquivos, 143 programas abertos e 96 instalados em 3 min 12 s. Isso não garante um PC 100% limpo.</p></div>
+      </div>
+      <div class="lista"><div class="recolhido"><span class="linha-estado"><span class="ponto neutro"></span>Você ignorou 3 coisas, que não entraram nesta conta</span><button class="texto">Ver ignorados</button></div></div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Lista de vírus atualizada hoje, 14h20 · 1.083.412 vírus · 61.204 servidores de vírus</span></div>
+      <div class="botoes"><button>Verificar de novo</button><button>Escolher outra pasta…</button></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · ignorados</b><span>Três tipos misturados; o vazio está na folha</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Ignorados</h2>
+      <p class="sub">O app não avisa mais sobre estes. Um arquivo ignorado volta a avisar se for alterado.</p>
+      <div class="lista">
+        <div class="item"><div><span class="nome">trainer-elden-ring-v1.16-plus-38.exe</span><span class="onde">Programa aberto · ignorado hoje, 14h33 · Downloads\Trainers</span></div><div class="botoes"><button>Voltar a avisar</button></div></div>
+        <div class="item"><div><span class="nome">mod-menu-loader.dll</span><span class="onde">Arquivo · ignorado em 28/11, 21h05 · Downloads\mods</span></div><div class="botoes"><button>Voltar a avisar</button></div></div>
+        <div class="item"><div><span class="nome">Logitech G HUB Updater (inicialização)</span><span class="onde">Instalado · ignorado em 27/11, 10h40 · Logitech Inc</span></div><div class="botoes"><button>Voltar a avisar</button></div></div>
+      </div>
+      <div class="botoes"><button class="texto">Voltar para Proteção</button></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · folha de estados</b><span>Só as partes que mudam, no lugar onde aparecem</span></div>
+  <div class="folha">
+    <h4>Listas e chaves</h4>
+    <figure><div class="linha-estado"><span class="ponto atencao"></span><span>Não deu para atualizar a lista (sem internet). Usando a de 27/11.</span><button class="texto">Tentar de novo</button></div><figcaption>Atualização diária falhou; a verificação usa a lista anterior</figcaption></figure>
+    <figure><div class="linha-estado"><span class="ponto atencao"></span><span>O abuse.ch recusou a chave.</span><button class="texto">Trocar chave</button></div><figcaption>Chave errada ou apagada no site</figcaption></figure>
+    <figure><div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Atualizando a lista de vírus… 38%</span></div><figcaption>Primeira lista completa (uma vez); depois, só as novidades do dia</figcaption></figure>
+    <figure><div class="linha-estado"><span class="ponto atencao"></span><span>Sem a lista, só acho vírus pelo comportamento.</span><button class="texto">Ligar listas</button></div><figcaption>Verificou sem chave do abuse.ch (acima do resultado)</figcaption></figure>
+    <h4>VirusTotal</h4>
+    <figure><div class="cartao"><ul class="passos"><li><span class="m agora">⟳</span>Perguntando ao VirusTotal: 3 de 9 (até 4 por minuto no plano grátis)</li></ul></div><figcaption>Fila do VirusTotal (passo 4)</figcaption></figure>
+    <figure><div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Sem internet: o VirusTotal ficou de fora desta vez.</span></div><figcaption>Offline: o resto da verificação roda</figcaption></figure>
+    <figure><div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">O limite de hoje do VirusTotal acabou. Os outros 6 ficam para amanhã.</span></div><figcaption>Limite diário grátis (500) atingido</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">WindowsUpdateHelper.exe</span><span class="chip atencao">Parece suspeito</span></span><span class="frase">Sem assinatura, roda escondido da pasta Temp. Ainda não perguntei ao VirusTotal.</span></div><div class="botoes"><button>Fechar</button><button>Ignorar</button></div></div></div><figcaption>Item sem resposta do VirusTotal (sem chave, offline ou limite)</figcaption></figure>
+    <h4>Depois de agir</h4>
+    <figure><div class="desfazer"><span>"WindowsUpdateHelper.exe" foi fechado.</span><span class="mudo">Sem desfazer</span></div><figcaption>Fechar: a linha some, aviso sem desfazer</figcaption></figure>
+    <figure><div class="desfazer"><span>"trainer-elden-ring-v1.16-plus-38.exe" foi ignorado.</span><button class="texto">Desfazer</button></div><figcaption>Ignorar: a linha some e o item vai para Ignorados</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">WindowsUpdateHelper.exe</span><span class="chip atencao">Parece suspeito</span></span></div><div class="botoes"><button>Fechar</button><button>Ignorar</button></div><div class="linha-aviso">Este programa já fechou.</div></div></div><figcaption>Mudou enquanto você olhava (também: "Já não está instalado.", "O arquivo não existe mais.")</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">Wave Browser</span><span class="chip atencao">Programa indesejado</span></span></div><div class="botoes"><button>Desinstalar…</button><button>Ignorar</button></div><div class="linha-aviso">Ainda está instalado. Se o desinstalador não abriu, tente de novo ou desinstale pelas Configurações do Windows.</div></div></div><figcaption>Voltou do desinstalador e o programa continua lá</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">svchost.exe</span><span class="chip ruim">Vírus conhecido</span></span></div><div class="botoes"><button>Fechar e pôr de lado</button></div><div class="linha-aviso erro">O Windows não deixou fechar este programa. Abra o CataCarniça como administrador e tente de novo.</div></div></div><figcaption>Falhou ao fechar (protegido ou de outro usuário)</figcaption></figure>
+    <h4>Confirmações (só nestes três casos)</h4>
+    <figure><div class="cartao dialogo"><h3>Ignorar um vírus conhecido?</h3><p>"fatura-novembro-2026-banco-do-brasil-segunda-via.pdf.exe" está na lista de vírus. Ignorando, o app não avisa mais sobre ele, mas ele continua no PC.</p><div class="botoes"><button>Ignorar mesmo assim</button><button>Cancelar</button></div></div><figcaption>Ignorar vírus conhecido</figcaption></figure>
+    <figure><div class="cartao dialogo"><h3>Fechar "svchost.exe"?</h3><p>O nome é de um programa do Windows, mas este está fora da pasta do Windows. Fechar não desliga o PC.</p><div class="botoes"><button>Fechar</button><button>Cancelar</button></div></div><figcaption>Fechar algo com nome de programa do Windows</figcaption></figure>
+    <figure><div class="cartao dialogo"><h3>Desinstalar "Wave Browser"?</h3><p>Vou abrir o desinstalador do próprio programa. Quando ele terminar, confiro de novo.</p><div class="botoes"><button>Abrir desinstalador</button><button>Cancelar</button></div></div><figcaption>Desinstalar</figcaption></figure>
+    <figure><div class="lista"><div class="vazio">Nada ignorado.</div></div><figcaption>Ignorados, vazio</figcaption></figure>
   </div>
 </section>
 
