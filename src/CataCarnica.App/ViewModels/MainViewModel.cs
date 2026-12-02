@@ -35,6 +35,7 @@ public sealed partial class MainViewModel : ObservableObject
         Paginas = [Inicio, Protecao, Otimizar, OtimizarJogos, Desempenho, Espaco, MaisFerramentas];
         PaginaAtual = Inicio;
         Protecao.AplicarVigia();
+        Protecao.IniciarListas();
         OtimizarJogos.AplicarModoPartida();
     }
 

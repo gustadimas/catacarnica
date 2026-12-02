@@ -157,11 +157,14 @@ public static class RotasWindows
     public const string DriverNvidia = "https://www.nvidia.com/Download/index.aspx";
     public const string DriverAmd = "https://www.amd.com/en/support/download/drivers.html";
     public const string DesempenhoWindows = "SystemPropertiesPerformance.exe";
+    public const string ChaveAbuse = "https://auth.abuse.ch/";
+    public const string ChaveVirusTotal = "https://www.virustotal.com/gui/join-us";
 
     private static readonly HashSet<string> Permitidas = new(StringComparer.OrdinalIgnoreCase)
     {
         Armazenamento, RecomendacoesLimpeza, Graficos, AppsInicializacao, SegurancaWindows, HistoricoProtecao, WindowsUpdate, EnergiaBateria,
         SafetyScanner, EsetOnline, ReparoSfc, GuiaRemocaoMalware, IsolamentoNucleo, DriverNvidia, DriverAmd, DesempenhoWindows,
+        ChaveAbuse, ChaveVirusTotal,
     };
 
     /// <summary>Só URIs fixas desta lista podem ser abertas.</summary>

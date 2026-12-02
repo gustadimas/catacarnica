@@ -27,6 +27,13 @@ public partial class App : Application
             await main.Protecao.VerificarPcInteiroCommand.ExecuteAsync(null);
         }
 
+        if (e.Args.Any(a => string.Equals(a, ProtecaoVM.ArgumentoVerificarAgora, StringComparison.OrdinalIgnoreCase)))
+        {
+            // Reaberto como administrador para ver os programas abertos que faltaram.
+            main.IrPara(main.Protecao);
+            await main.Protecao.VerificarAgoraCommand.ExecuteAsync(null);
+        }
+
         if (e.Args.FirstOrDefault(a => a.StartsWith(OtimizarJogosVM.Argumento, StringComparison.OrdinalIgnoreCase)) is { } jogos)
         {
             // Reaberto como administrador a partir de "Otimizar jogos": continua o que a pessoa pediu.

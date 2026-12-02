@@ -108,10 +108,20 @@ public static partial class ColetorProgramas
                     continue;
                 }
 
+                string nome;
+                try
+                {
+                    nome = p.ProcessName;
+                }
+                catch (InvalidOperationException)
+                {
+                    continue; // fechou durante a leitura
+                }
+
                 var caminho = CaminhoDoProcesso(p.Id);
                 if (caminho is null)
                 {
-                    if (!Protegidos.Contains(p.ProcessName))
+                    if (!Protegidos.Contains(nome))
                     {
                         naoDeu++;
                     }
@@ -131,7 +141,7 @@ public static partial class ColetorProgramas
                 {
                 }
 
-                saida.Add(new ProcessoAberto(p.Id, p.ProcessName, caminho, janelas.Contains(p.Id), cpu,
+                saida.Add(new ProcessoAberto(p.Id, nome, caminho, janelas.Contains(p.Id), cpu,
                     conexoes.TryGetValue(p.Id, out var r) ? r : []));
             }
 

@@ -1,11 +1,14 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Threading;
+using CataCarnica.Core.Actions;
 using CataCarnica.Core.Common;
 using CataCarnica.Core.History;
 using CataCarnica.Core.Scanning;
+using CataCarnica.Core.Scanning.Programas;
 using CataCarnica.Core.Scanning.Proprio;
 using CataCarnica.Core.Simples;
+using CataCarnica.Windows.Seguranca.Programas;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -19,37 +22,104 @@ public enum FaseProtecao
     Resultado,
     Parada,
     PostosDeLado,
+    Ignorados,
 }
 
-/// <summary>Um arquivo que precisa de atenção, em palavras simples (detalhes técnicos só sob clique).</summary>
-public sealed partial class ArquivoAchadoVM : ObservableObject
+/// <summary>
+/// Uma coisa que precisa de atenção: arquivo, programa aberto, programa instalado ou item que abre com o Windows.
+/// Em palavras simples; detalhes técnicos só sob clique (DESIGN.md 02/12, estados.md §2b).
+/// </summary>
+public sealed partial class AchadoProtecaoVM : ObservableObject
 {
-    public ArquivoAchadoVM(ResultadoItem r, string explicacao)
+    public AchadoProtecaoVM(ResultadoItem r, string explicacao)
     {
         Resultado = r;
-        Explicacao = explicacao;
-        Pasta = Path.GetFileName(Path.GetDirectoryName(r.Caminho)) ?? string.Empty;
-        Detalhes = string.Join(Environment.NewLine, (r.PorMotor ?? []).Select(a => "• " + a)) + Environment.NewLine + "SHA-256: " + r.Sha256;
+        Tipo = TipoAlvo.Arquivo;
+        Gravidade = r.Estado == EstadoItem.DeteccaoLocal ? GravidadeAchado.Virus : GravidadeAchado.Suspeito;
+        Nome = Path.GetFileName(r.Caminho);
+        Caminho = r.Caminho;
+        Onde = AmbientePastas.DoSistema().Onde(r.Caminho);
+        Frase = explicacao;
+        Chave = AnalisadorProgramas.ChaveArquivo(r.Sha256, r.Caminho);
+        Detalhes = "Caminho: " + r.Caminho + Environment.NewLine + string.Join(Environment.NewLine, (r.PorMotor ?? []).Select(a => "• " + a))
+                   + Environment.NewLine + "SHA-256: " + r.Sha256;
     }
 
-    public ResultadoItem Resultado { get; }
+    public AchadoProtecaoVM(AchadoPrograma a)
+    {
+        Programa = a;
+        Tipo = a.Tipo;
+        Gravidade = a.Gravidade;
+        Nome = a.Nome;
+        Caminho = a.Caminho;
+        Onde = a.Onde;
+        Frase = a.Frase;
+        Chave = a.Chave;
+        Detalhes = string.Join(Environment.NewLine, a.Detalhes);
+    }
 
-    public string Caminho => Resultado.Caminho;
+    public ResultadoItem? Resultado { get; }
 
-    public string Nome => Path.GetFileName(Caminho);
+    public AchadoPrograma? Programa { get; }
 
-    public string Pasta { get; }
+    public TipoAlvo Tipo { get; }
 
-    public string Etiqueta => ExplicacaoVerificacao.Etiqueta(Resultado.Estado);
+    public GravidadeAchado Gravidade { get; }
 
-    public bool VirusConhecido => Resultado.Estado == EstadoItem.DeteccaoLocal;
+    public string Nome { get; }
 
-    public string Explicacao { get; }
+    public string? Caminho { get; }
+
+    public string Onde { get; }
+
+    public string Frase { get; }
+
+    public string Chave { get; }
 
     public string Detalhes { get; }
 
+    public string? Sha256 => Resultado?.Sha256 ?? Programa?.Sha256;
+
+    public bool EhVirus => Gravidade == GravidadeAchado.Virus;
+
+    public bool EhIndesejado => Gravidade == GravidadeAchado.Indesejado;
+
+    public bool EhSuspeito => Gravidade == GravidadeAchado.Suspeito;
+
+    public string Etiqueta => Gravidade switch
+    {
+        GravidadeAchado.Virus => "Vírus conhecido",
+        GravidadeAchado.Indesejado => "Programa indesejado",
+        _ => "Parece suspeito",
+    };
+
+    public bool AbertoAgora => Tipo == TipoAlvo.ProgramaAberto;
+
+    public bool EhArquivo => Tipo == TipoAlvo.Arquivo;
+
+    /// <summary>Programa aberto que é vírus: "Fechar e pôr de lado" numa ação só.</summary>
+    public bool PodeFecharEPorDeLado => Tipo == TipoAlvo.ProgramaAberto && EhVirus;
+
+    public bool PodeFechar => Tipo == TipoAlvo.ProgramaAberto && !EhVirus;
+
+    public bool PodePorDeLado => Tipo == TipoAlvo.Arquivo;
+
+    public bool PodeDesinstalar => Tipo == TipoAlvo.Instalado && !string.IsNullOrWhiteSpace(Programa?.Instalado?.Desinstalar);
+
+    public bool PodeTirarInicializacao => Tipo == TipoAlvo.Inicializacao;
+
+    public string TextoIgnorar => EhVirus ? "Ignorar…" : "Ignorar";
+
+    public string TextoPrincipal => PodeFecharEPorDeLado ? "Fechar e pôr de lado" : "Pôr de lado";
+
+    public bool TemPrincipal => PodePorDeLado || PodeFecharEPorDeLado;
+
+    /// <summary>A ação principal deste item é o único botão principal da tela.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PrincipalComum))]
     public partial bool Destaque { get; set; }
+
+    public bool PrincipalComum => TemPrincipal && !Destaque;
 
     [ObservableProperty]
     public partial bool PorqueAberto { get; set; }
@@ -57,12 +127,87 @@ public sealed partial class ArquivoAchadoVM : ObservableObject
     [ObservableProperty]
     public partial bool DetalhesAbertos { get; set; }
 
-    /// <summary>Mensagem na própria linha (arquivo em uso, já removido...).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Livre))]
+    public partial bool Ocupado { get; set; }
+
+    public bool Livre => !Ocupado;
+
+    /// <summary>Mensagem na própria linha (em uso, já fechou, não deixou mudar...).</summary>
     [ObservableProperty]
     public partial string? Aviso { get; set; }
 
     [ObservableProperty]
     public partial bool AvisoErro { get; set; }
+}
+
+/// <summary>Um grupo do resultado (Vírus conhecidos, Programas abertos suspeitos...), com até 10 visíveis.</summary>
+public sealed partial class GrupoProtecaoVM(string titulo) : ObservableObject
+{
+    public const int Limite = 10;
+
+    private readonly List<AchadoProtecaoVM> _todos = [];
+
+    public ObservableCollection<AchadoProtecaoVM> Visiveis { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemItens), nameof(PodeMostrarTodos), nameof(TextoMostrarTodos), nameof(Titulo), nameof(TextoMais))]
+    public partial int Quantidade { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeMostrarTodos), nameof(TextoMais))]
+    public partial bool MostrandoTodos { get; set; }
+
+    public string Titulo => $"{titulo} ({Quantidade})";
+
+    public bool TemItens => Quantidade > 0;
+
+    public bool PodeMostrarTodos => !MostrandoTodos && Quantidade > Limite;
+
+    public string TextoMostrarTodos => $"Mostrar todos ({Quantidade})";
+
+    public string TextoMais => $"e mais {Quantidade - Limite}";
+
+    public IReadOnlyList<AchadoProtecaoVM> Todos => _todos;
+
+    public void Definir(IEnumerable<AchadoProtecaoVM> itens)
+    {
+        _todos.Clear();
+        _todos.AddRange(itens);
+        Visiveis.Clear();
+        foreach (var a in MostrandoTodos ? _todos : _todos.Take(Limite))
+        {
+            Visiveis.Add(a);
+        }
+
+        Quantidade = _todos.Count;
+    }
+
+    [RelayCommand]
+    private void MostrarTodos()
+    {
+        MostrandoTodos = true;
+        Definir([.. _todos]);
+    }
+}
+
+/// <summary>Um passo da verificação: ✓ feito, ⟳ agora, ○ depois.</summary>
+public sealed partial class PassoProtecaoVM(string texto) : ObservableObject
+{
+    [ObservableProperty]
+    public partial string Texto { get; set; } = texto;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Marca), nameof(Feito), nameof(Agora), nameof(Depois))]
+    public partial int Estado { get; set; } // 0 depois, 1 agora, 2 feito
+
+    public string Marca => Estado switch { 2 => "✓", 1 => "⟳", _ => "○" };
+
+    public bool Feito => Estado == 2;
+
+    public bool Agora => Estado == 1;
+
+    public bool Depois => Estado == 0;
 }
 
 public sealed partial class ItemPostoDeLadoVM(ItemQuarentena i) : ObservableObject
@@ -75,22 +220,46 @@ public sealed partial class ItemPostoDeLadoVM(ItemQuarentena i) : ObservableObje
         $"Posto de lado em {Item.Em.ToLocalTime():dd/MM, HH}h{Item.Em.ToLocalTime():mm} · era de {Path.GetFileName(Path.GetDirectoryName(Item.CaminhoOriginal))}";
 }
 
+public sealed class ItemIgnoradoVM(ItemIgnorado i)
+{
+    public ItemIgnorado Item { get; } = i;
+
+    public string Nome => Item.Nome;
+
+    public string Detalhe
+    {
+        get
+        {
+            var tipo = Item.Tipo switch
+            {
+                TipoAlvo.Arquivo => "Arquivo",
+                TipoAlvo.ProgramaAberto => "Programa aberto",
+                TipoAlvo.Instalado => "Instalado",
+                _ => "Abre com o Windows",
+            };
+            var em = Item.Em.ToLocalTime();
+            var quando = em.Date == DateTime.Today ? $"hoje, {em:HH}h{em:mm}" : $"em {em:dd/MM}, {em:HH}h{em:mm}";
+            return $"{tipo} · ignorado {quando} · {Item.Onde}";
+        }
+    }
+}
+
 /// <summary>
-/// Proteção: procurar vírus em Downloads e Área de Trabalho com o motor próprio, ver só o que precisa de atenção,
-/// pôr de lado (quarentena) com desfazer, e "Vigiar novos downloads" (ligado por padrão, só com o app aberto).
+/// Proteção: uma verificação olha arquivos (Downloads e Área de Trabalho), programas abertos, instalados e o que abre com o Windows.
+/// O resultado vem em grupos, cada item com suas ações (pôr de lado, fechar, desinstalar, tirar da inicialização, ignorar).
+/// Nada muda sem o clique do Dev. Listas de vírus do abuse.ch atualizam sozinhas com a chave dele.
 /// </summary>
 public sealed partial class ProtecaoVM : PaginaVM
 {
-    public const int LimiteVisiveis = 10;
-
     private readonly MainViewModel _main;
     private readonly DispatcherTimer _relogioDemora;
+    private readonly DispatcherTimer _relogioListas;
     private CancellationTokenSource? _cts;
     private List<string> _restantes = [];
     private bool _carregando;
 
     public ProtecaoVM(Servicos s, MainViewModel main)
-        : base(s, "Proteção", "")
+        : base(s, "Proteção", "")
     {
         _main = main;
         _relogioDemora = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
@@ -99,9 +268,13 @@ public sealed partial class ProtecaoVM : PaginaVM
             _relogioDemora.Stop();
             Demorando = Fase == FaseProtecao.Verificando;
         };
+        _relogioListas = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+        _relogioListas.Tick += async (_, _) => await AtualizarListasAsync(false);
         _carregando = true;
         VigiarDownloads = s.Configuracoes.VigiarDownloads;
         _carregando = false;
+        Passos = [new("Arquivos"), new("Programas abertos"), new("Instalados e o que abre com o Windows"), new("Perguntar ao VirusTotal sobre o que ficou em dúvida")];
+        AtualizarTextoLista();
     }
 
     public static string PastasPadrao => "Downloads e Área de Trabalho";
@@ -109,10 +282,14 @@ public sealed partial class ProtecaoVM : PaginaVM
     /// <summary>Argumento usado ao reabrir como administrador para já começar a verificação do PC inteiro.</summary>
     public const string ArgumentoVerificarPc = "--verificar-pc";
 
+    /// <summary>Argumento usado ao reabrir como administrador para ver os programas abertos que faltaram.</summary>
+    public const string ArgumentoVerificarAgora = "--verificar-agora";
+
     public bool Administrador { get; } = CataCarnica.Windows.Sistema.AbridorWindows.EhAdministrador();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EmPronta), nameof(EmVerificando), nameof(EmResultado), nameof(EmParada), nameof(EmPostosDeLado), nameof(MostrarVigia), nameof(MostrarAvisoLista))]
+    [NotifyPropertyChangedFor(nameof(EmPronta), nameof(EmVerificando), nameof(EmResultado), nameof(EmParada), nameof(EmPostosDeLado), nameof(EmIgnorados),
+        nameof(MostrarVigia), nameof(MostrarChaves), nameof(EmPaginaPrincipal), nameof(MostrarSemLista))]
     public partial FaseProtecao Fase { get; set; } = FaseProtecao.Pronta;
 
     public bool EmPronta => Fase == FaseProtecao.Pronta;
@@ -120,9 +297,16 @@ public sealed partial class ProtecaoVM : PaginaVM
     public bool EmResultado => Fase == FaseProtecao.Resultado;
     public bool EmParada => Fase == FaseProtecao.Parada;
     public bool EmPostosDeLado => Fase == FaseProtecao.PostosDeLado;
-    public bool MostrarVigia => Fase is FaseProtecao.Pronta or FaseProtecao.Resultado;
+    public bool EmIgnorados => Fase == FaseProtecao.Ignorados;
+    public bool EmPaginaPrincipal => Fase is not (FaseProtecao.PostosDeLado or FaseProtecao.Ignorados);
+    public bool MostrarVigia => Fase is FaseProtecao.Pronta;
 
     // ---------- Verificando ----------
+    public ObservableCollection<PassoProtecaoVM> Passos { get; }
+
+    [ObservableProperty]
+    public partial bool ComPassos { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProgressoTexto), nameof(Percentual))]
     public partial int Feitos { get; set; }
@@ -137,22 +321,39 @@ public sealed partial class ProtecaoVM : PaginaVM
     [ObservableProperty]
     public partial bool Demorando { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Percentual))]
+    public partial double PercentualProgramas { get; set; }
+
     public string ProgressoTexto => Total == 0 ? "Procurando arquivos…" : $"{ExplicacaoVerificacao.Numero(Feitos)} de {ExplicacaoVerificacao.Numero(Total)} arquivos";
 
-    /// <summary>Na verificação do PC inteiro, a barra anda por partes (pastas); dentro de cada parte, pelos arquivos.</summary>
-    public double Percentual => _etapasTotal <= 1
-        ? (Total == 0 ? 0 : 100.0 * Feitos / Total)
-        : 100.0 * (Math.Max(0, _etapaAtual - 1) + (Total == 0 ? 0 : (double)Feitos / Total)) / _etapasTotal;
+    /// <summary>Arquivos são metade da barra quando os programas também entram; no PC inteiro, a barra anda por partes.</summary>
+    public double Percentual
+    {
+        get
+        {
+            var arquivos = _etapasTotal <= 1
+                ? (Total == 0 ? 0 : 100.0 * Feitos / Total)
+                : 100.0 * (Math.Max(0, _etapaAtual - 1) + (Total == 0 ? 0 : (double)Feitos / Total)) / _etapasTotal;
+            return ComPassos ? (_arquivosFeitos ? 50 + PercentualProgramas / 2 : arquivos / 2) : arquivos;
+        }
+    }
 
     // ---------- Resultado ----------
-    public ObservableCollection<ArquivoAchadoVM> Achados { get; } = [];
+    private readonly List<AchadoProtecaoVM> _achados = [];
 
-    public ObservableCollection<ArquivoAchadoVM> AchadosVisiveis { get; } = [];
+    public GrupoProtecaoVM GrupoVirus { get; } = new("Vírus conhecidos");
+
+    public GrupoProtecaoVM GrupoAbertos { get; } = new("Programas abertos suspeitos");
+
+    public GrupoProtecaoVM GrupoInstalados { get; } = new("Instalados e inicialização");
+
+    public GrupoProtecaoVM GrupoArquivos { get; } = new("Arquivos suspeitos");
 
     public ObservableCollection<string> NaoLidos { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TemAchados), nameof(ContagemTexto), nameof(PodeMostrarTodos), nameof(TextoMostrarTodos), nameof(TextoPorDeLadoTodos))]
+    [NotifyPropertyChangedFor(nameof(TemAchados))]
     public partial int QuantidadeAchados { get; set; }
 
     public bool TemAchados => QuantidadeAchados > 0;
@@ -164,17 +365,10 @@ public sealed partial class ProtecaoVM : PaginaVM
     public partial string? ResumoTexto { get; set; }
 
     [ObservableProperty]
-    public partial string? ContagemTexto { get; set; }
+    [NotifyPropertyChangedFor(nameof(TemSemNada))]
+    public partial string? SemNadaTexto { get; set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PodeMostrarTodos))]
-    public partial bool MostrandoTodos { get; set; }
-
-    public bool PodeMostrarTodos => !MostrandoTodos && QuantidadeAchados > LimiteVisiveis;
-
-    public string TextoMostrarTodos => $"Mostrar todos ({QuantidadeAchados})";
-
-    public string TextoPorDeLadoTodos => $"Pôr de lado todos os {QuantidadeAchados}…";
+    public bool TemSemNada => SemNadaTexto is not null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TemNaoLidos))]
@@ -186,30 +380,87 @@ public sealed partial class ProtecaoVM : PaginaVM
     public partial bool NaoLidosAbertos { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemProgramasNaoVistos))]
+    public partial string? ProgramasNaoVistosTexto { get; set; }
+
+    public bool TemProgramasNaoVistos => ProgramasNaoVistosTexto is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemAvisoVirusTotal))]
+    public partial string? AvisoVirusTotal { get; set; }
+
+    public bool TemAvisoVirusTotal => AvisoVirusTotal is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemIgnoradosNaConta))]
+    public partial string? IgnoradosNaContaTexto { get; set; }
+
+    public bool TemIgnoradosNaConta => IgnoradosNaContaTexto is not null;
+
+    [ObservableProperty]
     public partial string? ParadaTexto { get; set; }
 
     // ---------- Desfazer ----------
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TemDesfazer))]
+    [NotifyPropertyChangedFor(nameof(TemDesfazer), nameof(PodeDesfazer))]
     public partial string? DesfazerTexto { get; set; }
 
     public bool TemDesfazer => DesfazerTexto is not null;
 
-    private (Guid Id, ArquivoAchadoVM Achado)? _desfazer;
+    public bool PodeDesfazer => _desfazer is not null;
 
-    // ---------- Lista de vírus, vigia, última verificação ----------
-    public bool ListaBaixada => S.Bases.Estados(DateTimeOffset.Now).Any(e => e.Existe);
+    private Func<Task<string?>>? _desfazer;
 
-    public bool MostrarAvisoLista => EmPronta && !ListaBaixada;
+    // ---------- Listas, chaves, vigia ----------
+    [ObservableProperty]
+    public partial string? ListaTexto { get; set; }
 
-    public bool SemPostosDeLado => PostosDeLado.Count == 0;
+    [ObservableProperty]
+    public partial bool ListaAtencao { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemListaAcao))]
+    public partial string? ListaAcaoTexto { get; set; }
+
+    public bool TemListaAcao => ListaAcaoTexto is not null;
+
+    public bool TemListaHashes => S.Bases.Estados(DateTimeOffset.Now).Any(e => e.Existe && e.Fonte != ColecaoBasesHashes.FonteUsuario);
+
+    /// <summary>Verificou sem lista: avisa acima do resultado.</summary>
+    public bool MostrarSemLista => EmResultado && !TemListaHashes;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarChaves))]
+    public partial bool ChavesAbertas { get; set; }
+
+    public bool MostrarChaves => Fase is FaseProtecao.Pronta or FaseProtecao.Resultado && (ChavesAbertas || !S.ChaveMalwareBazaar.Existe || !S.Chave.Existe);
+
+    [ObservableProperty]
+    public partial string? ChaveAbuse { get; set; }
+
+    [ObservableProperty]
+    public partial string? ChaveVirusTotal { get; set; }
+
+    public string DicaChaveAbuse => S.ChaveMalwareBazaar.Existe ? "Chave salva. Cole outra para trocar." : "Cole a chave aqui";
+
+    public string DicaChaveVirusTotal => S.Chave.Existe ? "Chave salva. Cole outra para trocar." : "Cole a chave aqui";
+
+    public static string RotaChaveAbuse => RotasWindows.ChaveAbuse;
+
+    public static string RotaChaveVirusTotal => RotasWindows.ChaveVirusTotal;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemSemAntivirus))]
+    public partial string? SemAntivirusTexto { get; set; }
+
+    public bool TemSemAntivirus => SemAntivirusTexto is not null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VigiarTexto))]
     public partial bool VigiarDownloads { get; set; }
 
     public string VigiarTexto => VigiarDownloads
-        ? "Ligado. O CataCarniça verifica cada arquivo baixado assim que o download termina, enquanto estiver aberto."
+        ? "Ligado. Cada arquivo baixado é verificado assim que termina, enquanto o CataCarniça estiver aberto."
         : "Desligado. Só verifica quando você mandar.";
 
     async partial void OnVigiarDownloadsChanged(bool value)
@@ -228,23 +479,47 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     public ObservableCollection<ItemPostoDeLadoVM> PostosDeLado { get; } = [];
 
+    public bool SemPostosDeLado => PostosDeLado.Count == 0;
+
     [ObservableProperty]
     public partial string TextoPostosDeLado { get; set; } = "Arquivos postos de lado";
 
+    public ObservableCollection<ItemIgnoradoVM> Ignorados { get; } = [];
+
+    public bool SemIgnorados => Ignorados.Count == 0;
+
+    [ObservableProperty]
+    public partial string TextoIgnorados { get; set; } = "Ignorados";
+
     public override Task AoEntrarAsync()
     {
-        OnPropertyChanged(nameof(ListaBaixada));
-        OnPropertyChanged(nameof(MostrarAvisoLista));
         AtualizarUltima();
         AtualizarPostosDeLado();
+        AtualizarIgnorados();
+        AtualizarTextoLista();
+        OnPropertyChanged(nameof(MostrarChaves));
+        _ = LerAntivirusAsync();
         return Task.CompletedTask;
+    }
+
+    private async Task LerAntivirusAsync()
+    {
+        if (S.Demo)
+        {
+            return;
+        }
+
+        var avs = await Task.Run(CataCarnica.Windows.Seguranca.LeitorDefender.ListarAntivirus);
+        SemAntivirusTexto = avs.Any(a => a.Contains("(ligado", StringComparison.Ordinal))
+            ? null
+            : "O Windows está sem antivírus em tempo real. O CataCarniça vigia os downloads enquanto está aberto.";
     }
 
     private void AtualizarUltima()
     {
         var c = S.Configuracoes;
         UltimaVerificacaoTexto = c.UltimaVerificacaoEm is { } em
-            ? $"Última verificação: {em.ToLocalTime():dd/MM, HH}h{em.ToLocalTime():mm} · {ExplicacaoVerificacao.Numero(c.UltimaVerificacaoArquivos)} arquivos · "
+            ? $"Última verificação: {em.ToLocalTime():dd/MM, HH}h{em.ToLocalTime():mm} · "
               + (c.UltimaVerificacaoAchados == 0 ? "nada encontrado" : $"{c.UltimaVerificacaoAchados} precisavam de atenção")
             : null;
     }
@@ -261,6 +536,155 @@ public sealed partial class ProtecaoVM : PaginaVM
         OnPropertyChanged(nameof(SemPostosDeLado));
     }
 
+    private void AtualizarIgnorados()
+    {
+        Ignorados.Clear();
+        foreach (var i in S.Ignorados.Itens)
+        {
+            Ignorados.Add(new ItemIgnoradoVM(i));
+        }
+
+        TextoIgnorados = $"Ignorados ({Ignorados.Count})";
+        OnPropertyChanged(nameof(SemIgnorados));
+    }
+
+    // ---------- Listas do abuse.ch ----------
+    /// <summary>Na abertura do app e a cada hora: baixa as listas se passou um dia (só com a chave salva).</summary>
+    public void IniciarListas()
+    {
+        if (S.Demo)
+        {
+            return;
+        }
+
+        _relogioListas.Start();
+        _ = AtualizarListasAsync(false);
+    }
+
+    private async Task AtualizarListasAsync(bool forcar)
+    {
+        if (S.Demo || S.ChaveMalwareBazaar.Ler() is not { Length: > 0 } chave || S.Listas.Atualizando || (!forcar && !S.Listas.Vencida(DateTimeOffset.Now)))
+        {
+            AtualizarTextoLista();
+            return;
+        }
+
+        ListaTexto = "Atualizando a lista de vírus…";
+        ListaAtencao = false;
+        ListaAcaoTexto = null;
+        var prog = new Progress<string>(t => ListaTexto = t);
+        try
+        {
+            await Task.Run(() => S.Listas.AtualizarAsync(chave, forcar, prog, CancellationToken.None));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            S.Listas.Estado.UltimoErro = "Não deu para salvar a lista: " + ex.Message;
+        }
+
+        AtualizarTextoLista();
+        OnPropertyChanged(nameof(TemListaHashes));
+        OnPropertyChanged(nameof(MostrarSemLista));
+    }
+
+    private void AtualizarTextoLista()
+    {
+        var est = S.Listas.Estado;
+        if (!S.ChaveMalwareBazaar.Existe)
+        {
+            ListaTexto = TemListaHashes ? DescreverLista() : null;
+            ListaAtencao = false;
+            ListaAcaoTexto = null;
+            return;
+        }
+
+        if (est.ChaveRecusada)
+        {
+            ListaTexto = "O abuse.ch recusou a chave.";
+            ListaAtencao = true;
+            ListaAcaoTexto = "Trocar chave";
+            return;
+        }
+
+        if (est.UltimoErro is { } erro)
+        {
+            var antes = est.UltimoSucesso is { } u ? $" Usando a de {u.ToLocalTime():dd/MM}." : string.Empty;
+            ListaTexto = (erro.StartsWith("Sem internet", StringComparison.Ordinal) ? "Não deu para atualizar a lista (sem internet)." : "Não deu para atualizar a lista: " + erro) + antes;
+            ListaAtencao = true;
+            ListaAcaoTexto = "Tentar de novo";
+            return;
+        }
+
+        ListaTexto = DescreverLista();
+        ListaAtencao = false;
+        ListaAcaoTexto = null;
+    }
+
+    private string DescreverLista()
+    {
+        var agora = DateTimeOffset.Now;
+        var virus = S.Bases.Estados(agora).Where(e => e.Existe).Sum(e => e.Quantidade);
+        var quando = S.Listas.Estado.UltimoSucesso ?? S.Bases.Estados(agora).Where(e => e.Existe).Max(e => e.DataImportacao);
+        var data = quando is { } q
+            ? (q.ToLocalTime().Date == DateTime.Today ? $"hoje, {q.ToLocalTime():HH}h{q.ToLocalTime():mm}" : $"em {q.ToLocalTime():dd/MM}")
+            : "sem data";
+        var servidores = S.Listas.Servidores.Quantidade;
+        return $"Lista de vírus atualizada {data} · {ExplicacaoVerificacao.Numero(virus)} vírus"
+               + (servidores > 0 ? $" · {ExplicacaoVerificacao.Numero(servidores)} servidores de vírus" : string.Empty);
+    }
+
+    [RelayCommand]
+    private async Task ListaAcao()
+    {
+        if (S.Listas.Estado.ChaveRecusada)
+        {
+            ChavesAbertas = true;
+            return;
+        }
+
+        await AtualizarListasAsync(true);
+    }
+
+    [RelayCommand]
+    private void AlternarChaves() => ChavesAbertas = !ChavesAbertas;
+
+    [RelayCommand]
+    private async Task SalvarChaves()
+    {
+        var abuse = ChaveAbuse?.Trim();
+        var vt = ChaveVirusTotal?.Trim();
+        if (string.IsNullOrEmpty(abuse) && string.IsNullOrEmpty(vt))
+        {
+            Mensagem = "Cole pelo menos uma chave.";
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(abuse))
+        {
+            S.ChaveMalwareBazaar.Salvar(abuse);
+            S.Listas.Estado.ChaveRecusada = false;
+            S.Listas.Estado.UltimoErro = null;
+        }
+
+        if (!string.IsNullOrEmpty(vt))
+        {
+            S.Chave.Salvar(vt);
+            S.Reputacao.RedefinirCredencial();
+            await S.SalvarConfiguracoesAsync(S.Configuracoes with { ReputacaoAtivada = true, ConsentimentoReputacao = true });
+        }
+
+        ChaveAbuse = ChaveVirusTotal = null;
+        ChavesAbertas = false;
+        Mensagem = "Chaves salvas.";
+        OnPropertyChanged(nameof(MostrarChaves));
+        OnPropertyChanged(nameof(DicaChaveAbuse));
+        OnPropertyChanged(nameof(DicaChaveVirusTotal));
+        if (!string.IsNullOrEmpty(abuse))
+        {
+            await AtualizarListasAsync(true);
+        }
+    }
+
     // ---------- Verificar ----------
     private static IReadOnlyList<string> RaizesPadrao =>
     [
@@ -269,7 +693,7 @@ public sealed partial class ProtecaoVM : PaginaVM
     ];
 
     [RelayCommand]
-    private Task VerificarAgora() => VerificarAsync(RaizesPadrao.Where(Directory.Exists).ToList(), PastasPadrao);
+    private Task VerificarAgora() => VerificarAsync(RaizesPadrao.Where(Directory.Exists).ToList(), PastasPadrao, comProgramas: true);
 
     [RelayCommand]
     private async Task EscolherPasta()
@@ -277,9 +701,12 @@ public sealed partial class ProtecaoVM : PaginaVM
         var d = new OpenFolderDialog { Title = "Escolha a pasta para verificar" };
         if (d.ShowDialog() == true)
         {
-            await VerificarAsync([d.FolderName], Path.GetFileName(d.FolderName.TrimEnd('\\')));
+            await VerificarAsync([d.FolderName], Path.GetFileName(d.FolderName.TrimEnd('\\')), comProgramas: false);
         }
     }
+
+    [RelayCommand]
+    private void AbrirComoAdministrador() => ReabrirElevado(null, ArgumentoVerificarAgora);
 
     /// <summary>Uma parte da verificação: uma pasta (ou lista de arquivos) enumerada só quando chega a vez dela.</summary>
     private sealed record Etapa(string Nome, IReadOnlyList<string> Raizes, bool RaizDeVolume = false);
@@ -291,18 +718,21 @@ public sealed partial class ProtecaoVM : PaginaVM
     private TimeSpan _tempoAtivo;
     private bool _completa;
     private int _naoLidosTotal;
+    private bool _comProgramas;
+    private bool _arquivosFeitos;
+    private ResultadoProgramas? _programas;
 
     [ObservableProperty]
     public partial string? EtapaTexto { get; set; }
 
-    private async Task VerificarAsync(IReadOnlyList<string> raizes, string nomeEscopo)
+    private async Task VerificarAsync(IReadOnlyList<string> raizes, string nomeEscopo, bool comProgramas)
     {
         if (Fase == FaseProtecao.Verificando)
         {
             return;
         }
 
-        IniciarNova(nomeEscopo, completa: false);
+        IniciarNova(nomeEscopo, completa: false, comProgramas);
         _etapas.Enqueue(new Etapa(nomeEscopo, raizes));
         _etapasTotal = 1;
         await ExecutarAsync();
@@ -342,13 +772,13 @@ public sealed partial class ProtecaoVM : PaginaVM
             }
         }
 
-        if (!Confirmar($"Verificar o PC inteiro?\n\nO CataCarniça vai ler todos os arquivos de {nomes}. Pode levar de 30 minutos a algumas horas, conforme o tamanho dos discos.\n\n" +
+        if (!Confirmar($"Verificar o PC inteiro?\n\nO CataCarniça vai ler todos os arquivos de {nomes}, além dos programas abertos e instalados. Pode levar de 30 minutos a algumas horas, conforme o tamanho dos discos.\n\n" +
             "Dá para usar o PC enquanto isso e parar quando quiser. O PC não entra em suspensão até terminar."))
         {
             return;
         }
 
-        IniciarNova("PC inteiro (" + string.Join(", ", discos.Select(d => d.TrimEnd('\\'))) + ")", completa: true);
+        IniciarNova("PC inteiro (" + string.Join(", ", discos.Select(d => d.TrimEnd('\\'))) + ")", completa: true, comProgramas: true);
         // Uma etapa por pasta do primeiro nível de cada disco: a lista de arquivos fica pequena e dá para mostrar onde está.
         foreach (var disco in discos)
         {
@@ -386,7 +816,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         await ExecutarAsync();
     }
 
-    private void IniciarNova(string escopo, bool completa)
+    private void IniciarNova(string escopo, bool completa, bool comProgramas)
     {
         LimparResultado();
         _etapas.Clear();
@@ -397,6 +827,23 @@ public sealed partial class ProtecaoVM : PaginaVM
         _tempoAtivo = TimeSpan.Zero;
         _completa = completa;
         _escopo = escopo;
+        _comProgramas = comProgramas;
+        _arquivosFeitos = false;
+        _programas = null;
+        ComPassos = comProgramas;
+        PercentualProgramas = 0;
+        foreach (var (p, i) in Passos.Select((p, i) => (p, i)))
+        {
+            p.Estado = 0;
+            p.Texto = i switch
+            {
+                0 => "Arquivos",
+                1 => "Programas abertos",
+                2 => "Instalados e o que abre com o Windows",
+                _ => "Perguntar ao VirusTotal sobre o que ficou em dúvida",
+            };
+        }
+
         Feitos = Total = 0;
         EtapaTexto = null;
         ArquivoAtual = null;
@@ -424,66 +871,21 @@ public sealed partial class ProtecaoVM : PaginaVM
         var cancelado = false;
         try
         {
-            while (!ct.IsCancellationRequested)
+            if (!_arquivosFeitos)
             {
-                if (_restantes.Count == 0)
+                Passos[0].Estado = 1;
+                cancelado = await VerificarArquivosAsync(ct);
+                if (!cancelado)
                 {
-                    if (!_etapas.TryDequeue(out var etapa))
-                    {
-                        break;
-                    }
-
-                    _etapaAtual++;
-                    EtapaTexto = _completa ? $"Parte {_etapaAtual} de {_etapasTotal}: {etapa.Nome}" : null;
-                    Feitos = Total = 0;
-                    var en = await Task.Run(() => EnumeradorAlvos.Enumerar(etapa.Raizes, new LimitesEnumeracao(MaxArquivos: 1_000_000), etapa.RaizDeVolume, ct), CancellationToken.None);
-                    if (en.Cancelado)
-                    {
-                        _etapas.Enqueue(etapa); // volta para a fila: "continuar" refaz esta parte
-                        cancelado = true;
-                        break;
-                    }
-
-                    foreach (var ig in en.Ignorados.Where(i => i.Motivo.StartsWith("Acesso negado", StringComparison.Ordinal)))
-                    {
-                        RegistrarNaoLido($"{ig.Caminho}: pasta sem permissão de leitura");
-                    }
-
-                    _restantes = en.Arquivos.Where(a => !VerificacaoCompleta.Ignorar(a, S.Caminhos.Raiz)).ToList();
-                    Total = _restantes.Count;
-                    if (_restantes.Count == 0)
-                    {
-                        continue;
-                    }
+                    _arquivosFeitos = true;
+                    Passos[0].Estado = 2;
+                    Passos[0].Texto = $"Arquivos: {ExplicacaoVerificacao.Numero(_verificados)} verificados";
                 }
+            }
 
-                var prog = new Progress<ResultadoItem>(r =>
-                {
-                    Feitos++;
-                    ArquivoAtual = r.Caminho;
-                });
-                var lista = _restantes.ToList();
-                var feitosAntes = Total - lista.Count;
-                var r = await Task.Run(() => S.MotorProprio.VarrerAsync(lista, prog, ct), CancellationToken.None);
-                var feitosAgora = new HashSet<string>(r.Itens.Select(i => i.Caminho), StringComparer.OrdinalIgnoreCase);
-                _restantes = lista.Where(c => !feitosAgora.Contains(c)).ToList();
-                foreach (var item in r.Itens)
-                {
-                    Registrar(item);
-                }
-
-                _verificados += r.Itens.Count;
-                Feitos = feitosAntes + r.Itens.Count;
-                if (_completa)
-                {
-                    AtualizarLista();
-                }
-
-                if (r.Cancelado)
-                {
-                    cancelado = true;
-                    break;
-                }
+            if (!cancelado && _comProgramas && _programas is null)
+            {
+                cancelado = await VerificarProgramasAsync(ct);
             }
         }
         finally
@@ -504,13 +906,13 @@ public sealed partial class ProtecaoVM : PaginaVM
         if (cancelado || ct.IsCancellationRequested)
         {
             ParadaTexto = $"{ExplicacaoVerificacao.Numero(_verificados)} arquivos verificados até agora, "
-                + (Achados.Count == 0 ? "nada encontrado neles." : $"{Achados.Count} precisam de atenção.");
+                + (_achados.Count == 0 ? "nada encontrado neles." : $"{_achados.Count} precisam de atenção.");
             Fase = FaseProtecao.Parada;
             AtualizarLista();
             return;
         }
 
-        if (_verificados == 0)
+        if (_verificados == 0 && _programas is null)
         {
             ResumoTitulo = "Não há arquivos para verificar";
             ResumoTexto = $"As pastas escolhidas ({_escopo}) estão vazias ou não deu para abrir.";
@@ -519,44 +921,184 @@ public sealed partial class ProtecaoVM : PaginaVM
             return;
         }
 
-        FecharResultado(_verificados, _tempoAtivo);
+        FecharResultado();
         await S.SalvarConfiguracoesAsync(S.Configuracoes with
         {
             UltimaVerificacaoEm = DateTimeOffset.Now,
             UltimaVerificacaoArquivos = _verificados,
-            UltimaVerificacaoAchados = Achados.Count,
+            UltimaVerificacaoAchados = _achados.Count,
         });
         AtualizarUltima();
-        await S.RegistrarAsync(TipoRegistro.Varredura, $"Procura por vírus ({_escopo})", ResumoTitulo ?? string.Empty, Achados.Count == 0 ? "Concluída" : "Com achados",
-            new() { ["arquivos"] = _verificados.ToString(Formatos.PtBr), ["achados"] = Achados.Count.ToString(Formatos.PtBr) });
+        await S.RegistrarAsync(TipoRegistro.Varredura, $"Procura por vírus ({_escopo})", ResumoTitulo ?? string.Empty, _achados.Count == 0 ? "Concluída" : "Com achados",
+            new() { ["arquivos"] = _verificados.ToString(Formatos.PtBr), ["achados"] = _achados.Count.ToString(Formatos.PtBr) });
+    }
+
+    /// <summary>Passo 1. Devolve verdadeiro se foi parado.</summary>
+    private async Task<bool> VerificarArquivosAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            if (_restantes.Count == 0)
+            {
+                if (!_etapas.TryDequeue(out var etapa))
+                {
+                    return false;
+                }
+
+                _etapaAtual++;
+                EtapaTexto = _completa ? $"Parte {_etapaAtual} de {_etapasTotal}: {etapa.Nome}" : null;
+                Feitos = Total = 0;
+                var en = await Task.Run(() => EnumeradorAlvos.Enumerar(etapa.Raizes, new LimitesEnumeracao(MaxArquivos: 1_000_000), etapa.RaizDeVolume, ct), CancellationToken.None);
+                if (en.Cancelado)
+                {
+                    _etapas.Enqueue(etapa); // volta para a fila: "continuar" refaz esta parte
+                    return true;
+                }
+
+                foreach (var ig in en.Ignorados.Where(i => i.Motivo.StartsWith("Acesso negado", StringComparison.Ordinal)))
+                {
+                    RegistrarNaoLido($"{ig.Caminho}: pasta sem permissão de leitura");
+                }
+
+                _restantes = en.Arquivos.Where(a => !VerificacaoCompleta.Ignorar(a, S.Caminhos.Raiz)).ToList();
+                Total = _restantes.Count;
+                if (_restantes.Count == 0)
+                {
+                    continue;
+                }
+            }
+
+            var prog = new Progress<ResultadoItem>(r =>
+            {
+                Feitos++;
+                ArquivoAtual = r.Caminho;
+                Passos[0].Texto = $"Arquivos: {ProgressoTexto}";
+            });
+            var lista = _restantes.ToList();
+            var feitosAntes = Total - lista.Count;
+            var r = await Task.Run(() => S.MotorProprio.VarrerAsync(lista, prog, ct), CancellationToken.None);
+            var feitosAgora = new HashSet<string>(r.Itens.Select(i => i.Caminho), StringComparer.OrdinalIgnoreCase);
+            _restantes = lista.Where(c => !feitosAgora.Contains(c)).ToList();
+            foreach (var item in r.Itens)
+            {
+                Registrar(item);
+            }
+
+            _verificados += r.Itens.Count;
+            Feitos = feitosAntes + r.Itens.Count;
+            if (_completa)
+            {
+                AtualizarLista();
+            }
+
+            if (r.Cancelado)
+            {
+                return true;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Passos 2 a 4. Devolve verdadeiro se foi parado.</summary>
+    private async Task<bool> VerificarProgramasAsync(CancellationToken ct)
+    {
+        Passos[1].Estado = 1;
+        var prog = new Progress<PassoProgramas>(p =>
+        {
+            for (var i = 1; i < p.Passo - 1; i++)
+            {
+                Passos[i].Estado = 2;
+            }
+
+            Passos[p.Passo - 1].Estado = 1;
+            Passos[p.Passo - 1].Texto = p.Texto;
+            ArquivoAtual = p.Atual ?? ArquivoAtual;
+            PercentualProgramas = p.Passo switch { 2 => 10, 3 => 55, _ => 80 };
+        });
+        try
+        {
+            var vt = S.Chave.Existe && S.Configuracoes.ReputacaoAtivada ? S.Reputacao : null;
+            _programas = await Task.Run(() => S.Programas.ExecutarAsync(vt, prog, ct), CancellationToken.None);
+        }
+        catch (OperationCanceledException)
+        {
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception
+                                   or System.Runtime.InteropServices.COMException or System.Net.Http.HttpRequestException)
+        {
+            foreach (var p in Passos)
+            {
+                p.Estado = 2;
+            }
+
+            Passos[1].Texto = "Programas: não deu para terminar";
+            Mensagem = "Não deu para olhar os programas desta vez: " + ex.Message;
+            return false;
+        }
+
+        foreach (var p in Passos)
+        {
+            p.Estado = 2;
+        }
+
+        Passos[1].Texto = $"Programas abertos: {ExplicacaoVerificacao.Numero(_programas.ProcessosVistos)} vistos";
+        Passos[2].Texto = $"Instalados e o que abre com o Windows: {ExplicacaoVerificacao.Numero(_programas.Instalados + _programas.Inicializacao)} vistos";
+        PercentualProgramas = 100;
+        foreach (var a in _programas.Achados)
+        {
+            _achados.Add(new AchadoProtecaoVM(a));
+        }
+
+        ProgramasNaoVistosTexto = _programas.NaoDeuParaVer > 0 && !Administrador
+            ? $"Não deu para ver {ExplicacaoVerificacao.Numero(_programas.NaoDeuParaVer)} programas abertos (precisa de administrador)"
+            : null;
+        AvisoVirusTotal = _programas.AvisoVirusTotal;
+        return false;
     }
 
     private void LimparResultado()
     {
-        Achados.Clear();
-        AchadosVisiveis.Clear();
+        _achados.Clear();
         NaoLidos.Clear();
         _naoLidosTotal = 0;
         NaoLidosTexto = null;
         NaoLidosAbertos = false;
-        MostrandoTodos = false;
+        ProgramasNaoVistosTexto = null;
+        AvisoVirusTotal = null;
+        SemNadaTexto = null;
+        IgnoradosNaContaTexto = null;
+        foreach (var g in Grupos)
+        {
+            g.MostrandoTodos = false;
+        }
+
         QuantidadeAchados = 0;
         DesfazerTexto = null;
         _desfazer = null;
+        AtualizarLista();
     }
+
+    private IEnumerable<GrupoProtecaoVM> Grupos => [GrupoVirus, GrupoAbertos, GrupoInstalados, GrupoArquivos];
 
     private void Registrar(ResultadoItem r)
     {
         switch (r.Estado)
         {
             case EstadoItem.DeteccaoLocal or EstadoItem.Suspeito:
-                var a = new ArquivoAchadoVM(r, ExplicacaoVerificacao.Explicar(r, FamiliasDasRegras));
-                if (!File.Exists(r.Caminho))
+                var a = new AchadoProtecaoVM(r, ExplicacaoVerificacao.Explicar(r, FamiliasDasRegras));
+                if (S.Ignorados.Contem(a.Chave))
                 {
-                    a.Aviso = "Este arquivo não está mais lá. O antivírus do Windows pode já ter removido.";
+                    return;
                 }
 
-                Achados.Add(a);
+                if (!File.Exists(r.Caminho))
+                {
+                    a.Aviso = "O arquivo não existe mais.";
+                }
+
+                _achados.Add(a);
                 break;
             case EstadoItem.Falha or EstadoItem.Inconclusivo:
                 RegistrarNaoLido($"{r.Caminho}: {r.Motivo}");
@@ -579,58 +1121,99 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     private IReadOnlyDictionary<string, string>? _familias;
 
-    private void FecharResultado(int total, TimeSpan tempo)
+    private void FecharResultado()
     {
-        var duracao = VerificacaoCompleta.Duracao(tempo);
-        var n = ExplicacaoVerificacao.Numero(total);
-        if (Achados.Count == 0)
+        var duracao = VerificacaoCompleta.Duracao(_tempoAtivo);
+        var partes = new List<string> { $"{ExplicacaoVerificacao.Numero(_verificados)} arquivos" };
+        if (_programas is { } p)
         {
-            ResumoTitulo = $"Nada encontrado em {n} arquivos";
-            ResumoTexto = $"Levou {duracao}. Nenhum vírus conhecido apareceu, o que não garante um PC 100% limpo.";
+            partes.Add($"{ExplicacaoVerificacao.Numero(p.ProcessosVistos)} programas abertos");
+            partes.Add($"{ExplicacaoVerificacao.Numero(p.Instalados)} programas instalados");
+        }
+
+        var olhamos = "Olhamos " + Juntar(partes) + " em " + duracao + ".";
+        if (_achados.Count == 0)
+        {
+            ResumoTitulo = "Nada encontrado";
+            ResumoTexto = olhamos + " Isso não garante um PC 100% limpo.";
         }
         else
         {
-            ResumoTitulo = Achados.Count == 1 ? "1 arquivo precisa da sua atenção" : $"{Achados.Count} arquivos precisam da sua atenção";
-            ResumoTexto = $"Verificamos {n} arquivos em {duracao}. O CataCarniça não apagou nada.";
+            ResumoTitulo = _achados.Count == 1 ? "1 coisa precisa da sua atenção" : $"{ExplicacaoVerificacao.Numero(_achados.Count)} coisas precisam da sua atenção";
+            ResumoTexto = olhamos + (_programas is null ? " Nada foi apagado." : " Nada foi apagado, fechado ou desinstalado.");
         }
 
+        var ignorados = S.Ignorados.Itens.Count;
+        IgnoradosNaContaTexto = ignorados == 0 ? null : ignorados == 1 ? "Você ignorou 1 coisa, que não entrou nesta conta" : $"Você ignorou {ignorados} coisas, que não entraram nesta conta";
         Fase = FaseProtecao.Resultado;
         AtualizarLista();
     }
 
+    private static string Juntar(List<string> partes) => partes.Count switch
+    {
+        1 => partes[0],
+        _ => string.Join(", ", partes[..^1]) + " e " + partes[^1],
+    };
+
     private void AtualizarLista()
     {
-        var ordenados = Achados.OrderByDescending(a => a.VirusConhecido).ToList();
-        Achados.Clear();
-        foreach (var a in ordenados)
+        var virus = _achados.Where(a => a.EhVirus).OrderBy(a => a.Tipo == TipoAlvo.ProgramaAberto ? 0 : 1).ToList();
+        foreach (var a in _achados)
         {
             a.Destaque = false;
-            Achados.Add(a);
         }
 
-        if (Achados.Count > 0 && Achados[0].VirusConhecido)
+        if (virus.FirstOrDefault(a => a.TemPrincipal) is { } primeiro)
         {
-            Achados[0].Destaque = true; // um único botão principal por tela
+            primeiro.Destaque = true; // um único botão principal por tela
         }
 
-        AchadosVisiveis.Clear();
-        foreach (var a in MostrandoTodos ? Achados : Achados.Take(LimiteVisiveis))
+        GrupoVirus.Definir(virus);
+        GrupoAbertos.Definir(_achados.Where(a => !a.EhVirus && a.Tipo == TipoAlvo.ProgramaAberto));
+        GrupoInstalados.Definir(_achados.Where(a => !a.EhVirus && a.Tipo is TipoAlvo.Instalado or TipoAlvo.Inicializacao).OrderBy(a => a.Gravidade));
+        GrupoArquivos.Definir(_achados.Where(a => !a.EhVirus && a.Tipo == TipoAlvo.Arquivo));
+        QuantidadeAchados = _achados.Count;
+
+        if (Fase == FaseProtecao.Resultado)
         {
-            AchadosVisiveis.Add(a);
+            var partes = new List<string>();
+            var arquivosComAchado = _achados.Count(a => a.Tipo == TipoAlvo.Arquivo);
+            partes.Add($"{ExplicacaoVerificacao.Numero(Math.Max(0, _verificados - arquivosComAchado))} arquivos");
+            if (_programas is { } p)
+            {
+                var pidsComAchado = _achados.Where(a => a.Programa?.Tipo == TipoAlvo.ProgramaAberto).Sum(a => a.Programa!.Pids.Count);
+                partes.Add($"{ExplicacaoVerificacao.Numero(Math.Max(0, p.ProcessosVistos - pidsComAchado))} programas abertos");
+                partes.Add($"{ExplicacaoVerificacao.Numero(Math.Max(0, p.Instalados - _achados.Count(a => a.Tipo == TipoAlvo.Instalado)))} instalados");
+            }
+
+            SemNadaTexto = TemAchados ? "Sem nada: " + Juntar(partes) + "." : null;
         }
 
-        QuantidadeAchados = Achados.Count;
-        var conhecidos = Achados.Count(a => a.VirusConhecido);
-        var suspeitos = Achados.Count - conhecidos;
-        ContagemTexto = string.Join(" · ", new[]
-        {
-            conhecidos == 0 ? null : conhecidos == 1 ? "1 vírus conhecido" : $"{conhecidos} vírus conhecidos",
-            suspeitos == 0 ? null : suspeitos == 1 ? "1 parece suspeito" : $"{suspeitos} parecem suspeitos",
-        }.Where(x => x is not null));
         NaoLidosTexto = _naoLidosTotal == 0 ? null
             : _naoLidosTotal == 1 ? "1 arquivo não pôde ser lido (em uso ou sem permissão)."
             : $"{ExplicacaoVerificacao.Numero(_naoLidosTotal)} arquivos não puderam ser lidos (em uso, protegidos pelo Windows ou sem permissão)"
               + (_naoLidosTotal > NaoLidos.Count ? $"; mostrando os {NaoLidos.Count} primeiros." : ".");
+        OnPropertyChanged(nameof(MostrarSemLista));
+    }
+
+    private void Tirar(AchadoProtecaoVM a, string texto, Func<Task<string?>>? desfazer)
+    {
+        _achados.Remove(a);
+        AtualizarLista();
+        DesfazerTexto = texto;
+        _desfazer = desfazer is null ? null : async () =>
+        {
+            var erro = await desfazer();
+            if (erro is null)
+            {
+                a.Aviso = null;
+                _achados.Add(a);
+                AtualizarLista();
+            }
+
+            return erro;
+        };
+        OnPropertyChanged(nameof(PodeDesfazer));
     }
 
     [RelayCommand]
@@ -640,14 +1223,7 @@ public sealed partial class ProtecaoVM : PaginaVM
     private Task ContinuarDeOndeParou() => ExecutarAsync();
 
     [RelayCommand]
-    private void MostrarTodos()
-    {
-        MostrandoTodos = true;
-        AtualizarLista();
-    }
-
-    [RelayCommand]
-    private static void AlternarPorque(ArquivoAchadoVM? a)
+    private static void AlternarPorque(AchadoProtecaoVM? a)
     {
         if (a is not null)
         {
@@ -656,7 +1232,7 @@ public sealed partial class ProtecaoVM : PaginaVM
     }
 
     [RelayCommand]
-    private static void AlternarDetalhes(ArquivoAchadoVM? a)
+    private static void AlternarDetalhes(AchadoProtecaoVM? a)
     {
         if (a is not null)
         {
@@ -667,23 +1243,23 @@ public sealed partial class ProtecaoVM : PaginaVM
     [RelayCommand]
     private void AlternarNaoLidos() => NaoLidosAbertos = !NaoLidosAbertos;
 
-    // ---------- Pôr de lado ----------
+    // ---------- Ações ----------
     [RelayCommand]
-    private async Task PorDeLado(ArquivoAchadoVM? a)
+    private async Task PorDeLado(AchadoProtecaoVM? a)
     {
-        if (a is null)
+        if (a?.Caminho is not { } caminho)
         {
             return;
         }
 
-        if (!File.Exists(a.Caminho))
+        if (!File.Exists(caminho))
         {
-            a.Aviso = "Este arquivo não está mais lá. O antivírus do Windows pode já ter removido.";
+            a.Aviso = "O arquivo não existe mais.";
             a.AvisoErro = false;
             return;
         }
 
-        var r = await Task.Run(() => S.Quarentena.Mover(a.Caminho, a.Resultado.Sha256 ?? string.Empty, MotorProprio.NomeMotor, a.Etiqueta + ": " + a.Explicacao));
+        var r = await Task.Run(() => S.Quarentena.Mover(caminho, a.Sha256 ?? string.Empty, MotorProprio.NomeMotor, a.Etiqueta + ": " + a.Frase));
         if (!r.Sucesso)
         {
             a.Aviso = r.Mensagem.Contains("em uso", StringComparison.Ordinal)
@@ -693,34 +1269,204 @@ public sealed partial class ProtecaoVM : PaginaVM
             return;
         }
 
-        var item = S.Quarentena.Listar().FirstOrDefault(i => string.Equals(i.CaminhoOriginal, Path.GetFullPath(a.Caminho), StringComparison.OrdinalIgnoreCase));
-        Achados.Remove(a);
-        AtualizarLista();
+        var item = S.Quarentena.Listar().FirstOrDefault(i => string.Equals(i.CaminhoOriginal, Path.GetFullPath(caminho), StringComparison.OrdinalIgnoreCase));
         AtualizarPostosDeLado();
-        _desfazer = item is null ? null : (item.Id, a);
-        DesfazerTexto = $"\"{a.Nome}\" foi posto de lado.";
-        await S.RegistrarAsync(TipoRegistro.Varredura, "Posto de lado", a.Nome, "Concluída", new() { ["sha256"] = a.Resultado.Sha256 ?? string.Empty });
+        Tirar(a, $"\"{a.Nome}\" foi posto de lado.", item is null ? null : () =>
+        {
+            var d = S.Quarentena.Restaurar(item.Id);
+            AtualizarPostosDeLado();
+            return Task.FromResult(d.Sucesso ? null : d.Mensagem);
+        });
+        await S.RegistrarAsync(TipoRegistro.Varredura, "Posto de lado", a.Nome, "Concluída", new() { ["sha256"] = a.Sha256 ?? string.Empty });
     }
 
     [RelayCommand]
-    private async Task PorDeLadoTodos()
+    private Task PrincipalDoItem(AchadoProtecaoVM? a) => a?.PodeFecharEPorDeLado == true ? FecharAsync(a, porDeLado: true) : PorDeLado(a);
+
+    [RelayCommand]
+    private async Task Fechar(AchadoProtecaoVM? a) => await FecharAsync(a, porDeLado: false);
+
+    [RelayCommand]
+    private async Task FecharEPorDeLado(AchadoProtecaoVM? a) => await FecharAsync(a, porDeLado: true);
+
+    private async Task FecharAsync(AchadoProtecaoVM? a, bool porDeLado)
     {
-        if (Achados.Count == 0 || !Confirmar($"Pôr de lado os {Achados.Count} arquivos?\n\nEles vão para uma pasta trancada do CataCarniça e somem de onde estão. Dá para devolver depois."))
+        if (a?.Programa is not { } p || p.Caminho is not { } caminho || a.Ocupado)
         {
             return;
         }
 
-        foreach (var a in Achados.ToList())
+        if (a.Programa.NomeDoWindows && !Confirmar($"Fechar \"{a.Nome}\"?\n\nO nome é de um programa do Windows, mas este está fora da pasta do Windows. Fechar não desliga o PC."))
         {
-            await PorDeLado(a);
+            return;
         }
 
-        DesfazerTexto = Achados.Count == 0 ? "Todos foram postos de lado." : $"{Achados.Count} não puderam ser postos de lado; veja o motivo em cada um.";
-        _desfazer = null;
+        a.Ocupado = true;
+        try
+        {
+            var r = await Task.Run(() => AcoesProgramas.Fechar(p.Pids, caminho));
+            switch (r)
+            {
+                case ResultadoFechar.SemPermissao:
+                    a.Aviso = "O Windows não deixou fechar este programa. Abra o CataCarniça como administrador e tente de novo.";
+                    a.AvisoErro = true;
+                    return;
+                case ResultadoFechar.JaFechou when !porDeLado:
+                    a.Aviso = "Este programa já fechou.";
+                    a.AvisoErro = false;
+                    return;
+            }
+
+            await S.RegistrarAsync(TipoRegistro.Varredura, "Programa fechado", a.Nome, "Concluída", new() { ["caminho"] = caminho });
+            if (!porDeLado)
+            {
+                Tirar(a, $"\"{a.Nome}\" foi fechado.", null);
+                return;
+            }
+
+            await Task.Delay(500); // o Windows solta o arquivo logo depois que o processo sai
+            if (!File.Exists(caminho))
+            {
+                Tirar(a, $"\"{a.Nome}\" foi fechado. O arquivo já não estava lá.", null);
+                return;
+            }
+
+            var q = await Task.Run(() => S.Quarentena.Mover(caminho, a.Sha256 ?? string.Empty, MotorProprio.NomeMotor, a.Etiqueta + ": " + a.Frase));
+            if (!q.Sucesso)
+            {
+                a.Aviso = "Fechei o programa, mas não deu para pôr de lado: " + q.Mensagem;
+                a.AvisoErro = true;
+                return;
+            }
+
+            var item = S.Quarentena.Listar().FirstOrDefault(i => string.Equals(i.CaminhoOriginal, Path.GetFullPath(caminho), StringComparison.OrdinalIgnoreCase));
+            AtualizarPostosDeLado();
+            Tirar(a, $"\"{a.Nome}\" foi fechado e posto de lado.", item is null ? null : () =>
+            {
+                var d = S.Quarentena.Restaurar(item.Id);
+                AtualizarPostosDeLado();
+                return Task.FromResult(d.Sucesso ? null : d.Mensagem);
+            });
+        }
+        finally
+        {
+            a.Ocupado = false;
+        }
     }
 
     [RelayCommand]
-    private void Desfazer()
+    private async Task TirarDaInicializacao(AchadoProtecaoVM? a)
+    {
+        if (a?.Programa?.Inicializacao is not { } item || a.Ocupado)
+        {
+            return;
+        }
+
+        a.Ocupado = true;
+        try
+        {
+            var (feito, erro) = await Task.Run(() => AcoesProgramas.Tirar(item, S.PastaInicializacaoGuardada));
+            if (feito is null)
+            {
+                a.Aviso = erro;
+                a.AvisoErro = erro is not "Já não abre com o Windows.";
+                return;
+            }
+
+            await S.DiarioInicializacao.AdicionarAsync(feito);
+            await S.RegistrarAsync(TipoRegistro.Varredura, "Tirado da inicialização", a.Nome, "Concluída", new() { ["origem"] = item.Origem });
+            Tirar(a, $"\"{(item.Tipo == TipoInicializacao.Tarefa || item.Tipo == TipoInicializacao.Servico ? item.Nome : a.Nome)}\" não abre mais com o Windows.", async () =>
+            {
+                var e = await Task.Run(() => AcoesProgramas.Devolver(feito));
+                if (e is null)
+                {
+                    await S.DiarioInicializacao.RemoverAsync(feito.Id);
+                }
+
+                return e;
+            });
+        }
+        finally
+        {
+            a.Ocupado = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task Desinstalar(AchadoProtecaoVM? a)
+    {
+        if (a?.Programa?.Instalado is not { } p || a.Ocupado)
+        {
+            return;
+        }
+
+        if (!ColetorProgramas.AindaInstalado(p))
+        {
+            a.Aviso = "Já não está instalado.";
+            a.AvisoErro = false;
+            return;
+        }
+
+        if (!Confirmar($"Desinstalar \"{p.Nome}\"?\n\nVou abrir o desinstalador do próprio programa. Quando ele terminar, confiro de novo."))
+        {
+            return;
+        }
+
+        a.Ocupado = true;
+        a.Aviso = "Esperando o desinstalador terminar…";
+        a.AvisoErro = false;
+        try
+        {
+            var ainda = await AcoesProgramas.DesinstalarAsync(p, CancellationToken.None);
+            if (ainda is null)
+            {
+                a.Aviso = "O desinstalador não abriu. Desinstale pelas Configurações do Windows.";
+                a.AvisoErro = true;
+                return;
+            }
+
+            if (ainda.Value)
+            {
+                a.Aviso = "Ainda está instalado. Se o desinstalador não abriu, tente de novo ou desinstale pelas Configurações do Windows.";
+                a.AvisoErro = false;
+                return;
+            }
+
+            await S.RegistrarAsync(TipoRegistro.Varredura, "Programa desinstalado", p.Nome, "Concluída");
+            Tirar(a, $"\"{p.Nome}\" foi desinstalado.", null);
+        }
+        finally
+        {
+            a.Ocupado = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task Ignorar(AchadoProtecaoVM? a)
+    {
+        if (a is null)
+        {
+            return;
+        }
+
+        if (a.EhVirus && !Confirmar($"Ignorar um vírus conhecido?\n\n\"{a.Nome}\" está na lista de vírus. Ignorando, o app não avisa mais sobre ele, mas ele continua no PC.", icone: MessageBoxImage.Warning))
+        {
+            return;
+        }
+
+        var item = new ItemIgnorado(a.Tipo, a.Chave, a.Nome, a.Onde, DateTimeOffset.Now);
+        await S.Ignorados.AdicionarAsync(item);
+        AtualizarIgnorados();
+        Tirar(a, $"\"{a.Nome}\" foi ignorado.", async () =>
+        {
+            await S.Ignorados.RemoverAsync(item.Chave);
+            AtualizarIgnorados();
+            return null;
+        });
+    }
+
+    [RelayCommand]
+    private async Task Desfazer()
     {
         if (_desfazer is not { } d)
         {
@@ -728,34 +1474,54 @@ public sealed partial class ProtecaoVM : PaginaVM
             return;
         }
 
-        var r = S.Quarentena.Restaurar(d.Id);
-        if (r.Sucesso)
-        {
-            Achados.Add(d.Achado);
-            AtualizarLista();
-            AtualizarPostosDeLado();
-            DesfazerTexto = null;
-        }
-        else
-        {
-            DesfazerTexto = r.Mensagem;
-        }
-
         _desfazer = null;
+        var erro = await d();
+        DesfazerTexto = erro;
+        OnPropertyChanged(nameof(PodeDesfazer));
     }
+
+    // ---------- Postos de lado e ignorados ----------
+    private FaseProtecao _faseAnterior = FaseProtecao.Pronta;
 
     [RelayCommand]
     private void AbrirPostosDeLado()
     {
         AtualizarPostosDeLado();
-        _faseAnterior = Fase;
+        if (EmPaginaPrincipal)
+        {
+            _faseAnterior = Fase;
+        }
+
         Fase = FaseProtecao.PostosDeLado;
     }
 
-    private FaseProtecao _faseAnterior = FaseProtecao.Pronta;
+    [RelayCommand]
+    private void AbrirIgnorados()
+    {
+        AtualizarIgnorados();
+        if (EmPaginaPrincipal)
+        {
+            _faseAnterior = Fase;
+        }
+
+        Fase = FaseProtecao.Ignorados;
+    }
 
     [RelayCommand]
-    private void VoltarDosPostosDeLado() => Fase = _faseAnterior == FaseProtecao.PostosDeLado ? FaseProtecao.Pronta : _faseAnterior;
+    private void Voltar() => Fase = _faseAnterior is FaseProtecao.PostosDeLado or FaseProtecao.Ignorados or FaseProtecao.Verificando ? FaseProtecao.Pronta : _faseAnterior;
+
+    [RelayCommand]
+    private async Task VoltarAAvisar(ItemIgnoradoVM? i)
+    {
+        if (i is null)
+        {
+            return;
+        }
+
+        await S.Ignorados.RemoverAsync(i.Item.Chave);
+        AtualizarIgnorados();
+        Mensagem = $"\"{i.Nome}\" volta a aparecer na próxima verificação.";
+    }
 
     [RelayCommand]
     private async Task Devolver(ItemPostoDeLadoVM? i)
@@ -804,7 +1570,8 @@ public sealed partial class ProtecaoVM : PaginaVM
     private async Task AoArquivoNovoAsync(string caminho, CancellationToken ct)
     {
         var r = await Task.Run(() => S.MotorProprio.Analisar(caminho, ct), ct).ConfigureAwait(false);
-        if (r.Estado is not (EstadoItem.DeteccaoLocal or EstadoItem.Suspeito) || Application.Current?.Dispatcher is not { } disp)
+        if (r.Estado is not (EstadoItem.DeteccaoLocal or EstadoItem.Suspeito) || S.Ignorados.Contem(AnalisadorProgramas.ChaveArquivo(r.Sha256, r.Caminho))
+            || Application.Current?.Dispatcher is not { } disp)
         {
             return;
         }
@@ -819,13 +1586,13 @@ public sealed partial class ProtecaoVM : PaginaVM
                 }
 
                 Registrar(r);
-                ResumoTitulo = Achados.Count == 1 ? "1 arquivo precisa da sua atenção" : $"{Achados.Count} arquivos precisam da sua atenção";
+                ResumoTitulo = _achados.Count == 1 ? "1 coisa precisa da sua atenção" : $"{_achados.Count} coisas precisam da sua atenção";
                 ResumoTexto = "O \"Vigiar novos downloads\" encontrou este arquivo. O CataCarniça não apagou nada.";
                 Fase = FaseProtecao.Resultado;
                 AtualizarLista();
             }
 
-            _main.AvisoTom = CataCarnica.Core.Simples.Tom.Ruim;
+            _main.AvisoTom = Tom.Ruim;
             _main.AvisoDestino = null;
             _main.AvisoGlobal = $"Download suspeito: {Path.GetFileName(caminho)}";
             await S.RegistrarAsync(TipoRegistro.Varredura, "Vigiar novos downloads", $"{Path.GetFileName(caminho)}: {ExplicacaoVerificacao.Etiqueta(r.Estado)}", r.Estado.ToString());

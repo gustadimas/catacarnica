@@ -5,10 +5,13 @@ using CataCarnica.Core.Hardware;
 using CataCarnica.Core.History;
 using CataCarnica.Core.Reputation;
 using CataCarnica.Core.Scanning;
+using CataCarnica.Core.Scanning.Programas;
 using CataCarnica.Core.Scanning.Proprio;
+using CataCarnica.Core.Simples;
 using CataCarnica.Core.Storage;
 using CataCarnica.Windows.Armazenamento;
 using CataCarnica.Windows.Hardware;
+using CataCarnica.Windows.Seguranca.Programas;
 using CataCarnica.Windows.Seguranca.Proprio;
 using CataCarnica.Windows.Sistema;
 
@@ -44,6 +47,9 @@ public sealed class Servicos : IDisposable
         ProblemasBases = Bases.Recarregar();
         ChaveMalwareBazaar = new ArmazenamentoChaveDpapi(Path.Combine(caminhos.Raiz, "malwarebazaar.key.dpapi"), "CataCarnica.MalwareBazaar.v1");
         Quarentena = new Quarentena(Path.Combine(caminhos.Raiz, "quarentena"), new ProtetorDpapi());
+        Listas = new AtualizadorListas(Path.Combine(caminhos.Raiz, "bases"), Bases);
+        Ignorados = new ListaIgnorados(Path.Combine(caminhos.Raiz, "ignorados.json"));
+        DiarioInicializacao = new DiarioInicializacao(Path.Combine(caminhos.Raiz, "inicializacao-desligada.json"));
         RecarregarMotor();
     }
 
@@ -55,7 +61,17 @@ public sealed class Servicos : IDisposable
         using var repo = new RepositorioLocal(caminhos);
         var config = await repo.CarregarConfiguracoesAsync();
         var rep = await repo.CarregarReputacaoAsync();
-        return new Servicos(caminhos, config, rep, demo);
+        var s = new Servicos(caminhos, config, rep, demo);
+        try
+        {
+            await s.Ignorados.CarregarAsync();
+            await s.Listas.CarregarAsync();
+        }
+        catch (IOException)
+        {
+        }
+
+        return s;
     }
 
     public bool Demo { get; }
@@ -102,6 +118,22 @@ public sealed class Servicos : IDisposable
 
     public Quarentena Quarentena { get; }
 
+    /// <summary>Listas do abuse.ch (vírus, servidores de vírus, certificados) baixadas com a chave do usuário.</summary>
+    public AtualizadorListas Listas { get; }
+
+    public ListaIgnorados Ignorados { get; }
+
+    public DiarioInicializacao DiarioInicializacao { get; }
+
+    public string PastaInicializacaoGuardada => Path.Combine(Caminhos.Raiz, "inicializacao-desligada");
+
+    private VerificacaoProgramas? _programas;
+
+    /// <summary>Verificação dos programas abertos, instalados e da inicialização (usa o motor próprio atual).</summary>
+    public VerificacaoProgramas Programas => _programas ??= new VerificacaoProgramas(MotorProprio, new VerificadorAuthenticode(),
+        () => Listas.Servidores, () => Listas.Certificados, Ignorados.Contem,
+        r => ExplicacaoVerificacao.Explicar(r, Regras.Regras.Where(x => x.Efeito == EfeitoRegra.Pontos).ToDictionary(x => x.Id, x => x.Familia)));
+
     public MotorProprio MotorProprio { get; private set; } = null!;
 
     public string? EstadoAmsi { get; private set; }
@@ -140,6 +172,7 @@ public sealed class Servicos : IDisposable
             EstadoAmsi = "AMSI desligado.";
         }
 
+        _programas = null;
         MotorProprio = new MotorProprio(Regras, Bases, new VerificadorAuthenticode(), _amsi,
             new OpcoesMotorProprio { AmsiAtivo = _amsi is not null, PastasDeRisco = PastasDeRisco, AbrirLeitura = LeituraProtegida.Abrir });
     }
@@ -185,6 +218,7 @@ public sealed class Servicos : IDisposable
         Partida?.Dispose();
         Partida = null;
         _amsi?.Dispose();
+        Listas.Dispose();
         Bases.Dispose();
         Reputacao.Dispose();
         _vt.Dispose();

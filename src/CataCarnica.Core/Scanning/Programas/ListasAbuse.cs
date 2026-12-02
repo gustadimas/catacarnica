@@ -28,7 +28,7 @@ public sealed class EstadoListas
     public bool ChaveRecusada { get; set; }
 }
 
-public sealed record ResultadoAtualizacaoListas(bool Sucesso, string Mensagem, bool ChaveRecusada = false, bool SemInternet = false);
+public sealed record ResultadoAtualizacaoListas(bool Sucesso, string Mensagem, bool ChaveRecusada = false, bool SemInternet = false, bool NaoAchou = false);
 
 /// <summary>Conteúdo de um CSV do ThreatFox: hashes de vírus e servidores (ip:porta) com a família.</summary>
 public sealed record ListaThreatFox(IReadOnlyList<Hash256> Hashes, IReadOnlyDictionary<string, string> Servidores, int Linhas);
@@ -278,6 +278,12 @@ public sealed class AtualizadorListas : IDisposable
             {
                 progresso?.Report("Atualizando a lista de vírus…");
                 var r = await BaixarAsync(UrlMalwareBazaar(chave, mbCompleta ? "full.csv.zip" : "recent.csv"), chave, ct).ConfigureAwait(false);
+                if (mbCompleta && r.Erro is { NaoAchou: true })
+                {
+                    mbCompleta = false; // sem a lista completa, pelo menos as novidades
+                    r = await BaixarAsync(UrlMalwareBazaar(chave, "recent.csv"), chave, ct).ConfigureAwait(false);
+                }
+
                 if (r.Arquivo is { } arq)
                 {
                     try
@@ -324,6 +330,12 @@ public sealed class AtualizadorListas : IDisposable
             {
                 progresso?.Report("Atualizando os servidores de vírus…");
                 var r = await BaixarAsync(UrlThreatFox(chave, tfCompleta ? "full.csv.zip" : "recent.csv"), chave, ct).ConfigureAwait(false);
+                if (tfCompleta && r.Erro is { NaoAchou: true })
+                {
+                    tfCompleta = false;
+                    r = await BaixarAsync(UrlThreatFox(chave, "recent.csv"), chave, ct).ConfigureAwait(false);
+                }
+
                 if (r.Arquivo is { } arq)
                 {
                     try
@@ -455,7 +467,7 @@ public sealed class AtualizadorListas : IDisposable
                 case HttpStatusCode.TooManyRequests:
                     return new(null, null, new(false, "O abuse.ch limitou os downloads de hoje. Tento de novo amanhã."));
                 case HttpStatusCode.NotFound:
-                    return new(null, null, new(false, "O abuse.ch não achou o arquivo da lista (o endereço pode ter mudado)."));
+                    return new(null, null, new(false, "O abuse.ch não achou o arquivo da lista (o endereço pode ter mudado).", NaoAchou: true));
             }
 
             if (!resp.IsSuccessStatusCode)

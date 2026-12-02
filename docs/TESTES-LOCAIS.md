@@ -97,6 +97,13 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L53 | Desfazer neste jogo | "Desfazer neste jogo" num jogo | Só aquele jogo volta; os outros e o "Otimizar PC" ficam |
 | L54 | Adicionar jogo | "Adicionar jogo…" com um .exe qualquer; depois "Tirar" | Entra com a etiqueta "adicionado por você" e sai |
 | L55 | Modo partida com outro jogo | Modo partida ligado, Chrome aberto, abra um jogo marcado que não seja o Valorant | O Chrome fecha e o aviso diz o nome do jogo |
+| L56 | Chaves | Proteção › "Ligue as listas de vírus": cole a chave do abuse.ch e a do VirusTotal, "Salvar chaves" | O cartão some; a linha "Lista de vírus atualizada hoje…" aparece depois de alguns minutos (primeira vez baixa a lista completa) |
+| L57 | Verificar tudo | "Verificar agora" | Passos Arquivos → Programas abertos → Instalados → VirusTotal; resultado em grupos; nada fechado nem desinstalado sozinho |
+| L58 | Programas abertos | Abra um programa sem assinatura da pasta Downloads (ex.: um trainer) e verifique | Aparece em "Programas abertos suspeitos" com "Fechar" e "Ignorar"; se o VirusTotal disser que está limpo e só tiver sinais fracos, some |
+| L59 | Ignorar | "Ignorar" num item; "Desfazer"; de novo "Ignorar"; abra "Ignorados" e "Voltar a avisar" | Some da lista e volta com Desfazer; na próxima verificação não aparece; depois de "Voltar a avisar", aparece de novo |
+| L60 | Tirar da inicialização | Num item de "Instalados e inicialização", "Tirar da inicialização"; depois "Desfazer" | Some do Gerenciador de Tarefas › Inicializar e volta com Desfazer (HKLM e serviços pedem administrador) |
+| L61 | Desinstalar | Num programa indesejado, "Desinstalar…" | Pergunta antes, abre o desinstalador do próprio programa; ao terminar, a linha some ou diz "Ainda está instalado" |
+| L62 | Sem administrador | Verifique sem administrador | Linha "Não deu para ver N programas abertos (precisa de administrador)" com "Abrir como administrador" |
 
 ## 3. O que mandar de volta
 

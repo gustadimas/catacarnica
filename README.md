@@ -36,7 +36,7 @@ O app confere, ao abrir, se há versão nova em [gustadimas/catacarnica-releases
 
 1. Baixe o ZIP do último build (GitHub Actions → artefato `CataCarnica-win-x64`), confira o SHA-256 (`Get-FileHash .\CataCarnica-*.zip`) e extraia em uma pasta sua. O executável **não é assinado**; o Windows pode pedir confirmação (SmartScreen).
 2. Abra `CataCarnica.exe`. Confira em **Visão geral** o estado da proteção do Windows.
-3. Em **Varredura**, o motor próprio já funciona sem instalar nada. Para reconhecer malware conhecido por hash, salve a sua Auth-Key do abuse.ch e clique em **Baixar lista recente** (ou importe o export completo baixado no site).
+3. Em **Proteção**, "Verificar agora" olha arquivos, programas abertos, instalados e o que abre com o Windows. Cole a sua Auth-Key do abuse.ch (e, se quiser, a chave do VirusTotal) no cartão "Ligue as listas de vírus": as listas do MalwareBazaar, do ThreatFox e de certificados usados por vírus passam a atualizar sozinhas uma vez por dia.
 4. Comece verificando uma pasta pequena.
 5. Para demonstração com dados fictícios: `CataCarnica.exe --demo` (faixa laranja visível).
 

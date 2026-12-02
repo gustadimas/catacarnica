@@ -29,7 +29,7 @@ Todo o código de sensores, captura de FPS (ETW) e do motor de varredura própri
 | NVAPI (`nvapi64.dll`, configurações DRS) | Instalada pelo driver NVIDIA; IDs e estruturas da documentação pública docs.nvidia.com/nvapi | P/Invoke próprio; não redistribuída |
 | SystemRestore (WMI), `EnumDisplaySettings`/`ChangeDisplaySettingsEx`, registro | Windows | APIs do sistema |
 | WinVerifyTrust, AMSI, ETW, PDH, DPAPI | Windows | APIs do sistema |
-| Listas SHA-256 do MalwareBazaar / abuse.ch | Termos de uso da abuse.ch (uso não comercial com Auth-Key) | Baixadas sob demanda pelo usuário, com a chave dele; não redistribuídas |
+| Listas do abuse.ch (MalwareBazaar: SHA-256 e certificados; ThreatFox: servidores e SHA-256) | Termos de uso da abuse.ch (uso não comercial com Auth-Key) | Baixadas com a chave do usuário (uma vez por dia, só com a chave salva); não redistribuídas |
 
 ## Ferramentas externas usadas pelo app (instaladas separadamente pelo usuário, não redistribuídas)
 

@@ -25,6 +25,7 @@ Atualizado em 01/12/2026 (sessão Cowork, Claude Opus 5.5).
 | v2.1 — Sensores ao vivo (PDH, NVML, ADLX, IGCL, IOCTL de discos, CPUID, SMBIOS) | Implementada, publicada (`93141cf`) | 8 testes de Core; Windows real pendente (L15) |
 | v2.2 — FPS/frametime ao vivo (consumidor ETW próprio, DXGI + D3D9) | Implementada | 8 testes de Core (pareamento Start/Stop, 1% low igual ao pós-processamento, CSV lido pelo importador); Windows real pendente (L16–L19) |
 | v2.3 — Antivírus próprio (hash SHA-256 com listas do MalwareBazaar sob demanda, Authenticode/catálogo, heurística PE/script/LNK/macro, regras `cc-regras/1` com Aho-Corasick, AMSI opcional, monitor com app aberto, quarentena AES-GCM + DPAPI) | Implementada | 29 testes de Core com fixtures benignas geradas em tempo de execução (EICAR só em memória); Windows real pendente (L20–L25) |
+| v3.1 — Proteção com programas (02/12): programas abertos (lista, servidor de vírus via ThreatFox, certificado usado por vírus, nome do Windows fora do lugar, minerador escondido), instalados indesejados, inicialização (Run, pasta, tarefas, serviços), listas do abuse.ch automáticas, VirusTotal para o que ficou em dúvida, Ignorar/Ignorados, tirar da inicialização com desfazer | Implementada | 13 testes de Core (dados inventados, IPs de documentação); Windows real pendente (L56–L62) |
 
 ### Otimizar para jogos (01/12, pedido do Dev: subir o FPS no Valorant com quase tudo automático)
 
