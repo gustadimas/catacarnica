@@ -1,6 +1,6 @@
 {
  "formato": "cc-regras/1",
- "versao": "2026.11.27.1",
+ "versao": "2026.12.02.1",
  "autor": "CataCarniça",
  "observacao": "Regras próprias derivadas das tabelas de docs/research/v2/V §6. Textos em hexadecimal para este arquivo não ser confundido com malware por outros antivírus.",
  "regras": [
@@ -38,8 +38,7 @@
     "cmd",
     "lnk-args",
     "decodificado",
-    "vba",
-    "texto"
+    "vba"
    ],
    "tamanho": {
     "max": 2097152
@@ -131,8 +130,7 @@
     "cmd",
     "lnk-args",
     "decodificado",
-    "vba",
-    "texto"
+    "vba"
    ],
    "tamanho": {
     "max": 2097152

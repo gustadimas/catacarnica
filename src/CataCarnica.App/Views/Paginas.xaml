@@ -184,6 +184,40 @@
     </StackPanel>
   </DataTemplate>
 
+  <DataTemplate x:Key="ChavesTpl" DataType="{x:Type vm:ProtecaoVM}">
+<Border Style="{StaticResource Cartao}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource TituloCartao}" Text="Ligue as listas de vírus" />
+            <TextBlock Style="{StaticResource Nota}" Text="Sem elas, só acho vírus pelo jeito que o arquivo se comporta. As duas chaves são grátis e você cola uma vez só." />
+            <Grid Margin="0,10,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock FontWeight="SemiBold" FontSize="13" Text="Chave do abuse.ch" Margin="0,0,0,4" />
+                <TextBox Text="{Binding ChaveAbuse, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Chave do abuse.ch" ToolTip="{Binding DicaChaveAbuse}" />
+                <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" FontSize="12.5" Text="{Binding DicaChaveAbuse}" />
+                <TextBlock Style="{StaticResource Nota}" FontSize="12.5" Text="Liga a lista de vírus, os servidores de vírus e os certificados usados por vírus." />
+                <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Criar chave grátis" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaChaveAbuse}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock FontWeight="SemiBold" FontSize="13" Text="Chave do VirusTotal" Margin="0,0,0,4" />
+                <TextBox Text="{Binding ChaveVirusTotal, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Chave do VirusTotal" ToolTip="{Binding DicaChaveVirusTotal}" />
+                <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" FontSize="12.5" Text="{Binding DicaChaveVirusTotal}" />
+                <TextBlock Style="{StaticResource Nota}" FontSize="12.5" Text="Pergunta a dezenas de antivírus sobre programas sem assinatura." />
+                <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Criar chave grátis" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaChaveVirusTotal}" />
+              </StackPanel>
+            </Grid>
+            <WrapPanel Margin="0,10,0,0">
+              <Button Margin="0,0,10,0" Content="Salvar chaves" Command="{Binding SalvarChavesCommand}" />
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource Nota}" Margin="0" Text="Ficam guardadas protegidas pelo Windows, só nesta conta." />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+  </DataTemplate>
+
   <DataTemplate DataType="{x:Type vm:ProtecaoVM}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
       <StackPanel MaxWidth="980" HorizontalAlignment="Left">
@@ -279,9 +313,12 @@
 
           <DockPanel Margin="0,0,0,10" Visibility="{Binding MostrarSemLista, Converter={StaticResource BoolVisivel}}">
             <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
-            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Ligar listas" Command="{Binding AlternarChavesCommand}" />
-            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Sem a lista, só acho vírus pelo comportamento." />
+            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                    Content="{Binding SemListaAcaoTexto}" Command="{Binding SemListaAcaoCommand}" Visibility="{Binding TemSemListaAcao, Converter={StaticResource BoolVisivel}}" />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding SemListaTexto}" />
           </DockPanel>
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChavesTpl}" Focusable="False"
+                          Visibility="{Binding MostrarChavesNoTopo, Converter={StaticResource BoolVisivel}}" />
 
           <ContentControl Content="{Binding GrupoVirus}" ContentTemplate="{StaticResource GrupoProtecaoTpl}" Focusable="False" />
           <ContentControl Content="{Binding GrupoAbertos}" ContentTemplate="{StaticResource GrupoProtecaoTpl}" Focusable="False" />
@@ -327,38 +364,9 @@
           </WrapPanel>
         </StackPanel>
 
-        <!-- Chaves das listas -->
-        <Border Style="{StaticResource Cartao}" Visibility="{Binding MostrarChaves, Converter={StaticResource BoolVisivel}}">
-          <StackPanel>
-            <TextBlock Style="{StaticResource TituloCartao}" Text="Ligue as listas de vírus" />
-            <TextBlock Style="{StaticResource Nota}" Text="Sem elas, só acho vírus pelo jeito que o arquivo se comporta. As duas chaves são grátis e você cola uma vez só." />
-            <Grid Margin="0,10,0,0">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="14" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <StackPanel Grid.Column="0">
-                <TextBlock FontWeight="SemiBold" FontSize="13" Text="Chave do abuse.ch" Margin="0,0,0,4" />
-                <TextBox Text="{Binding ChaveAbuse, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Chave do abuse.ch" ToolTip="{Binding DicaChaveAbuse}" />
-                <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" FontSize="12.5" Text="{Binding DicaChaveAbuse}" />
-                <TextBlock Style="{StaticResource Nota}" FontSize="12.5" Text="Liga a lista de vírus, os servidores de vírus e os certificados usados por vírus." />
-                <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Criar chave grátis" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaChaveAbuse}" />
-              </StackPanel>
-              <StackPanel Grid.Column="2">
-                <TextBlock FontWeight="SemiBold" FontSize="13" Text="Chave do VirusTotal" Margin="0,0,0,4" />
-                <TextBox Text="{Binding ChaveVirusTotal, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Chave do VirusTotal" ToolTip="{Binding DicaChaveVirusTotal}" />
-                <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" FontSize="12.5" Text="{Binding DicaChaveVirusTotal}" />
-                <TextBlock Style="{StaticResource Nota}" FontSize="12.5" Text="Pergunta a dezenas de antivírus sobre programas sem assinatura." />
-                <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Criar chave grátis" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaChaveVirusTotal}" />
-              </StackPanel>
-            </Grid>
-            <WrapPanel Margin="0,10,0,0">
-              <Button Margin="0,0,10,0" Content="Salvar chaves" Command="{Binding SalvarChavesCommand}" />
-              <TextBlock VerticalAlignment="Center" Style="{StaticResource Nota}" Margin="0" Text="Ficam guardadas protegidas pelo Windows, só nesta conta." />
-            </WrapPanel>
-          </StackPanel>
-        </Border>
+        <!-- Chaves das listas (primeira vez, ou aberto por "Chaves e listas") -->
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChavesTpl}" Focusable="False"
+                        Visibility="{Binding MostrarChaves, Converter={StaticResource BoolVisivel}}" />
 
         <!-- Vigiar novos downloads -->
         <Border Style="{StaticResource Cartao}" Visibility="{Binding MostrarVigia, Converter={StaticResource BoolVisivel}}">

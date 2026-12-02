@@ -483,7 +483,8 @@ public sealed class MotorProprio : IMotorVarredura
                 "Suspeito (heurística)", sha, achados);
         }
 
-        if (achados.Any(a => a.Veredito == VereditoMotor.Falha && a.Motor != "AMSI"))
+        // Falha ao conferir a assinatura não quer dizer que o arquivo não foi lido: ele segue como "sem assinatura confirmada".
+        if (achados.Any(a => a.Veredito == VereditoMotor.Falha && a.Motor is not ("AMSI" or "Assinatura digital")))
         {
             return Item(caminho, EstadoItem.Falha, "Um dos motores falhou: " + string.Join(" ", achados.Where(a => a.Veredito == VereditoMotor.Falha).Select(a => a.Motor)) + ".", null, sha, achados);
         }

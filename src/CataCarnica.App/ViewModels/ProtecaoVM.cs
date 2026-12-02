@@ -289,7 +289,7 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EmPronta), nameof(EmVerificando), nameof(EmResultado), nameof(EmParada), nameof(EmPostosDeLado), nameof(EmIgnorados),
-        nameof(MostrarVigia), nameof(MostrarChaves), nameof(EmPaginaPrincipal), nameof(MostrarSemLista))]
+        nameof(MostrarVigia), nameof(MostrarChaves), nameof(MostrarChavesNoTopo), nameof(EmPaginaPrincipal), nameof(MostrarSemLista))]
     public partial FaseProtecao Fase { get; set; } = FaseProtecao.Pronta;
 
     public bool EmPronta => Fase == FaseProtecao.Pronta;
@@ -426,14 +426,56 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     public bool TemListaHashes => S.Bases.Estados(DateTimeOffset.Now).Any(e => e.Existe && e.Fonte != ColecaoBasesHashes.FonteUsuario);
 
-    /// <summary>Verificou sem lista: avisa acima do resultado.</summary>
+    /// <summary>Verificou sem lista: avisa acima do resultado, dizendo por quê.</summary>
     public bool MostrarSemLista => EmResultado && !TemListaHashes;
 
+    public string SemListaTexto
+    {
+        get
+        {
+            const string so = "esta verificação achou vírus só pelo comportamento.";
+            if (!S.ChaveMalwareBazaar.Existe)
+            {
+                return "Sem a lista, só acho vírus pelo comportamento.";
+            }
+
+            var est = S.Listas.Estado;
+            return S.Listas.Atualizando ? "A lista de vírus ainda está baixando, então " + so
+                : est.ChaveRecusada ? "O abuse.ch recusou a chave, então " + so
+                : est.UltimoErro is { } e ? $"A lista não baixou ({e.TrimEnd('.')}), então " + so
+                : "A lista de vírus ainda não baixou, então " + so;
+        }
+    }
+
+    public string? SemListaAcaoTexto => !S.ChaveMalwareBazaar.Existe ? "Ligar listas"
+        : S.Listas.Atualizando ? null
+        : S.Listas.Estado.ChaveRecusada ? "Trocar chave"
+        : S.Listas.Estado.UltimoErro is not null ? "Tentar de novo"
+        : "Baixar agora";
+
+    public bool TemSemListaAcao => SemListaAcaoTexto is not null;
+
+    [RelayCommand]
+    private async Task SemListaAcao()
+    {
+        if (!S.ChaveMalwareBazaar.Existe || S.Listas.Estado.ChaveRecusada)
+        {
+            ChavesAbertas = true;
+            return;
+        }
+
+        await AtualizarListasAsync(true);
+    }
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MostrarChaves))]
+    [NotifyPropertyChangedFor(nameof(MostrarChaves), nameof(MostrarChavesNoTopo))]
     public partial bool ChavesAbertas { get; set; }
 
-    public bool MostrarChaves => Fase is FaseProtecao.Pronta or FaseProtecao.Resultado && (ChavesAbertas || !S.ChaveMalwareBazaar.Existe || !S.Chave.Existe);
+    /// <summary>No pé da tela: primeira vez (falta chave) ou aberto em "Chaves e listas" com a tela pronta.</summary>
+    public bool MostrarChaves => !MostrarChavesNoTopo && Fase is FaseProtecao.Pronta or FaseProtecao.Resultado && (ChavesAbertas || !S.ChaveMalwareBazaar.Existe || !S.Chave.Existe);
+
+    /// <summary>Aberto pelo resultado ("Ligar listas", "Trocar chave"): aparece logo abaixo do resumo, onde a pessoa está olhando.</summary>
+    public bool MostrarChavesNoTopo => EmResultado && ChavesAbertas;
 
     [ObservableProperty]
     public partial string? ChaveAbuse { get; set; }
@@ -572,6 +614,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         ListaTexto = "Atualizando a lista de vírus…";
         ListaAtencao = false;
         ListaAcaoTexto = null;
+        AvisarLista();
         var prog = new Progress<string>(t => ListaTexto = t);
         try
         {
@@ -583,8 +626,16 @@ public sealed partial class ProtecaoVM : PaginaVM
         }
 
         AtualizarTextoLista();
+        AvisarLista();
+    }
+
+    private void AvisarLista()
+    {
         OnPropertyChanged(nameof(TemListaHashes));
         OnPropertyChanged(nameof(MostrarSemLista));
+        OnPropertyChanged(nameof(SemListaTexto));
+        OnPropertyChanged(nameof(SemListaAcaoTexto));
+        OnPropertyChanged(nameof(TemSemListaAcao));
     }
 
     private void AtualizarTextoLista()
@@ -677,6 +728,8 @@ public sealed partial class ProtecaoVM : PaginaVM
         ChavesAbertas = false;
         Mensagem = "Chaves salvas.";
         OnPropertyChanged(nameof(MostrarChaves));
+        OnPropertyChanged(nameof(MostrarChavesNoTopo));
+        AvisarLista();
         OnPropertyChanged(nameof(DicaChaveAbuse));
         OnPropertyChanged(nameof(DicaChaveVirusTotal));
         if (!string.IsNullOrEmpty(abuse))
@@ -1193,7 +1246,7 @@ public sealed partial class ProtecaoVM : PaginaVM
             : _naoLidosTotal == 1 ? "1 arquivo não pôde ser lido (em uso ou sem permissão)."
             : $"{ExplicacaoVerificacao.Numero(_naoLidosTotal)} arquivos não puderam ser lidos (em uso, protegidos pelo Windows ou sem permissão)"
               + (_naoLidosTotal > NaoLidos.Count ? $"; mostrando os {NaoLidos.Count} primeiros." : ".");
-        OnPropertyChanged(nameof(MostrarSemLista));
+        AvisarLista();
     }
 
     private void Tirar(AchadoProtecaoVM a, string texto, Func<Task<string?>>? desfazer)
