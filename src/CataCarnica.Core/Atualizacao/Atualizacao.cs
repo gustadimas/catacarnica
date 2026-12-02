@@ -150,14 +150,17 @@ public sealed class ServicoAtualizacao
             }
         }
 
+        string hash;
         await using (var f = File.OpenRead(zip))
         {
-            var hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(f, ct).ConfigureAwait(false));
-            if (!string.Equals(hash, esperado, StringComparison.Ordinal))
-            {
-                File.Delete(zip);
-                throw new InvalidDataException("O download não bateu com a conferência (SHA-256). Nada foi trocado; tente de novo.");
-            }
+            hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(f, ct).ConfigureAwait(false));
+        }
+
+        // Apaga só depois de fechar o arquivo (no Windows, apagar aberto falha).
+        if (!string.Equals(hash, esperado, StringComparison.Ordinal))
+        {
+            File.Delete(zip);
+            throw new InvalidDataException("O download não bateu com a conferência (SHA-256). Nada foi trocado; tente de novo.");
         }
 
         var pasta = Path.Combine(pastaTrabalho, "novo-" + v.Versao.ToString(3));
