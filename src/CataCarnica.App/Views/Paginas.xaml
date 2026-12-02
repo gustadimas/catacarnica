@@ -328,6 +328,245 @@
     </ScrollViewer>
   </DataTemplate>
 
+  <!-- ===================== OTIMIZAR PARA JOGOS (DESIGN.md 2026-12-01, docs/design/estados.md §6) ===================== -->
+  <DataTemplate x:Key="ChipsItemTpl" DataType="{x:Type vm:ItemOtimizarVM}">
+    <WrapPanel>
+      <TextBlock FontWeight="SemiBold" Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center" />
+      <Border Style="{StaticResource Chip}" Background="{StaticResource AmbarFundo}" Visibility="{Binding ReduzProtecao, Converter={StaticResource BoolVisivel}}">
+        <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Ambar}" Text="menos proteção" />
+      </Border>
+      <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding PedeReiniciar, Converter={StaticResource BoolVisivel}}">
+        <TextBlock FontSize="12" Text="pede reiniciar" />
+      </Border>
+      <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding GanhoPequeno, Converter={StaticResource BoolVisivel}}">
+        <TextBlock FontSize="12" Text="ganho pequeno" />
+      </Border>
+      <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding SemDesfazer, Converter={StaticResource BoolVisivel}}">
+        <TextBlock FontSize="12" Text="sem desfazer" />
+      </Border>
+      <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding NaoDeuParaVer, Converter={StaticResource BoolVisivel}}">
+        <TextBlock FontSize="12" Text="não deu para ver" />
+      </Border>
+    </WrapPanel>
+  </DataTemplate>
+
+  <DataTemplate x:Key="ItemCorrigirTpl" DataType="{x:Type vm:ItemOtimizarVM}">
+    <DockPanel Margin="16,8,16,10">
+      <CheckBox DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,10,0" IsChecked="{Binding Marcado}" AutomationProperties.Name="{Binding Titulo}" />
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChipsItemTpl}" Focusable="False" />
+        <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="{Binding Frase}" />
+      </StackPanel>
+    </DockPanel>
+  </DataTemplate>
+
+  <DataTemplate x:Key="ItemInfoTpl" DataType="{x:Type vm:ItemOtimizarVM}">
+    <DockPanel Margin="16,8,16,10">
+      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Content="{Binding TextoRota}"
+              Command="{Binding DataContext.AbrirRotaCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding Rota}"
+              Visibility="{Binding Rota, Converter={StaticResource NaoNuloVisivel}}" />
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChipsItemTpl}" Focusable="False" />
+        <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="{Binding Frase}" />
+        <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Passos}" Focusable="False" Visibility="{Binding TemPassos, Converter={StaticResource BoolVisivel}}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock TextWrapping="Wrap" Margin="0,1"><Run Text="• " /><Run Text="{Binding Mode=OneWay}" /></TextBlock>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DockPanel>
+  </DataTemplate>
+
+  <DataTemplate x:Key="ItemAplicadoTpl" DataType="{x:Type vm:ItemOtimizarVM}">
+    <StackPanel Margin="16,8,16,10">
+      <TextBlock FontWeight="SemiBold" Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" />
+      <TextBlock TextWrapping="Wrap" Text="{Binding Resultado}" Opacity="0.85" Visibility="{Binding ResultadoRuim, Converter={StaticResource BoolInvisivel}}" />
+      <TextBlock TextWrapping="Wrap" Text="{Binding Resultado}" Foreground="{StaticResource Vermelho}" Visibility="{Binding ResultadoRuim, Converter={StaticResource BoolVisivel}}" />
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate x:Key="LimiteJogoTpl" DataType="{x:Type vm:OtimizarVM}">
+    <Border Style="{StaticResource Cartao}" BorderBrush="{StaticResource Petroleo}" BorderThickness="1" Background="{StaticResource PetroleoFundo}">
+      <StackPanel>
+        <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Petroleo}" Text="O que mais segura seu jogo hoje" />
+        <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding LimiteTitulo}" />
+        <TextBlock TextWrapping="Wrap" Text="{Binding LimiteFrase}" />
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type vm:OtimizarVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
+      <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Otimizar para jogos" />
+        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12" Text="Vê o que no Windows atrapalha o FPS e corrige com um clique. Dá para desfazer tudo."
+                   Visibility="{Binding EmPronta, Converter={StaticResource BoolVisivel}}" />
+
+        <Border Style="{StaticResource Faixa}" Background="{StaticResource AmbarFundo}" Visibility="{Binding Mensagem, Converter={StaticResource NaoNuloVisivel}}">
+          <TextBlock TextWrapping="Wrap" Text="{Binding Mensagem}" />
+        </Border>
+
+        <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding DesfeitoTexto, Converter={StaticResource NaoNuloVisivel}}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
+            <StackPanel>
+              <TextBlock FontSize="17" FontWeight="SemiBold" Text="Desfeito" />
+              <TextBlock TextWrapping="Wrap" Text="{Binding DesfeitoTexto}" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+
+        <!-- Antes de verificar -->
+        <Border Style="{StaticResource Cartao}" Visibility="{Binding EmPronta, Converter={StaticResource BoolVisivel}}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource TituloCartao}" Text="Verificar o Windows para jogos" />
+            <TextBlock Style="{StaticResource Nota}" Text="Leva poucos segundos e não muda nada. Depois você escolhe o que corrigir." />
+            <Button HorizontalAlignment="Left" Margin="0,8,0,0" Padding="20,8" FontWeight="SemiBold"
+                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Content="Verificar agora" Command="{Binding VerificarAgoraCommand}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Verificando -->
+        <Border Style="{StaticResource Cartao}" Visibility="{Binding EmVerificando, Converter={StaticResource BoolVisivel}}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource TituloCartao}" Text="Verificando…" />
+            <TextBlock Text="{Binding PassoTexto}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <ProgressBar Height="6" IsIndeterminate="True" AutomationProperties.Name="Verificando" />
+            <TextBlock Margin="0,6,0,0" Opacity="0.8" Text="Ainda verificando…" Visibility="{Binding Demorando, Converter={StaticResource BoolVisivel}}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Resultado -->
+        <StackPanel Visibility="{Binding MostrarLista, Converter={StaticResource BoolVisivel}}">
+          <DockPanel Margin="0,-6,0,10">
+            <Button DockPanel.Dock="Right" Content="Verificar de novo" Command="{Binding VerificarAgoraCommand}" />
+            <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="{Binding VerificadoEm}" />
+          </DockPanel>
+
+          <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding TudoCerto, Converter={StaticResource BoolVisivel}}">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
+              <StackPanel>
+                <TextBlock FontSize="17" FontWeight="SemiBold" Text="O Windows já está pronto para jogar" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding TudoCertoTexto}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource LimiteJogoTpl}" Focusable="False" />
+
+          <StackPanel Visibility="{Binding TemCorrigir, Converter={StaticResource BoolVisivel}}">
+            <DockPanel Margin="0,4,0,6">
+              <TextBlock DockPanel.Dock="Right" VerticalAlignment="Bottom" Opacity="0.75" Text="Desmarque o que não quiser" />
+              <TextBlock Style="{StaticResource Subtitulo}" Margin="0" Text="{Binding TituloCorrigir}" />
+            </DockPanel>
+            <Border Style="{StaticResource Cartao}" Padding="0,4">
+              <ItemsControl ItemsSource="{Binding GruposCorrigir}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:GrupoOtimizarVM}">
+                    <StackPanel>
+                      <TextBlock Margin="16,8,16,0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{Binding Nome}" />
+                      <ItemsControl ItemsSource="{Binding Itens}" ItemTemplate="{StaticResource ItemCorrigirTpl}" Focusable="False" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+            <WrapPanel Margin="0,0,0,16">
+              <Button Margin="0,0,12,0" Padding="20,8" MinWidth="210" FontWeight="SemiBold"
+                      Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                      Content="{Binding TextoAplicar}" Command="{Binding AplicarCommand}" IsEnabled="{Binding PodeAplicar}" />
+              <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="Dá para desfazer tudo depois, mesmo fechando o app." />
+            </WrapPanel>
+          </StackPanel>
+
+          <StackPanel Visibility="{Binding TemVoceFaz, Converter={StaticResource BoolVisivel}}">
+            <TextBlock Style="{StaticResource Subtitulo}" Text="{Binding TituloVoceFaz}" />
+            <Border Style="{StaticResource Cartao}" Padding="0,4">
+              <ItemsControl ItemsSource="{Binding VoceFaz}" ItemTemplate="{StaticResource ItemInfoTpl}" Focusable="False" />
+            </Border>
+          </StackPanel>
+
+          <StackPanel Visibility="{Binding TemNaoDeuParaVer, Converter={StaticResource BoolVisivel}}">
+            <TextBlock Style="{StaticResource Subtitulo}" Text="{Binding TituloNaoDeuParaVer}" />
+            <Border Style="{StaticResource Cartao}" Padding="0,4">
+              <ItemsControl ItemsSource="{Binding NaoDeuParaVer}" ItemTemplate="{StaticResource ItemInfoTpl}" Focusable="False" />
+            </Border>
+          </StackPanel>
+
+          <Border Style="{StaticResource Cartao}" Padding="0,4">
+            <StackPanel>
+              <DockPanel Margin="16,6">
+                <Button DockPanel.Dock="Right" Content="{Binding TextoMostrarCertos}" Command="{Binding AlternarCertosCommand}" />
+                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding TituloCertos}" />
+              </DockPanel>
+              <ItemsControl ItemsSource="{Binding Certos}" ItemTemplate="{StaticResource ItemInfoTpl}" Focusable="False"
+                            Visibility="{Binding MostrarCertos, Converter={StaticResource BoolVisivel}}" />
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Cartao}" Padding="0,4">
+            <StackPanel>
+              <DockPanel Margin="16,6">
+                <Button DockPanel.Dock="Right" Content="{Binding TextoMostrarDicas}" Command="{Binding AlternarDicasCommand}" />
+                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="No Valorant, confira (4 dicas)" />
+              </DockPanel>
+              <ItemsControl Margin="16,0,16,8" ItemsSource="{Binding Dicas}" Focusable="False" Visibility="{Binding MostrarDicas, Converter={StaticResource BoolVisivel}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock TextWrapping="Wrap" Margin="0,3" Opacity="0.85" Text="{Binding Mode=OneWay}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Aplicado -->
+        <StackPanel Visibility="{Binding EmAplicado, Converter={StaticResource BoolVisivel}}">
+          <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
+              <StackPanel>
+                <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding AplicadoTitulo}" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding AplicadoTexto}" />
+                <WrapPanel Margin="0,10,0,0" Visibility="{Binding PedeReiniciar, Converter={StaticResource BoolVisivel}}">
+                  <Button Margin="0,0,10,0" Content="Reiniciar agora" Command="{Binding ReiniciarAgoraCommand}" />
+                  <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="ou deixe para a próxima vez que desligar" />
+                </WrapPanel>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Style="{StaticResource Cartao}" Padding="0,4">
+            <ItemsControl ItemsSource="{Binding Aplicados}" ItemTemplate="{StaticResource ItemAplicadoTpl}" Focusable="False" />
+          </Border>
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource LimiteJogoTpl}" Focusable="False" />
+          <Button HorizontalAlignment="Left" Margin="0,0,0,12" Content="Verificar de novo" Command="{Binding VerificarAgoraCommand}" />
+        </StackPanel>
+
+        <!-- Desfazer -->
+        <Border Style="{StaticResource Faixa}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding TemDesfazer, Converter={StaticResource BoolVisivel}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Content="Desfazer tudo" Command="{Binding DesfazerTudoCommand}" />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding DesfazerTexto}" />
+          </DockPanel>
+        </Border>
+
+        <!-- Modo partida -->
+        <Border Style="{StaticResource Cartao}">
+          <StackPanel>
+            <CheckBox FontWeight="SemiBold" Content="Modo partida" IsChecked="{Binding ModoPartida}" />
+            <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0"
+                       Text="Com o CataCarniça aberto, quando o Valorant abrir eu fecho os programas pesados pelo X da janela. Discord e outros de conversa ficam abertos. Só olho a lista de programas; o jogo não é tocado." />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
   <!-- ===================== 3 · DESEMPENHO ===================== -->
   <DataTemplate x:Key="MedidorTpl" DataType="{x:Type vm:MedidorVM}">
     <Border Style="{StaticResource Cartao}">
@@ -412,7 +651,6 @@
               <StackPanel Margin="0,12,0,0" Visibility="{Binding TemGravacaoPronta, Converter={StaticResource BoolVisivel}}">
                 <TextBlock TextWrapping="Wrap" Text="{Binding GravacaoPronta}" />
                 <WrapPanel Margin="0,8,0,0">
-                  <Button Margin="0,0,8,0" Content="Comparar com outra" Command="{Binding CompararComOutraCommand}" />
                   <Button Content="Abrir pasta" Command="{Binding AbrirPastaGravacoesCommand}" />
                 </WrapPanel>
               </StackPanel>
@@ -631,25 +869,15 @@
       <StackPanel>
         <TextBlock Style="{StaticResource TituloPagina}" Text="Verificação avançada" />
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
-        <WrapPanel>
-          <TextBlock VerticalAlignment="Center" Margin="0,0,8,8" Text="Motor:" />
-          <ComboBox Width="330" Margin="0,0,8,8" ItemsSource="{Binding Motores}" SelectedItem="{Binding MotorEscolhido}" AutomationProperties.Name="Motor de varredura" />
-        </WrapPanel>
         <Border Style="{StaticResource Cartao}">
           <StackPanel>
             <TextBlock FontWeight="SemiBold" Text="{Binding MotorTexto, TargetNullValue='Verificando motor…'}" TextWrapping="Wrap" />
             <TextBlock Style="{StaticResource Nota}" Text="{Binding BaseTexto}" />
-            <TextBlock Style="{StaticResource Nota}" Text="{Binding AvisoMotorProprio}" Visibility="{Binding UsandoMotorProprio, Converter={StaticResource BoolVisivel}}" />
-            <WrapPanel Visibility="{Binding UsandoClamAv, Converter={StaticResource BoolVisivel}}">
-              <Button Margin="0,0,8,8" Content="Verificar motor novamente" Command="{Binding AtualizarMotorCommand}" />
-              <Button Margin="0,0,8,8" Content="Atualizar base (freshclam)" Command="{Binding AtualizarBaseCommand}" />
-              <Button Margin="0,0,8,8" Content="Baixar ClamAV (site oficial)" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaClamAv}" />
-            </WrapPanel>
+            <TextBlock Style="{StaticResource Nota}" Text="{Binding AvisoMotorProprio}" />
           </StackPanel>
         </Border>
 
-        <Expander Header="Listas de vírus conhecidos e AMSI (motor próprio)" Margin="0,0,0,8"
-                  Visibility="{Binding UsandoMotorProprio, Converter={StaticResource BoolVisivel}}">
+        <Expander Header="Listas de vírus conhecidos e AMSI (motor próprio)" Margin="0,0,0,8">
           <StackPanel Margin="8,6,0,0">
             <DataGrid ItemsSource="{Binding Bases}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="120" AutomationProperties.Name="Listas de hashes">
               <DataGrid.Columns>
@@ -999,103 +1227,6 @@
     </ScrollViewer>
   </DataTemplate>
 
-  <!-- ===================== JOGOS ===================== -->
-  <DataTemplate x:Key="ListaCapturas" DataType="{x:Type vm:CapturaVM}">
-    <StackPanel Margin="0,4">
-      <TextBlock FontWeight="SemiBold"><Run Text="{Binding Arquivo, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Esquema, Mode=OneWay}" /></TextBlock>
-      <ComboBox ItemsSource="{Binding Fluxos}" SelectedItem="{Binding Fluxo}" DisplayMemberPath="Grupo" MinWidth="300" HorizontalAlignment="Left" AutomationProperties.Name="Fluxo (processo e swap chain)" />
-      <TextBlock Style="{StaticResource Nota}" Text="{Binding Avisos}" />
-    </StackPanel>
-  </DataTemplate>
-
-  <DataTemplate DataType="{x:Type vm:JogosVM}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
-      <StackPanel>
-        <TextBlock Style="{StaticResource TituloPagina}" Text="Comparar jogos" />
-        <TextBlock Style="{StaticResource Nota}" Text="Importe CSVs do PresentMon (1.7+ e 2.x). Para atribuir ganho, faça 3 capturas de 60–120 s por condição, com uma alteração por rodada." />
-        <WrapPanel>
-          <Button Margin="0,0,8,8" Content="Importar captura(s) _A…" Command="{Binding ImportarACommand}" />
-          <Button Margin="0,0,8,8" Content="Importar captura(s) _B…" Command="{Binding ImportarBCommand}" />
-          <Button Margin="0,0,8,8" Content="Limpar" Command="{Binding LimparCapturasCommand}" />
-          <Button Margin="0,0,8,8" Content="PresentMon (site oficial)" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaPresentMon}" />
-        </WrapPanel>
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition />
-            <ColumnDefinition />
-          </Grid.ColumnDefinitions>
-          <StackPanel>
-            <TextBlock Style="{StaticResource Subtitulo}" Text="A (antes)" />
-            <ItemsControl ItemsSource="{Binding CapturasA}" ItemTemplate="{StaticResource ListaCapturas}" />
-          </StackPanel>
-          <StackPanel Grid.Column="1">
-            <TextBlock Style="{StaticResource Subtitulo}" Text="B (depois)" />
-            <ItemsControl ItemsSource="{Binding CapturasB}" ItemTemplate="{StaticResource ListaCapturas}" />
-          </StackPanel>
-        </Grid>
-
-        <Expander Header="Metadados do teste (condições equivalentes)" Margin="0,8,0,0">
-          <Grid Margin="0,6">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="160" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-              <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-            </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Text="Jogo / versão / trecho" VerticalAlignment="Center" />
-            <TextBox Grid.Row="0" Grid.Column="1" Margin="4" Text="{Binding Jogo}" AutomationProperties.Name="Jogo" />
-            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal">
-              <TextBox Width="120" Margin="4" Text="{Binding VersaoJogo}" AutomationProperties.Name="Versão do jogo" />
-              <TextBox Width="180" Margin="4" Text="{Binding Trecho}" AutomationProperties.Name="Trecho ou replay" />
-            </StackPanel>
-            <TextBlock Grid.Row="1" Grid.Column="1" Text="A" FontWeight="SemiBold" Margin="4,0" />
-            <TextBlock Grid.Row="1" Grid.Column="2" Text="B" FontWeight="SemiBold" Margin="4,0" />
-            <TextBlock Grid.Row="2" Text="Resolução" VerticalAlignment="Center" />
-            <TextBox Grid.Row="2" Grid.Column="1" Margin="4" Text="{Binding ResolucaoA}" AutomationProperties.Name="Resolução A" />
-            <TextBox Grid.Row="2" Grid.Column="2" Margin="4" Text="{Binding ResolucaoB}" AutomationProperties.Name="Resolução B" />
-            <TextBlock Grid.Row="3" Text="Preset" VerticalAlignment="Center" />
-            <TextBox Grid.Row="3" Grid.Column="1" Margin="4" Text="{Binding PresetA}" AutomationProperties.Name="Preset A" />
-            <TextBox Grid.Row="3" Grid.Column="2" Margin="4" Text="{Binding PresetB}" AutomationProperties.Name="Preset B" />
-            <TextBlock Grid.Row="4" Text="Limite de FPS / VSync" VerticalAlignment="Center" />
-            <TextBox Grid.Row="4" Grid.Column="1" Margin="4" Text="{Binding LimiteFpsA}" AutomationProperties.Name="Limite de FPS A" />
-            <TextBox Grid.Row="4" Grid.Column="2" Margin="4" Text="{Binding LimiteFpsB}" AutomationProperties.Name="Limite de FPS B" />
-            <TextBlock Grid.Row="5" Text="Driver de vídeo" VerticalAlignment="Center" />
-            <TextBox Grid.Row="5" Grid.Column="1" Margin="4" Text="{Binding DriverA}" AutomationProperties.Name="Driver A" />
-            <TextBox Grid.Row="5" Grid.Column="2" Margin="4" Text="{Binding DriverB}" AutomationProperties.Name="Driver B" />
-            <TextBlock Grid.Row="6" Text="Mudança aplicada em B" VerticalAlignment="Center" />
-            <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Margin="4" Text="{Binding MudancaB}" AutomationProperties.Name="Mudança aplicada em B" />
-          </Grid>
-        </Expander>
-
-        <StackPanel Orientation="Horizontal" Margin="0,8">
-          <TextBlock Text="Série:" VerticalAlignment="Center" Margin="0,0,8,0" />
-          <ComboBox Width="300" ItemsSource="{Binding Series}" SelectedItem="{Binding SerieEscolhida}" AutomationProperties.Name="Série de tempo" />
-          <Button Margin="8,0" Padding="16,6" Content="_Comparar" Command="{Binding CompararCommand}" />
-        </StackPanel>
-        <Border Style="{StaticResource Cartao}" Height="260">
-          <c:GraficoFrametime SerieA="{Binding SerieGraficoA}" SerieB="{Binding SerieGraficoB}" AutomationProperties.Name="Gráfico de frametime: A em azul-petróleo, B em laranja" />
-        </Border>
-        <DataGrid ItemsSource="{Binding Linhas}" AutoGenerateColumns="False" IsReadOnly="True" AutomationProperties.Name="Métricas">
-          <DataGrid.Columns>
-            <DataGridTextColumn Header="Métrica" Binding="{Binding Metrica}" Width="160" />
-            <DataGridTextColumn Header="A" Binding="{Binding A}" Width="100" />
-            <DataGridTextColumn Header="B" Binding="{Binding B}" Width="100" />
-            <DataGridTextColumn Header="Mudança" Binding="{Binding Delta}" Width="100" />
-            <DataGridTextColumn Header="Leitura" Binding="{Binding Rotulo}" Width="*" />
-          </DataGrid.Columns>
-        </DataGrid>
-        <ItemsControl ItemsSource="{Binding Avisos}" Margin="0,6">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate><TextBlock Style="{StaticResource Nota}" Text="{Binding}" /></DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Style="{StaticResource Nota}" Text="{Binding Formulas}" />
-      </StackPanel>
-    </ScrollViewer>
-  </DataTemplate>
-
   <!-- ===================== AÇÕES ===================== -->
   <DataTemplate DataType="{x:Type vm:AcoesVM}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
@@ -1159,13 +1290,6 @@
             <DataGridTextColumn Header="Detalhe" Binding="{Binding Detalhe}" Width="*" />
           </DataGrid.Columns>
         </DataGrid>
-
-        <TextBlock Style="{StaticResource Subtitulo}" Text="ClamAV" />
-        <StackPanel Orientation="Horizontal">
-          <TextBox MinWidth="360" Text="{Binding PastaClamAv, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Pasta do ClamAV (vazio = detectar automaticamente)" />
-          <Button Margin="8,0" Content="Escolher…" Command="{Binding EscolherPastaClamAvCommand}" />
-        </StackPanel>
-        <TextBlock Style="{StaticResource Nota}" Text="Vazio = detectar em Program Files, no registro ou em C:\ClamAV. A base de assinaturas do app fica na pasta de dados abaixo." />
 
         <TextBlock Style="{StaticResource Subtitulo}" Text="Reputação por hash (opcional)" />
         <TextBlock Style="{StaticResource Nota}" Text="{Binding TextoPrivacidade}" />

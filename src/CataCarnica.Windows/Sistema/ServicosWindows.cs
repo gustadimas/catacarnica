@@ -6,7 +6,6 @@ using System.Text;
 using CataCarnica.Core.Actions;
 using CataCarnica.Core.Reputation;
 using CataCarnica.Windows.Interop;
-using Microsoft.Win32;
 
 namespace CataCarnica.Windows.Sistema;
 
@@ -130,25 +129,6 @@ public static class AbridorWindows
     public static bool ExcluirDaCaptura(nint hwnd) => Nativo.SetWindowDisplayAffinity(hwnd, 0x11);
 
     public static bool RestaurarCaptura(nint hwnd) => Nativo.SetWindowDisplayAffinity(hwnd, 0);
-
-    /// <summary>Pastas candidatas para o ClamAV: configurada, registro HKLM\Software\ClamAV, Program Files, C:\ClamAV.</summary>
-    public static IEnumerable<string?> CandidatasClamAv(string? configurada)
-    {
-        yield return configurada;
-        string? reg = null;
-        try
-        {
-            using var k = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(@"SOFTWARE\ClamAV");
-            reg = k?.GetValue("ConfDir") as string;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
-        {
-        }
-
-        yield return reg;
-        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ClamAV");
-        yield return @"C:\ClamAV";
-    }
 
     public static bool EhAdministrador()
     {

@@ -56,3 +56,21 @@ Cada item: **aplica** (o que a tela mostra), **não aplica** (por quê) ou **per
 
 ## Interação
 Normal, passar o mouse, pressionado, foco do teclado, desligado: vêm do WPF Fluent (design system no código), não são redesenhados por tela.
+
+## 6 · Otimizar para jogos (aprovado em 01/12)
+- Antes de verificar — aplica: abre parada, "Verificar agora" (escolha do Dev: não verifica sozinha).
+- Padrão (resultado) — aplica: cartão "O que mais segura seu jogo hoje", grupos "Dá para corrigir" (caixas marcadas), "Você faz", "Já está certo" (fechado) e "No Valorant, confira" (fechado). Botão principal "Aplicar N correções".
+- Verificando — aplica: passos ✓ ⟳ ○; após 2 s, "Ainda verificando…".
+- Tudo certo — aplica: faixa verde "O Windows já está pronto para jogar"; o cartão do limite continua.
+- Não deu para ler um item — aplica: cinza "Não deu para ver", nunca "errado".
+- Nomes longos (placa, monitor) — aplica: uma linha com reticências.
+- Aplicando — aplica: "Aplicando… 2 de 3" no mesmo botão, mesma largura.
+- Aplicado — aplica: faixa verde + "Desfazer tudo"; item que pede reinício diz "Vale depois de reiniciar o PC". O app nunca reinicia sozinho.
+- Um item falhou — aplica: aviso na linha, "O Windows não deixou mudar. Nada foi alterado aqui."
+- Precisa de administrador — aplica: mesma pergunta Sim/Não/Cancelar da Proteção.
+- Mudou desde a verificação — aplica: não sobrescreve; verifica de novo e avisa na linha.
+- Desfazer tudo — aplica: vale depois de fechar o app (diário em disco); o que a pessoa mudou depois fica como está ("Mantido").
+- Sem internet, outra pessoa — não aplica: tudo local, um usuário. Antes/depois de FPS — fica para a etapa 3.
+- (01/12, pedido do Dev) Itens agrupados por Monitor / Placa de vídeo / Windows / Energia / Sistema. Novos: Painel de Controle NVIDIA (gerenciamento de energia, sincronização vertical forçada, limite de FPS do driver, filtragem de textura, baixa latência informativa), modo de energia do Windows 11 e efeitos visuais. Itens de "ganho pequeno" vêm desmarcados, com etiqueta, e não impedem o "tudo certo". Sem placa NVIDIA, o grupo NVIDIA não aparece; driver ilegível → "Não deu para ver".
+- (01/12) Automação: Integridade de Memória (desmarcada, "menos proteção"; travada pela UEFI → "Você faz") e "Programas pesados" (fecha pelo X, "sem desfazer") entram em "Dá para corrigir". Aplicado com item que pede reinício mostra "Reiniciar agora" (pergunta antes; nunca sozinho).
+- (01/12) Melhorias escolhidas pelo Dev depois da comparação com apps abertos: ponto de restauração antes de aplicar (nota na faixa verde; sem Proteção do Sistema, diz o motivo), NVIDIA só no perfil do Valorant, cartão "Modo partida" (ligado por padrão; aviso cinza no topo quando fecha algo), ClamAV/PresentMon/"Comparar jogos" removidos.

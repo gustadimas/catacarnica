@@ -98,7 +98,5 @@ public abstract partial class PaginaVM : ObservableObject
     public static string RotaGraficos => RotasWindows.Graficos;
     public static string RotaInicializacao => RotasWindows.AppsInicializacao;
     public static string RotaWindowsUpdate => RotasWindows.WindowsUpdate;
-    public static string RotaClamAv => RotasWindows.ClamAvDownload;
-    public static string RotaPresentMon => RotasWindows.PresentMon;
     public static string RotaReparo => RotasWindows.ReparoSfc;
 }

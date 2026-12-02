@@ -25,6 +25,22 @@ public partial class App : Application
             main.IrPara(main.Protecao);
             await main.Protecao.VerificarPcInteiroCommand.ExecuteAsync(null);
         }
+
+        if (e.Args.FirstOrDefault(a => a.StartsWith(OtimizarVM.ArgumentoOtimizar, StringComparison.OrdinalIgnoreCase)) is { } otimizar)
+        {
+            // Reaberto como administrador a partir de "Otimizar para jogos": aplica (ou desfaz) o que a pessoa já tinha pedido.
+            main.IrPara(main.Otimizar);
+            var resto = otimizar[OtimizarVM.ArgumentoOtimizar.Length..];
+            if (resto == OtimizarVM.ArgumentoDesfazer)
+            {
+                await main.Otimizar.AoEntrarAsync();
+                await main.Otimizar.DesfazerTudoCommand.ExecuteAsync(null);
+            }
+            else
+            {
+                await main.Otimizar.VerificarEAplicarAsync(resto.Split(',', StringSplitOptions.RemoveEmptyEntries));
+            }
+        }
     }
 
     protected override async void OnExit(ExitEventArgs e)

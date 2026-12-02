@@ -223,13 +223,13 @@ public class PersistenciaTests
         var relogio = new RelogioFixo(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
         using var repo = new RepositorioLocal(caminhos, relogio);
         Assert.Equal(90, (await repo.CarregarConfiguracoesAsync()).RetencaoHistoricoDias);
-        await repo.SalvarConfiguracoesAsync(new Configuracoes { PastaClamAv = "C:\\ClamAV", ReputacaoAtivada = true });
-        await repo.SalvarConfiguracoesAsync(new Configuracoes { PastaClamAv = "D:\\ClamAV" });
-        Assert.Equal("D:\\ClamAV", (await repo.CarregarConfiguracoesAsync()).PastaClamAv);
+        await repo.SalvarConfiguracoesAsync(new Configuracoes { DiasTemporario = 3, ReputacaoAtivada = true });
+        await repo.SalvarConfiguracoesAsync(new Configuracoes { DiasTemporario = 5 });
+        Assert.Equal(5, (await repo.CarregarConfiguracoesAsync()).DiasTemporario);
         Assert.True(File.Exists(caminhos.Configuracoes + ".bak"));
 
         await File.WriteAllTextAsync(caminhos.Configuracoes, "{corrompido");
-        Assert.Equal("C:\\ClamAV", (await repo.CarregarConfiguracoesAsync()).PastaClamAv);
+        Assert.Equal(3, (await repo.CarregarConfiguracoesAsync()).DiasTemporario);
 
         await repo.RegistrarAsync(new EntradaHistorico(Guid.NewGuid(), TipoRegistro.Varredura, relogio.Agora.AddDays(-100), "velha", "r", null), 30);
         await repo.RegistrarAsync(new EntradaHistorico(Guid.NewGuid(), TipoRegistro.Limpeza, relogio.Agora, "nova", "r", "Concluída"), 30);

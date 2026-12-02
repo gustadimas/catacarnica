@@ -6,7 +6,6 @@ using CataCarnica.Core.Hashing;
 using CataCarnica.Core.History;
 using CataCarnica.Core.Reputation;
 using CataCarnica.Core.Scanning;
-using CataCarnica.Core.Scanning.ClamAv;
 using CataCarnica.Windows.Seguranca;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -138,7 +137,6 @@ public sealed partial class VarreduraVM : PaginaVM
     {
         EscopoAmpliado = S.Configuracoes.PermitirRaizDeVolume;
         _carregandoConfig = true;
-        MotorEscolhido = S.UsandoClamAv ? Motores[1] : Motores[0];
         AmsiAtivo = S.Configuracoes.AmsiAtivo;
         _carregandoConfig = false;
         AtualizarBases();
@@ -152,22 +150,8 @@ public sealed partial class VarreduraVM : PaginaVM
         S.RecarregarMotor();
         var e = await S.MotorAtivo.ObterEstadoAsync(CancellationToken.None);
         MotorDisponivel = e.Disponivel;
-        if (!S.UsandoClamAv)
-        {
-            MotorTexto = $"CataCarniça {e.Versao} (motor próprio: hash conhecido, assinatura, heurística, regras{(S.Configuracoes.AmsiAtivo ? ", AMSI" : string.Empty)})";
-            BaseTexto = e.Mensagem;
-            return;
-        }
-
-        MotorTexto = e.Disponivel ? $"ClamAV {e.Versao} em {S.ClamAv?.Pasta}" : "ClamAV não encontrado neste PC";
-        BaseTexto = e.EstadoBase switch
-        {
-            EstadoBase.Ausente => "Base de assinaturas ausente. ",
-            EstadoBase.Desatualizada => "Base velha. ",
-            EstadoBase.Aviso => "Base com alguns dias. ",
-            EstadoBase.Atualizada => "Base atualizada. ",
-            _ => "Idade da base não verificada. ",
-        } + (e.VersaoBase is { } vb ? $"Versão {vb}, {Formatos.DataHora(e.DataBase)}. " : string.Empty) + e.Mensagem;
+        MotorTexto = $"CataCarniça {e.Versao} (motor próprio: hash conhecido, assinatura, heurística, regras{(S.Configuracoes.AmsiAtivo ? ", AMSI" : string.Empty)})";
+        BaseTexto = e.Mensagem;
     }
 
     [RelayCommand]
@@ -260,7 +244,7 @@ public sealed partial class VarreduraVM : PaginaVM
 
         var feitos = 0;
         var total = enumeracao.Arquivos.Count;
-        Progresso = S.UsandoClamAv ? $"Carregando a base do ClamAV (pode levar de 10 a 30 s)… 0 de {total} itens" : $"Analisando… 0 de {total} itens";
+        Progresso = $"Analisando… 0 de {total} itens";
         var prog = new Progress<ResultadoItem>(r =>
         {
             if (mapa.TryGetValue(r.Caminho, out var vm))
@@ -319,7 +303,7 @@ public sealed partial class VarreduraVM : PaginaVM
         }
 
         Terminar(ct.IsCancellationRequested ? EstadoAcao.Cancelada : EstadoAcao.Parcial,
-            "Somente hash calculado: o ClamAV não está instalado, então nenhum arquivo foi verificado por malware. Escolha o motor próprio do CataCarniça ou instale o ClamAV.");
+            "Somente hash calculado: o motor não ficou pronto, então nenhum arquivo foi verificado por malware.");
     }
 
     private void Terminar(EstadoAcao estado, string resumo)
@@ -403,30 +387,5 @@ public sealed partial class VarreduraVM : PaginaVM
         var r = await motor.VarrerAsync([item.Caminho], null, CancellationToken.None);
         var ri = r.Itens[0];
         item.SegundaOpiniao = $"{EstadoItemTexto.Rotulo(ri.Estado)}" + (ri.Assinatura is { } a ? $": {a}" : string.Empty) + (ri.Motivo is { } m ? $" — {m}" : string.Empty);
-    }
-
-    [RelayCommand]
-    private async Task AtualizarBase()
-    {
-        if (!Confirmar("Executar o freshclam uma vez para baixar a base oficial do ClamAV?\n\nO download vai para a pasta do CataCarniça (%LocalAppData%). Envia ao CDN do ClamAV o IP e a versão do motor. No máximo uma tentativa por hora."))
-        {
-            return;
-        }
-
-        Estado = EstadoAcao.EmAndamento;
-        ProgressoIndeterminado = true;
-        Progresso = "Atualizando a base com o freshclam…";
-        var r = await AtualizadorFreshclam.AtualizarAsync(S.ClamAv, S.Caminhos.ClamAvBase, S.Caminhos.ClamAvConfig, S.Configuracoes.UltimaTentativaFreshclam,
-            S.Executor, RelogioSistema.Instancia, CancellationToken.None);
-        if (r.Estado is not (EstadoAtualizacao.IntervaloMinimo or EstadoAtualizacao.Indisponivel))
-        {
-            await S.SalvarConfiguracoesAsync(S.Configuracoes with { UltimaTentativaFreshclam = DateTimeOffset.Now });
-        }
-
-        ProgressoIndeterminado = false;
-        Progresso = null;
-        Estado = r.Estado is EstadoAtualizacao.Atualizada or EstadoAtualizacao.JaEstavaAtualizada ? EstadoAcao.Concluida : EstadoAcao.Erro;
-        Mensagem = r.Mensagem;
-        await AtualizarMotor();
     }
 }

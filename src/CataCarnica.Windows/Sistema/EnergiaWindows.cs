@@ -16,4 +16,23 @@ public static partial class EnergiaWindows
     /// <summary>Chamar sempre da mesma thread (a da interface) para ligar e desligar.</summary>
     /// <returns>Falso se o Windows recusou o pedido.</returns>
     public static bool ManterAcordado(bool ligar) => SetThreadExecutionState(ligar ? EsContinuous | EsSystemRequired : EsContinuous) != 0;
+
+    /// <summary>Reinicia o Windows (só depois de a pessoa confirmar na tela).</summary>
+    public static bool Reiniciar()
+    {
+        try
+        {
+            using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "shutdown.exe"), "/r /t 5")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            return true;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
 }

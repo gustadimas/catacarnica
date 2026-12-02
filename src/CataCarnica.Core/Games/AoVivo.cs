@@ -365,7 +365,7 @@ public sealed class ApresentadoresAtivos
 /// Grava quadros no formato CSV do PresentMon 2.6.0 com <c>--no_track_display --no_track_gpu --no_track_input</c>,
 /// para que o importador (esquema "V2 unificado") e a comparação A/B leiam a gravação ao vivo sem conversão.
 /// </summary>
-public sealed class GravadorCsvPresentMon : IDisposable
+public sealed class GravadorCsvQuadros : IDisposable
 {
     public const string Cabecalho =
         "Application,ProcessID,SwapChainAddress,PresentRuntime,SyncInterval,PresentFlags,TimeInMs,MsBetweenSimulationStart,MsBetweenPresents," +
@@ -376,7 +376,7 @@ public sealed class GravadorCsvPresentMon : IDisposable
     private readonly Lock _trava = new();
     private bool _encerrado;
 
-    public GravadorCsvPresentMon(TextWriter saida, bool dono = false)
+    public GravadorCsvQuadros(TextWriter saida, bool dono = false)
     {
         ArgumentNullException.ThrowIfNull(saida);
         _saida = saida;
@@ -384,7 +384,7 @@ public sealed class GravadorCsvPresentMon : IDisposable
         _saida.WriteLine(Cabecalho);
     }
 
-    public static GravadorCsvPresentMon CriarArquivo(string caminho) =>
+    public static GravadorCsvQuadros CriarArquivo(string caminho) =>
         new(new StreamWriter(caminho, append: false, new UTF8Encoding(false), bufferSize: 1 << 16), dono: true);
 
     public long Linhas { get; private set; }

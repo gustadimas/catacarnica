@@ -25,9 +25,6 @@ public sealed partial class ConfiguracoesVM : PaginaVM
     public ObservableCollection<LinhaDependencia> Dependencias { get; } = [];
 
     [ObservableProperty]
-    public partial string? PastaClamAv { get; set; }
-
-    [ObservableProperty]
     public partial bool ReputacaoAtivada { get; set; }
 
     [ObservableProperty]
@@ -51,14 +48,13 @@ public sealed partial class ConfiguracoesVM : PaginaVM
 
     public string PoliticaDados =>
         "Tudo fica neste PC, em " + S.Caminhos.Raiz + ". O CataCarniça não tem telemetria, backend, serviço residente nem item de inicialização. " +
-        "Arquivos escaneados, listas de disco, histórico de exclusão e relatórios importados nunca saem do PC. A única saída de rede opcional é a consulta de reputação por SHA-256 e o freshclam quando você pede.";
+        "Arquivos escaneados, listas de disco, histórico de exclusão e relatórios importados nunca saem do PC. A única saída de rede opcional é a consulta de reputação por SHA-256 e o download de listas de vírus conhecidos quando você pede.";
 
     public string Consumo => $"{S.Reputacao.UsadasHoje} de {S.Reputacao.LimiteDiario} consultas usadas hoje (UTC); limite local de 1 consulta a cada 15 s.";
 
     public override async Task AoEntrarAsync()
     {
         var c = S.Configuracoes;
-        PastaClamAv = c.PastaClamAv;
         ReputacaoAtivada = c.ReputacaoAtivada;
         Consentimento = c.ConsentimentoReputacao;
         RetencaoDias = c.RetencaoHistoricoDias;
@@ -85,23 +81,13 @@ public sealed partial class ConfiguracoesVM : PaginaVM
     {
         Dependencias.Clear();
         S.RecarregarMotor();
-        var m = await S.MotorClamAv.ObterEstadoAsync(CancellationToken.None);
-        Dependencias.Add(new("ClamAV (clamscan)", m.Disponivel ? "Disponível" : "Indisponível", m.Disponivel ? $"{m.Versao} em {S.ClamAv?.Pasta}. {m.Mensagem}" : m.Mensagem));
+        var m = await S.MotorProprio.ObterEstadoAsync(CancellationToken.None);
+        Dependencias.Add(new("Motor próprio do CataCarniça", m.Disponivel ? "Disponível" : "Indisponível", m.Mensagem));
         var mp = LeitorDefender.LocalizarMpCmdRun();
         Dependencias.Add(new("Microsoft Defender (MpCmdRun)", mp is null ? "Não encontrado" : "Encontrado", mp ?? "Segunda opinião local indisponível."));
         Dependencias.Add(new("VirusTotal (opcional)", S.Chave.Existe && Consentimento && ReputacaoAtivada ? "Configurado" : "Desligado", Consumo));
-        Dependencias.Add(new("PresentMon (opcional)", "Importação de CSV", "A captura ativa não faz parte desta versão; importe o CSV gerado pelo PresentMon."));
-        Dependencias.Add(new("Sensores ao vivo", "Fora desta versão", "Sem driver próprio; importe relatórios do HWMonitor ou CPU-Z."));
-    }
-
-    [RelayCommand]
-    private void EscolherPastaClamAv()
-    {
-        var d = new OpenFolderDialog { Title = "Pasta onde está o clamscan.exe (instalação oficial do ClamAV)" };
-        if (d.ShowDialog() == true)
-        {
-            PastaClamAv = d.FolderName;
-        }
+        Dependencias.Add(new("FPS ao vivo", "Próprio", "Leitura dos quadros pelo próprio Windows (ETW), sem programa externo."));
+        Dependencias.Add(new("Sensores ao vivo", "Próprios", "Contadores do Windows e bibliotecas dos drivers de vídeo (NVIDIA, AMD, Intel)."));
     }
 
     [RelayCommand]
@@ -115,7 +101,6 @@ public sealed partial class ConfiguracoesVM : PaginaVM
 
         await S.SalvarConfiguracoesAsync(S.Configuracoes with
         {
-            PastaClamAv = string.IsNullOrWhiteSpace(PastaClamAv) ? null : PastaClamAv,
             ReputacaoAtivada = ReputacaoAtivada,
             ConsentimentoReputacao = Consentimento,
             RetencaoHistoricoDias = Math.Clamp(RetencaoDias, 1, 3650),

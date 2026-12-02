@@ -18,7 +18,7 @@ public sealed class CapturaJogoAoVivo : IDisposable
     private readonly RastreadorPresent _rastreador;
     private readonly ConcurrentDictionary<uint, string> _nomes = new();
     private RealtimeSession? _sessao;
-    private GravadorCsvPresentMon? _gravador;
+    private GravadorCsvQuadros? _gravador;
     private long _alvo = -1;
 
     public CapturaJogoAoVivo()
@@ -119,7 +119,7 @@ public sealed class CapturaJogoAoVivo : IDisposable
 
     public void IniciarGravacao(string caminho)
     {
-        var novo = GravadorCsvPresentMon.CriarArquivo(caminho);
+        var novo = GravadorCsvQuadros.CriarArquivo(caminho);
         Interlocked.Exchange(ref _gravador, novo)?.Dispose();
     }
 

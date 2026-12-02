@@ -1,0 +1,393 @@
+using CataCarnica.Core.Actions;
+using CataCarnica.Core.Otimizacao;
+using Xunit;
+
+namespace CataCarnica.Tests;
+
+internal sealed class RegistroFalso : IRegistroAjustes
+{
+    public Dictionary<string, ValorRegistro> Valores { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool NegarMaquina { get; set; }
+
+    private static string K(Colmeia c, string chave, string nome) => OtimizadorJogos.AlvoRegistro(c, chave, nome);
+
+    public ValorRegistro? Ler(Colmeia colmeia, string chave, string nome) => Valores.GetValueOrDefault(K(colmeia, chave, nome));
+
+    public void Gravar(Colmeia colmeia, string chave, string nome, ValorRegistro valor)
+    {
+        if (NegarMaquina && colmeia == Colmeia.Maquina)
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        Valores[K(colmeia, chave, nome)] = valor;
+    }
+
+    public void Apagar(Colmeia colmeia, string chave, string nome) => Valores.Remove(K(colmeia, chave, nome));
+
+    public void Por(Colmeia c, string chave, string nome, ValorRegistro v) => Valores[K(c, chave, nome)] = v;
+}
+
+internal sealed class MonitoresFalsos : IMonitores
+{
+    public List<MonitorInfo> Lista { get; } = [new(@"\\.\DISPLAY1", "AOC 24G2 Gaming Monitor (DisplayPort)", 1920, 1080, 60, 75, true)];
+
+    public IReadOnlyList<MonitorInfo> Listar() => Lista.ToList();
+
+    public bool DefinirHz(string dispositivo, int hz)
+    {
+        var i = Lista.FindIndex(m => m.Dispositivo == dispositivo);
+        if (i < 0 || hz > Lista[i].HzMaximo)
+        {
+            return false;
+        }
+
+        Lista[i] = Lista[i] with { HzAtual = hz };
+        return true;
+    }
+}
+
+internal sealed class PlanosFalsos : IPlanosEnergia
+{
+    public Guid? Ativo { get; set; } = OtimizadorJogos.PlanoEquilibrado;
+
+    public Task<(IReadOnlyList<PlanoEnergia> Planos, Guid? Ativo)> LerAsync(CancellationToken ct) =>
+        Task.FromResult<(IReadOnlyList<PlanoEnergia>, Guid?)>((
+            [new(OtimizadorJogos.PlanoEquilibrado, "Equilibrado", Ativo == OtimizadorJogos.PlanoEquilibrado),
+             new(OtimizadorJogos.PlanoEconomia, "Economia de energia", Ativo == OtimizadorJogos.PlanoEconomia)], Ativo));
+
+    public Task<bool> AtivarAsync(Guid plano, CancellationToken ct)
+    {
+        Ativo = plano;
+        return Task.FromResult(true);
+    }
+}
+
+internal sealed class NvidiaFalsa : IDriverNvidia
+{
+    public Dictionary<uint, uint> Valores { get; } = [];
+
+    public Dictionary<uint, uint> Globais { get; } = [];
+
+    public bool Disponivel { get; set; } = true;
+
+    public uint? LerGlobal(uint id) => Globais.TryGetValue(id, out var v) ? v : null;
+
+    public bool Admin { get; set; } = true;
+
+    public uint? Ler(uint id) => Valores.TryGetValue(id, out var v) ? v : null;
+
+    public void Gravar(uint id, uint valor)
+    {
+        if (!Admin)
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        Valores[id] = valor;
+    }
+}
+
+internal sealed class ProgramasFalsos : IProgramas
+{
+    public List<string> Fechados { get; } = [];
+
+    public Task<int> FecharAsync(IReadOnlyCollection<string> processos, CancellationToken ct)
+    {
+        Fechados.AddRange(processos);
+        return Task.FromResult(processos.Count);
+    }
+}
+
+public sealed class OtimizacaoJogosTests
+{
+    private const string Exe = @"C:\Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe";
+    private static readonly DateTimeOffset Agora = new(2026, 12, 1, 14, 20, 0, TimeSpan.FromHours(-3));
+
+    private readonly RegistroFalso _reg = new();
+    private readonly MonitoresFalsos _mon = new();
+    private readonly PlanosFalsos _planos = new();
+
+    public OtimizacaoJogosTests()
+    {
+        _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveVersao, "CurrentBuildNumber", ValorRegistro.DeTexto("26100"));
+    }
+
+    private OtimizadorJogos Novo() => new(_reg, _mon, _planos, new RelogioFixo(Agora));
+
+    private FotoJogo Foto(int saidasRtx = 1, int saidasIgpu = 0, int? ram = 3200, string? exe = Exe, DateTime? driver = null) => new(
+        [
+            new("NVIDIA GeForce RTX 4060 Ti", PlacaVideo.Nvidia, 8L << 30, saidasRtx, driver ?? new DateTime(2026, 10, 2), "32.0.15.8180"),
+            new("AMD Radeon(TM) Graphics", PlacaVideo.Amd, 512L << 20, saidasIgpu, new DateTime(2025, 3, 1), "31.0.21"),
+        ],
+        _mon.Listar(), ram, 4, exe, [], Agora);
+
+    private static ItemJogo Item(VerificacaoJogo v, string id) => v.Itens.Single(i => i.Id == id);
+
+    [Fact]
+    public async Task PcDoDev_MonitorEm60_Corrigivel_E_LimiteEhMonitor()
+    {
+        var v = await Novo().VerificarAsync(Foto(), TestContext.Current.CancellationToken);
+
+        var mon = Item(v, @"monitor:\\.\DISPLAY1");
+        Assert.Equal(GrupoItem.Corrigir, mon.Grupo);
+        Assert.Contains("60 Hz", mon.Frase, StringComparison.Ordinal);
+        Assert.Equal("Monitor em 60 Hz", v.Limite.Titulo);
+        Assert.Equal(GrupoItem.Corrigir, Item(v, "janela").Grupo);
+        Assert.Equal(GrupoItem.Corrigir, Item(v, "gpu-valorant").Grupo);
+        Assert.Equal(GrupoItem.Certo, Item(v, "modo-jogo").Grupo);
+        Assert.Equal(GrupoItem.Certo, Item(v, "cabo").Grupo);
+        Assert.Equal(GrupoItem.Certo, Item(v, "ram").Grupo);
+    }
+
+    [Fact]
+    public async Task Monitor75_NoMaximo_LimiteExplicaOs75Hz()
+    {
+        _mon.Lista[0] = _mon.Lista[0] with { HzAtual = 75 };
+        var v = await Novo().VerificarAsync(Foto(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(GrupoItem.Certo, Item(v, @"monitor:\\.\DISPLAY1").Grupo);
+        Assert.Equal("Monitor de 75 Hz", v.Limite.Titulo);
+        Assert.Contains("75 quadros", v.Limite.Frase, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CaboNaPlacaMae_ViraVoceFaz_E_Limite()
+    {
+        var v = await Novo().VerificarAsync(Foto(saidasRtx: 0, saidasIgpu: 1), TestContext.Current.CancellationToken);
+
+        Assert.Equal(GrupoItem.VoceFaz, Item(v, "cabo").Grupo);
+        Assert.Equal("Cabo do monitor na placa-mãe", v.Limite.Titulo);
+    }
+
+    [Theory]
+    [InlineData(2133, GrupoItem.VoceFaz)]
+    [InlineData(1066, GrupoItem.VoceFaz)]
+    [InlineData(1600, GrupoItem.Certo)]
+    [InlineData(2933, GrupoItem.Certo)]
+    [InlineData(null, GrupoItem.NaoDeuParaVer)]
+    public async Task Ram(int? mt, GrupoItem esperado)
+    {
+        var v = await Novo().VerificarAsync(Foto(ram: mt), TestContext.Current.CancellationToken);
+        Assert.Equal(esperado, Item(v, "ram").Grupo);
+    }
+
+    [Fact]
+    public async Task SemValorant_NaoDeuParaVer_NoWindows10_SemItemDeJanela()
+    {
+        _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveVersao, "CurrentBuildNumber", ValorRegistro.DeTexto("19045"));
+        var v = await Novo().VerificarAsync(Foto(exe: null), TestContext.Current.CancellationToken);
+
+        Assert.Equal(GrupoItem.NaoDeuParaVer, Item(v, "gpu-valorant").Grupo);
+        Assert.DoesNotContain(v.Itens, i => i.Id == "janela");
+    }
+
+    [Fact]
+    public async Task Aplicar_Mescla_PreferenciasDoWindows_SemPerderOutras()
+    {
+        _reg.Por(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, OtimizadorJogos.NomeGlobalDx, ValorRegistro.DeTexto("VRROptimizeEnable=0;"));
+        var o = Novo();
+        var diario = new DiarioOtimizacao([]);
+        var r = await o.AplicarAsync(["janela", "gpu-valorant"], Foto(), diario, null, TestContext.Current.CancellationToken);
+
+        Assert.All(r, x => Assert.Equal(ResultadoAplicar.Aplicado, x.Resultado));
+        Assert.Equal("VRROptimizeEnable=0;SwapEffectUpgradeEnable=1;",
+            _reg.Ler(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, OtimizadorJogos.NomeGlobalDx)!.Dados);
+        Assert.Equal("GpuPreference=2;", _reg.Ler(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, Exe)!.Dados);
+        Assert.Equal(2, diario.Mudancas.Count);
+    }
+
+    [Fact]
+    public async Task AplicarTudo_DepoisDesfazerTudo_VoltaExatamenteAoQueEra()
+    {
+        _reg.Por(Colmeia.Usuario, OtimizadorJogos.ChaveGameBar, "AutoGameModeEnabled", ValorRegistro.DeDword(0));
+        _reg.Por(Colmeia.Usuario, OtimizadorJogos.ChaveGameDvr, "HistoricalCaptureEnabled", ValorRegistro.DeDword(1));
+        _reg.Por(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, OtimizadorJogos.NomeGlobalDx, ValorRegistro.DeTexto("VRROptimizeEnable=0;"));
+        _planos.Ativo = OtimizadorJogos.PlanoEconomia;
+        var antes = new Dictionary<string, ValorRegistro>(_reg.Valores);
+        var o = Novo();
+        var ct = TestContext.Current.CancellationToken;
+
+        var v = await o.VerificarAsync(Foto(), ct);
+        var ids = v.Grupo(GrupoItem.Corrigir).Select(i => i.Id).ToList();
+        Assert.Equal(6, ids.Count);
+        var diario = new DiarioOtimizacao([]);
+        var r = await o.AplicarAsync(ids, Foto(), diario, null, ct);
+        Assert.All(r, x => Assert.Equal(ResultadoAplicar.Aplicado, x.Resultado));
+        Assert.True((await o.VerificarAsync(Foto(), ct)).TudoCerto);
+        Assert.Equal(75, _mon.Lista[0].HzAtual);
+
+        var d = await o.DesfazerTudoAsync(diario, ct);
+
+        Assert.All(d, x => Assert.Equal(ResultadoDesfazer.Voltou, x.Resultado));
+        Assert.Empty(diario.Mudancas);
+        Assert.Equal(antes.OrderBy(k => k.Key), _reg.Valores.OrderBy(k => k.Key));
+        Assert.Equal(60, _mon.Lista[0].HzAtual);
+        Assert.Equal(OtimizadorJogos.PlanoEconomia, _planos.Ativo);
+    }
+
+    [Fact]
+    public async Task MudouDesdeAVerificacao_NaoMexe()
+    {
+        var o = Novo();
+        var ct = TestContext.Current.CancellationToken;
+        var v = await o.VerificarAsync(Foto(), ct);
+        Assert.Equal(GrupoItem.Corrigir, Item(v, "janela").Grupo);
+        _reg.Por(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, OtimizadorJogos.NomeGlobalDx, ValorRegistro.DeTexto("SwapEffectUpgradeEnable=1;"));
+
+        var diario = new DiarioOtimizacao([]);
+        var r = await o.AplicarAsync(["janela"], Foto(), diario, null, ct);
+
+        Assert.Equal(ResultadoAplicar.MudouDesdeVerificacao, r.Single().Resultado);
+        Assert.Empty(diario.Mudancas);
+    }
+
+    [Fact]
+    public async Task Desfazer_NaoPisaNoQueAPessoaMudouDepois()
+    {
+        _reg.Por(Colmeia.Usuario, OtimizadorJogos.ChaveGameBar, "AutoGameModeEnabled", ValorRegistro.DeDword(0));
+        var o = Novo();
+        var ct = TestContext.Current.CancellationToken;
+        var diario = new DiarioOtimizacao([]);
+        await o.AplicarAsync(["modo-jogo"], Foto(), diario, null, ct);
+        _reg.Por(Colmeia.Usuario, OtimizadorJogos.ChaveGameBar, "AutoGameModeEnabled", ValorRegistro.DeDword(7));
+
+        var d = await o.DesfazerTudoAsync(diario, ct);
+
+        Assert.Equal(ResultadoDesfazer.MudouDepois, d.Single().Resultado);
+        Assert.Equal(7, _reg.Ler(Colmeia.Usuario, OtimizadorJogos.ChaveGameBar, "AutoGameModeEnabled")!.ComoDword);
+    }
+
+    [Fact]
+    public async Task Hags_SemAdmin_PedeAdmin_E_NaoEntraNoDiario()
+    {
+        _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveHags, "HwSchMode", ValorRegistro.DeDword(1));
+        _reg.NegarMaquina = true;
+        var diario = new DiarioOtimizacao([]);
+        var r = await Novo().AplicarAsync(["hags"], Foto(), diario, null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ResultadoAplicar.PrecisaAdmin, r.Single().Resultado);
+        Assert.Empty(diario.Mudancas);
+    }
+
+    [Fact]
+    public async Task Diario_SobreviveAoFecharOApp()
+    {
+        using var pasta = new PastaTemporaria();
+        var caminho = Path.Combine(pasta.Caminho, "otimizacao-jogos.json");
+        var ct = TestContext.Current.CancellationToken;
+        var diario = new DiarioOtimizacao([new("modo-jogo", TipoMudanca.Registro, "U|a|b", null, "D:1", Agora)]);
+
+        await OtimizadorJogos.SalvarDiarioAsync(caminho, diario, ct);
+        var lido = await OtimizadorJogos.CarregarDiarioAsync(caminho, ct);
+
+        Assert.Equal(diario.Mudancas, lido.Mudancas);
+        Assert.Empty((await OtimizadorJogos.CarregarDiarioAsync(Path.Combine(pasta.Caminho, "nao-existe.json"), ct)).Mudancas);
+    }
+
+    [Fact]
+    public async Task Nvidia_EnergiaEVsyncForcado_AplicaEDesfaz_TexturaVemDesmarcada()
+    {
+        var nv = new NvidiaFalsa();
+        nv.Globais[AjustesNvidia.EnergiaId] = AjustesNvidia.EnergiaPadrao;
+        nv.Globais[AjustesNvidia.VsyncId] = AjustesNvidia.VsyncForcado;
+        var o = new OtimizadorJogos(_reg, _mon, _planos, new RelogioFixo(Agora), nv);
+        var ct = TestContext.Current.CancellationToken;
+
+        var v = await o.VerificarAsync(Foto(), ct);
+        Assert.Equal(GrupoItem.Corrigir, Item(v, "nv-energia").Grupo);
+        Assert.True(Item(v, "nv-energia").MarcadoPorPadrao);
+        Assert.Equal(GrupoItem.Corrigir, Item(v, "nv-vsync").Grupo);
+        Assert.Equal(GrupoItem.Certo, Item(v, "nv-limite").Grupo);
+        Assert.False(Item(v, "nv-textura").MarcadoPorPadrao);
+        Assert.Equal(CategoriaItem.PlacaVideo, Item(v, "nv-vsync").Categoria);
+
+        var diario = new DiarioOtimizacao([]);
+        var r = await o.AplicarAsync(["nv-energia", "nv-vsync", "nv-textura"], Foto(), diario, null, ct);
+        Assert.All(r, x => Assert.Equal(ResultadoAplicar.Aplicado, x.Resultado));
+        Assert.Equal(AjustesNvidia.EnergiaMaximo, nv.Valores[AjustesNvidia.EnergiaId]);
+        Assert.Equal(AjustesNvidia.VsyncDoJogo, nv.Valores[AjustesNvidia.VsyncId]);
+
+        Assert.Equal(AjustesNvidia.VsyncForcado, nv.Globais[AjustesNvidia.VsyncId]);
+
+        var d = await o.DesfazerTudoAsync(diario, ct);
+        Assert.All(d, x => Assert.Equal(ResultadoDesfazer.Voltou, x.Resultado));
+        Assert.Equal(AjustesNvidia.EnergiaPadrao, nv.Valores[AjustesNvidia.EnergiaId]);
+        Assert.Equal(AjustesNvidia.VsyncForcado, nv.Valores[AjustesNvidia.VsyncId]);
+        Assert.Equal(AjustesNvidia.TexturaQualidade, nv.Valores[AjustesNvidia.TexturaId]);
+    }
+
+    [Fact]
+    public async Task Nvidia_SemAdmin_PedeAdmin_E_SemPlacaNvidia_NemAparece()
+    {
+        var nv = new NvidiaFalsa { Admin = false };
+        var o = new OtimizadorJogos(_reg, _mon, _planos, new RelogioFixo(Agora), nv);
+        var ct = TestContext.Current.CancellationToken;
+        var r = await o.AplicarAsync(["nv-energia"], Foto(), new DiarioOtimizacao([]), null, ct);
+        Assert.Equal(ResultadoAplicar.PrecisaAdmin, r.Single().Resultado);
+
+        var semNvidia = Foto() with { Placas = [new("AMD Radeon RX 7800 XT", PlacaVideo.Amd, 16L << 30, 1, null, null)] };
+        Assert.DoesNotContain((await o.VerificarAsync(semNvidia, ct)).Itens, i => i.Id.StartsWith("nv-", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ModoEficiencia_ViraVoceFaz_EfeitosVisuais_SaoGanhoPequeno()
+    {
+        _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveModoEnergia, "ActiveOverlayAcPowerScheme", ValorRegistro.DeTexto(OtimizadorJogos.ModoEficiencia));
+        var v = await Novo().VerificarAsync(Foto(), TestContext.Current.CancellationToken);
+        Assert.Equal(GrupoItem.VoceFaz, Item(v, "modo-energia").Grupo);
+        Assert.True(Item(v, "visual").GanhoPequeno);
+    }
+
+    [Fact]
+    public async Task IntegridadeDeMemoria_VemDesmarcada_DesligaEReligaNoDesfazer_TravadaViraVoceFaz()
+    {
+        _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled", ValorRegistro.DeDword(1));
+        var o = Novo();
+        var ct = TestContext.Current.CancellationToken;
+        var v = await o.VerificarAsync(Foto(), ct);
+        var hvci = Item(v, "hvci");
+        Assert.Equal(GrupoItem.Corrigir, hvci.Grupo);
+        Assert.False(hvci.MarcadoPorPadrao);
+        Assert.True(hvci.PedeReiniciar);
+
+        var diario = new DiarioOtimizacao([]);
+        await o.AplicarAsync(["hvci"], Foto(), diario, null, ct);
+        Assert.Equal(0, _reg.Ler(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled")!.ComoDword);
+        await o.DesfazerTudoAsync(diario, ct);
+        Assert.Equal(1, _reg.Ler(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled")!.ComoDword);
+
+        _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Locked", ValorRegistro.DeDword(1));
+        Assert.Equal(GrupoItem.VoceFaz, Item(await o.VerificarAsync(Foto(), ct), "hvci").Grupo);
+    }
+
+    [Fact]
+    public async Task ProgramasPesados_FechaPeloApp_SemEntrarNoDiario()
+    {
+        var progs = new ProgramasFalsos();
+        var o = new OtimizadorJogos(_reg, _mon, _planos, new RelogioFixo(Agora), programas: progs);
+        var foto = Foto() with { Pesados = [new("Google Chrome", 2_600_000_000, "chrome"), new("Discord", 1_700_000_000, "Discord")] };
+        var ct = TestContext.Current.CancellationToken;
+
+        var item = Item(await o.VerificarAsync(foto, ct), "pesados");
+        Assert.Equal(GrupoItem.Corrigir, item.Grupo);
+        Assert.True(item.SemDesfazer);
+        var diario = new DiarioOtimizacao([]);
+        var r = await o.AplicarAsync(["pesados"], foto, diario, null, ct);
+
+        Assert.Equal(ResultadoAplicar.Aplicado, r.Single().Resultado);
+        Assert.Equal(["chrome", "Discord"], progs.Fechados);
+        Assert.Empty(diario.Mudancas);
+    }
+
+    [Fact]
+    public void PreferenciasDx_LeEEscreve()
+    {
+        var m = PreferenciasDx.Ler(" GpuPreference=2; SwapEffectUpgradeEnable=1 ;lixo;");
+        Assert.Equal("2", m["GpuPreference"]);
+        Assert.Equal("1", m["SwapEffectUpgradeEnable"]);
+        Assert.Equal(2, m.Count);
+        Assert.Equal("GpuPreference=2;SwapEffectUpgradeEnable=1;", PreferenciasDx.Escrever(m));
+    }
+}

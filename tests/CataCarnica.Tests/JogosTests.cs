@@ -71,7 +71,7 @@ public class JogosTests
     public void T5_parser_260_com_NA()
     {
         var csv = string.Join('\n', Cab260, Linha260("0x0000000000000001", "16.6670", "16.6670"), Linha260("0x0000000000000001", "16.6660", "16.6660"), Linha260("0x0000000000000001", "33.3330", "NA"));
-        var c = ImportadorPresentMon.Importar(new StringReader(csv), "teste.csv");
+        var c = LeitorCsvQuadros.Importar(new StringReader(csv), "teste.csv");
         Assert.Equal(EsquemaPresentMon.V2Unificado, c.Esquema);
         var f = Assert.Single(c.Fluxos);
         Assert.Equal(3, f.Apresentacao.ValoresMs.Count);
@@ -84,20 +84,20 @@ public class JogosTests
     [Fact]
     public void T6_deteccao_de_esquemas()
     {
-        Assert.Equal(EsquemaPresentMon.V1, ImportadorPresentMon.DetectarEsquema(Cab192.Split(',')));
-        Assert.Equal(EsquemaPresentMon.V2Puro, ImportadorPresentMon.DetectarEsquema(Cab230.Split(',')));
-        Assert.Equal(EsquemaPresentMon.V2Unificado, ImportadorPresentMon.DetectarEsquema(Cab260.Split(',')));
-        Assert.Equal(EsquemaPresentMon.V200, ImportadorPresentMon.DetectarEsquema(Cab200.Split(',')));
-        Assert.Equal(EsquemaPresentMon.NaoSuportado, ImportadorPresentMon.DetectarEsquema(["a", "b"]));
-        Assert.Throws<FormatoCapturaException>(() => ImportadorPresentMon.Importar(new StringReader("Application;ProcessID;MsBetweenPresents\n"), "x"));
-        Assert.Throws<FormatoCapturaException>(() => ImportadorPresentMon.Importar(new StringReader(""), "x"));
+        Assert.Equal(EsquemaPresentMon.V1, LeitorCsvQuadros.DetectarEsquema(Cab192.Split(',')));
+        Assert.Equal(EsquemaPresentMon.V2Puro, LeitorCsvQuadros.DetectarEsquema(Cab230.Split(',')));
+        Assert.Equal(EsquemaPresentMon.V2Unificado, LeitorCsvQuadros.DetectarEsquema(Cab260.Split(',')));
+        Assert.Equal(EsquemaPresentMon.V200, LeitorCsvQuadros.DetectarEsquema(Cab200.Split(',')));
+        Assert.Equal(EsquemaPresentMon.NaoSuportado, LeitorCsvQuadros.DetectarEsquema(["a", "b"]));
+        Assert.Throws<FormatoCapturaException>(() => LeitorCsvQuadros.Importar(new StringReader("Application;ProcessID;MsBetweenPresents\n"), "x"));
+        Assert.Throws<FormatoCapturaException>(() => LeitorCsvQuadros.Importar(new StringReader(""), "x"));
     }
 
     [Fact]
     public void T6_duas_swap_chains_nao_se_misturam()
     {
         var csv = string.Join('\n', Cab260, Linha260("0x1", "10", "10"), Linha260("0x2", "20", "20"), Linha260("0x1", "10", "10"));
-        var c = ImportadorPresentMon.Importar(new StringReader(csv), "x");
+        var c = LeitorCsvQuadros.Importar(new StringReader(csv), "x");
         Assert.Equal(2, c.Fluxos.Count);
         Assert.Contains(c.Avisos, a => a.Contains("fluxos", StringComparison.Ordinal));
         Assert.All(c.Fluxos, f => Assert.Single(f.Apresentacao.ValoresMs.Distinct()));
@@ -109,7 +109,7 @@ public class JogosTests
         var csv = "﻿" + Cab192 + "\n" +
                   "jogo.exe,10,0x1,DXGI,1,0,0,0.1,0.1,16.6,0,Hardware: Legacy Flip,1,2,16.6\n" +
                   "jogo.exe,10,0x1,DXGI,1,0,1,0.2,0.1,16.7,0,Hardware: Legacy Flip,1,0,0\n";
-        var c = ImportadorPresentMon.Importar(new StringReader(csv), "x");
+        var c = LeitorCsvQuadros.Importar(new StringReader(csv), "x");
         Assert.Equal(EsquemaPresentMon.V1, c.Esquema);
         var f = Assert.Single(c.Fluxos);
         Assert.Equal(2, f.Apresentacao.ValoresMs.Count);

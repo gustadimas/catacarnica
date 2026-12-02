@@ -18,31 +18,6 @@ public sealed partial class VarreduraVM
 {
     private bool _carregandoConfig;
 
-    public IReadOnlyList<string> Motores { get; } = ["CataCarniça (motor próprio)", "ClamAV (programa externo, se instalado)"];
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsandoMotorProprio), nameof(UsandoClamAv))]
-    public partial string? MotorEscolhido { get; set; }
-
-    public bool UsandoClamAv => !UsandoMotorProprio;
-
-    async partial void OnMotorEscolhidoChanged(string? value)
-    {
-        if (_carregandoConfig || value is null)
-        {
-            return;
-        }
-
-        var nome = value.StartsWith("ClamAV", StringComparison.Ordinal) ? "ClamAV" : "CataCarniça";
-        if (nome != S.Configuracoes.MotorPreferido)
-        {
-            await S.SalvarConfiguracoesAsync(S.Configuracoes with { MotorPreferido = nome });
-            await AtualizarMotor();
-        }
-    }
-
-    public bool UsandoMotorProprio => MotorEscolhido?.StartsWith("CataCarniça", StringComparison.Ordinal) ?? true;
-
     public static string AvisoMotorProprio =>
         "Verificação local com motores próprios: compara com listas públicas de malware conhecido (baixadas por você), regras próprias e sinais heurísticos. " +
         "Não é um antivírus comercial: sem nuvem, sem emulação, sem proteção residente (fechou o app, parou) e sem remoção automática. " +

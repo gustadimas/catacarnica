@@ -90,6 +90,13 @@ public sealed partial class ServicoPlanoEnergia
         return r.Fim == FimProcesso.Encerrou && r.CodigoSaida == 0 ? InterpretarAtivo(r.LinhasSaida) : null;
     }
 
+    /// <summary>Ativa um plano existente e confirma pela releitura.</summary>
+    public async Task<bool> AtivarAsync(Guid plano, CancellationToken ct)
+    {
+        var r = await _executor.ExecutarAsync(new PedidoProcesso(_powercfg, ["/setactive", plano.ToString("D")], TimeSpan.FromSeconds(15)), ct);
+        return r.Fim == FimProcesso.Encerrou && await LerAtivoAsync(CancellationToken.None) == plano;
+    }
+
     /// <summary>Aplica o plano destino se o ativo ainda for o "esperado" (lido na proposta); senão informa conflito.</summary>
     public async Task<RegistroAcao> AlternarAsync(PlanoEnergia esperadoAtual, PlanoEnergia destino, bool ehReversao, CancellationToken ct)
     {
@@ -146,13 +153,15 @@ public static class RotasWindows
     public const string EsetOnline = "https://www.eset.com/us/home/online-scanner/";
     public const string ReparoSfc = "https://support.microsoft.com/windows/using-system-file-checker-in-windows";
     public const string GuiaRemocaoMalware = "https://support.microsoft.com/defender/troubleshoot-problems-with-detecting-and-removing-malware";
-    public const string ClamAvDownload = "https://www.clamav.net/downloads";
-    public const string PresentMon = "https://github.com/GameTechDev/PresentMon/releases";
+    public const string IsolamentoNucleo = "windowsdefender://coreisolation";
+    public const string DriverNvidia = "https://www.nvidia.com/Download/index.aspx";
+    public const string DriverAmd = "https://www.amd.com/en/support/download/drivers.html";
+    public const string DesempenhoWindows = "SystemPropertiesPerformance.exe";
 
     private static readonly HashSet<string> Permitidas = new(StringComparer.OrdinalIgnoreCase)
     {
         Armazenamento, RecomendacoesLimpeza, Graficos, AppsInicializacao, SegurancaWindows, HistoricoProtecao, WindowsUpdate, EnergiaBateria,
-        SafetyScanner, EsetOnline, ReparoSfc, GuiaRemocaoMalware, ClamAvDownload, PresentMon,
+        SafetyScanner, EsetOnline, ReparoSfc, GuiaRemocaoMalware, IsolamentoNucleo, DriverNvidia, DriverAmd, DesempenhoWindows,
     };
 
     /// <summary>Só URIs fixas desta lista podem ser abertas.</summary>
@@ -161,4 +170,17 @@ public static class RotasWindows
     public const string TextoReparoDismSfc =
         "Reparo oficial (manual, em Prompt de Comando como administrador): 1) DISM /Online /Cleanup-Image /RestoreHealth  2) sfc /scannow. " +
         "Execute só se houver evidência de corrupção. O CataCarniça não executa reparos do sistema.";
+}
+
+/// <summary>Planos de energia para a otimização de jogos, pelo powercfg.</summary>
+public sealed class PlanosPowercfg(ServicoPlanoEnergia servico) : CataCarnica.Core.Otimizacao.IPlanosEnergia
+{
+    public async Task<(IReadOnlyList<PlanoEnergia> Planos, Guid? Ativo)> LerAsync(CancellationToken ct)
+    {
+        var (planos, _) = await servico.ListarAsync(ct);
+        var ativo = planos.FirstOrDefault(p => p.Ativo)?.Guid ?? await servico.LerAtivoAsync(ct);
+        return (planos, ativo);
+    }
+
+    public Task<bool> AtivarAsync(Guid plano, CancellationToken ct) => servico.AtivarAsync(plano, ct);
 }

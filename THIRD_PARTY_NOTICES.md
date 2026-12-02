@@ -21,11 +21,13 @@
 
 ## Código de detecção, sensores e captura (v2)
 
-Todo o código de sensores, captura de FPS (ETW) e do motor de varredura próprio (Aho-Corasick, parser PE, leitor de atalhos, descompressor MS-OVBA, regras `cc-regras/1`, base `.ccb`, quarentena) foi escrito para o CataCarniça. Nenhum código de ClamAV, YARA, PresentMon, LibreHardwareMonitor, CPU-Z, HWMonitor ou antivírus comercial foi copiado ou descompilado. Fatos públicos (GUIDs e IDs de eventos ETW, layouts de estruturas do Windows SDK, formatos MS-SHLLINK/MS-OVBA) vêm da documentação citada em `docs/research/v2`.
+Todo o código de sensores, captura de FPS (ETW) e do motor de varredura próprio (Aho-Corasick, parser PE, leitor de atalhos, descompressor MS-OVBA, regras `cc-regras/1`, base `.ccb`, quarentena) foi escrito para o CataCarniça. Nenhum código de ClamAV, YARA, PresentMon, LibreHardwareMonitor, CPU-Z, HWMonitor, WinUtil, Optimizer, AtlasOS, NVIDIA Profile Inspector, CapFrameX ou antivírus comercial foi copiado ou descompilado; de projetos abertos só foram estudadas ideias (ver o doc de auditoria). Fatos públicos (GUIDs e IDs de eventos ETW, layouts de estruturas do Windows SDK, formatos MS-SHLLINK/MS-OVBA) vêm da documentação citada em `docs/research/v2`.
 
 | API ou dado | Origem | Relação |
 |---|---|---|
 | NVML (`nvml.dll`), ADLX (`amdadlx64.dll`), IGCL (`ControlLib.dll`) | Instaladas pelos drivers NVIDIA/AMD/Intel | Chamadas por P/Invoke próprio se existirem; não redistribuídas |
+| NVAPI (`nvapi64.dll`, configurações DRS) | Instalada pelo driver NVIDIA; IDs e estruturas da documentação pública docs.nvidia.com/nvapi | P/Invoke próprio; não redistribuída |
+| SystemRestore (WMI), `EnumDisplaySettings`/`ChangeDisplaySettingsEx`, registro | Windows | APIs do sistema |
 | WinVerifyTrust, AMSI, ETW, PDH, DPAPI | Windows | APIs do sistema |
 | Listas SHA-256 do MalwareBazaar / abuse.ch | Termos de uso da abuse.ch (uso não comercial com Auth-Key) | Baixadas sob demanda pelo usuário, com a chave dele; não redistribuídas |
 
@@ -33,9 +35,7 @@ Todo o código de sensores, captura de FPS (ETW) e do motor de varredura própri
 
 | Ferramenta | Licença / termos | Relação |
 |---|---|---|
-| ClamAV (`clamscan`, `freshclam`, `sigtool`) | GPL-2.0 | Motor alternativo opcional, executado como processo externo, se instalado. Não é empacotado. |
 | Microsoft Defender (`MpCmdRun.exe`) | Componente do Windows | Segunda opinião opcional |
-| PresentMon | MIT (Intel) | O app só importa CSVs gerados por ele; a captura ao vivo é própria e grava no mesmo formato de CSV |
 | CPU-Z / HWMonitor (CPUID) | Freeware, termos da CPUID | O app só importa relatórios de texto |
 | VirusTotal API v3 (pública) | Termos do VirusTotal/Google: uso pessoal, não comercial | Consulta opcional por hash com chave do usuário |
 

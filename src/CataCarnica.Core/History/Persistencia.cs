@@ -7,18 +7,12 @@ namespace CataCarnica.Core.History;
 
 public sealed record Configuracoes
 {
-    public string? PastaClamAv { get; init; }
     public bool ReputacaoAtivada { get; init; }
     public bool ConsentimentoReputacao { get; init; }
     public int RetencaoHistoricoDias { get; init; } = 90;
-    public DateTimeOffset? UltimaTentativaFreshclam { get; init; }
     public bool PermitirRaizDeVolume { get; init; }
     public int DiasTemporario { get; init; } = 7;
-    public string? CaminhoPresentMon { get; init; }
     public string Tema { get; init; } = "Sistema";
-
-    /// <summary>"CataCarniça" (motor próprio, padrão) ou "ClamAV" (externo, se instalado).</summary>
-    public string MotorPreferido { get; init; } = "CataCarniça";
 
     /// <summary>AMSI desligado por padrão: o provedor (ex.: Defender) pode enviar conteúdo à nuvem dele.</summary>
     public bool AmsiAtivo { get; init; }
@@ -33,6 +27,9 @@ public sealed record Configuracoes
     public int UltimaVerificacaoArquivos { get; init; }
 
     public int UltimaVerificacaoAchados { get; init; }
+
+    /// <summary>Modo partida: com o app aberto, fecha programas pesados quando o Valorant abre (pedido do Dev: automatizar).</summary>
+    public bool ModoPartida { get; init; } = true;
 }
 
 public enum TipoRegistro

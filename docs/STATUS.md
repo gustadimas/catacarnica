@@ -1,6 +1,6 @@
 # STATUS — CataCarniça
 
-Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
+Atualizado em 01/12/2026 (sessão Cowork, Claude Opus 5.5).
 
 ## Fase atual
 
@@ -10,7 +10,7 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 |---|---|---|
 | 0 — Pesquisa | Concluída | `docs/PESQUISA.md` + `docs/research/A…F,K` (7 agentes; fontes com data) |
 | 1 — Solução, UI e SHA-256 | Implementada | Build Linux OK; UI não executada (sem Windows nesta sessão) |
-| 2 — Varredura local (ClamAV/Defender) | Implementada | Testes de interpretação com saídas literais; execução real pendente (L3–L6) |
+| 2 — Varredura local (Defender; ClamAV removido em 01/12) | Implementada | Execução real pendente (L5–L6) |
 | 3 — Reputação (VirusTotal) | Implementada | HTTP simulado: 200/404/401/403/429/5xx/3xx/JSON inválido, cache, coalescência, orçamento |
 | 4 — Hardware e diagnóstico | Implementada | Importadores e regras testados; WMI/DXGI/Storage pendentes (L2, L10) |
 | 5 — Jogos | Implementada | Vetores T1–T7 da pesquisa reproduzidos nos testes |
@@ -26,6 +26,15 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 | v2.2 — FPS/frametime ao vivo (consumidor ETW próprio, DXGI + D3D9) | Implementada | 8 testes de Core (pareamento Start/Stop, 1% low igual ao pós-processamento, CSV lido pelo importador); Windows real pendente (L16–L19) |
 | v2.3 — Antivírus próprio (hash SHA-256 com listas do MalwareBazaar sob demanda, Authenticode/catálogo, heurística PE/script/LNK/macro, regras `cc-regras/1` com Aho-Corasick, AMSI opcional, monitor com app aberto, quarentena AES-GCM + DPAPI) | Implementada | 29 testes de Core com fixtures benignas geradas em tempo de execução (EICAR só em memória); Windows real pendente (L20–L25) |
 
+### Otimizar para jogos (01/12, pedido do Dev: subir o FPS no Valorant com quase tudo automático)
+
+| Etapa | Situação | Evidência |
+|---|---|---|
+| Auditoria e plano | Doc "Auditoria do CataCarniça e plano de FPS" (claude.ai) | Fontes Microsoft, Riot, NVIDIA, AMD; comparação com WinUtil, Optimizer, AtlasOS, Profile Inspector, CapFrameX (só ideias) |
+| Motor (`Core/Otimizacao`) | Implementado | 19 testes: verificar, aplicar, mudou desde a verificação, desfazer sem pisar no que a pessoa mudou, NVIDIA por perfil do jogo, sem admin, diário em disco |
+| Windows (registro, monitores, DXGI com saídas, WMI, NVAPI DRS no perfil do Valorant, ponto de restauração, modo partida) | Implementado | Build OK; Windows real pendente (L36–L46) |
+| Tela "Otimizar jogos" | Implementada a partir do mockup aprovado | WPF não visto renderizado ainda |
+
 ## Ambientes de teste
 
 | Ambiente | SO / arquitetura | O que rodou | Resultado |
@@ -39,7 +48,7 @@ Atualizado em 26/11/2026 (sessão Cowork, Claude Opus 5.5).
 ## Decisões tomadas nesta sessão
 
 - C# + .NET 10 LTS + WPF Fluent (ThemeMode=System), CommunityToolkit.Mvvm, xUnit v3 (MTP).
-- ClamAV não empacotado; base privada em `%LocalAppData%\CataCarnica\clamav\db`; uma invocação por tarefa com `--file-list`.
+- 01/12: ClamAV e a importação de CSV do PresentMon saíram do app (regra do Dev: nada de código aberto); motor e FPS próprios ficam.
 - Defender lido por WMI; `MpCmdRun` só como segunda opinião serial, sem remediação.
 - VirusTotal opt-in, por item, chave do usuário em DPAPI, 1 req/15 s e 500/dia.
 - v1: sensores ao vivo fora (sem driver). **v2 (26/11):** sensores e FPS ao vivo com código próprio; temperatura da CPU, ventoinhas e tensões da placa-mãe seguem indisponíveis (exigiriam driver de kernel de terceiros).

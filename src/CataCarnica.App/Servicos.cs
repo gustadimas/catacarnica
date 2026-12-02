@@ -5,7 +5,6 @@ using CataCarnica.Core.Hardware;
 using CataCarnica.Core.History;
 using CataCarnica.Core.Reputation;
 using CataCarnica.Core.Scanning;
-using CataCarnica.Core.Scanning.ClamAv;
 using CataCarnica.Core.Scanning.Proprio;
 using CataCarnica.Core.Storage;
 using CataCarnica.Windows.Armazenamento;
@@ -91,10 +90,6 @@ public sealed class Servicos : IDisposable
 
     public ServicoPlanoEnergia PlanoEnergia { get; }
 
-    public InstalacaoClamAv? ClamAv { get; private set; }
-
-    public MotorClamAv MotorClamAv { get; private set; } = null!;
-
     public ClassificadorLimpeza Classificador => new(AmbienteLimpeza.DoSistema(), diasTemporario: Configuracoes.DiasTemporario);
 
     public PacoteRegras Regras { get; } = PacoteRegras.Embutido();
@@ -114,9 +109,10 @@ public sealed class Servicos : IDisposable
     /// <summary>Monitor de pastas (só enquanto o app está aberto); encerrado no Dispose.</summary>
     public MonitorPastas? Monitor { get; set; }
 
-    public bool UsandoClamAv => Configuracoes.MotorPreferido == "ClamAV";
+    /// <summary>Modo partida (só enquanto o app está aberto); encerrado no Dispose.</summary>
+    public CataCarnica.Windows.Jogos.VigiaPartida? Partida { get; set; }
 
-    public IMotorVarredura MotorAtivo => UsandoClamAv ? MotorClamAv : MotorProprio;
+    public IMotorVarredura MotorAtivo => MotorProprio;
 
     private ScannerAmsi? _amsi;
 
@@ -151,8 +147,6 @@ public sealed class Servicos : IDisposable
     public void RecarregarMotor()
     {
         RecarregarMotorProprio();
-        ClamAv = InstalacaoClamAv.Localizar(AbridorWindows.CandidatasClamAv(Configuracoes.PastaClamAv));
-        MotorClamAv = new MotorClamAv(ClamAv, new OpcoesClamAv(Caminhos.ClamAvBase, Caminhos.Temporarios) { CaminhoCurto = AbridorWindows.CaminhoCurto }, Executor);
     }
 
     public async Task SalvarConfiguracoesAsync(Configuracoes nova)
@@ -178,8 +172,6 @@ public sealed class Servicos : IDisposable
     // Últimos resultados para a Visão geral (somente quando existem).
     public ResumoVarredura? UltimaVarredura { get; set; }
 
-    public string? UltimaComparacaoJogo { get; set; }
-
     public CataCarnica.Core.Scanning.Defender.EstadoDefender? UltimoDefender { get; set; }
 
     public InventarioHardware? UltimoInventario { get; set; }
@@ -190,6 +182,8 @@ public sealed class Servicos : IDisposable
     {
         Monitor?.Dispose();
         Monitor = null;
+        Partida?.Dispose();
+        Partida = null;
         _amsi?.Dispose();
         Bases.Dispose();
         Reputacao.Dispose();

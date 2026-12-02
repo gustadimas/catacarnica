@@ -140,7 +140,7 @@ public class JogoAoVivoTests
     public void Csv_gravado_ao_vivo_e_lido_pelo_importador_presentmon()
     {
         var sw = new StringWriter();
-        using (var g = new GravadorCsvPresentMon(sw))
+        using (var g = new GravadorCsvQuadros(sw))
         {
             var r = new RastreadorPresent(Freq, 0);
             var t = 0.0;
@@ -159,7 +159,7 @@ public class JogoAoVivoTests
             Assert.Equal(199, g.Linhas);
         }
 
-        var cap = ImportadorPresentMon.Importar(new StringReader(sw.ToString()), "ao-vivo.csv");
+        var cap = LeitorCsvQuadros.Importar(new StringReader(sw.ToString()), "ao-vivo.csv");
         Assert.Equal(EsquemaPresentMon.V2Unificado, cap.Esquema);
         var fluxo = Assert.Single(cap.Fluxos);
         Assert.Equal("meu_jogo.exe", fluxo.Grupo.Aplicacao);

@@ -825,6 +825,8 @@ public sealed partial class ProtecaoVM : PaginaVM
                 AtualizarLista();
             }
 
+            _main.AvisoTom = CataCarnica.Core.Simples.Tom.Ruim;
+            _main.AvisoDestino = null;
             _main.AvisoGlobal = $"Download suspeito: {Path.GetFileName(caminho)}";
             await S.RegistrarAsync(TipoRegistro.Varredura, "Vigiar novos downloads", $"{Path.GetFileName(caminho)}: {ExplicacaoVerificacao.Etiqueta(r.Estado)}", r.Estado.ToString());
         });

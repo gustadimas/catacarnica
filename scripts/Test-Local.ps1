@@ -59,9 +59,6 @@ try {
     Anotar ("Segurança do Windows (fornecedores registrados): " + ($(if ($avs) { $avs -join '; ' } else { 'nenhum' })))
 } catch { Anotar "Segurança do Windows: SecurityCenter2 indisponível ($($_.Exception.Message))" }
 
-# ClamAV
-$clam = @("$env:ProgramFiles\ClamAV\clamscan.exe", 'C:\ClamAV\clamscan.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($clam) { Anotar "ClamAV: $(& $clam --version)" } else { Anotar 'ClamAV: não encontrado (opcional; instale pelo site oficial)' }
 
 # Armazenamento: leituras sem elevação
 try {

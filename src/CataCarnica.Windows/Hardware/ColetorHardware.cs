@@ -286,9 +286,9 @@ public sealed class ColetorHardware : IColetorHardware
         return lista;
     }
 
-    private sealed record Resultado(List<ManagementBaseObject> Itens, Disponibilidade Disponibilidade, string? Motivo);
+    internal sealed record Resultado(List<ManagementBaseObject> Itens, Disponibilidade Disponibilidade, string? Motivo);
 
-    private static Resultado Consultar(string escopo, string wql, List<string>? avisos)
+    internal static Resultado Consultar(string escopo, string wql, List<string>? avisos)
     {
         try
         {
@@ -338,7 +338,7 @@ public sealed class ColetorHardware : IColetorHardware
         return MapeamentoHardware.EhNaoInformado(s) ? null : s;
     }
 
-    private static object? Prop(ManagementBaseObject? o, string p)
+    internal static object? Prop(ManagementBaseObject? o, string p)
     {
         if (o is null)
         {
@@ -355,7 +355,7 @@ public sealed class ColetorHardware : IColetorHardware
         }
     }
 
-    private static DateTime? DataCim(string s)
+    internal static DateTime? DataCim(string s)
     {
         try
         {

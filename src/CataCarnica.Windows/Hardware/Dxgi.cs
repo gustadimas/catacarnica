@@ -32,7 +32,7 @@ internal static unsafe partial class Dxgi
         public uint Flags;
     }
 
-    public readonly record struct Adaptador(string Descricao, uint Fabricante, long Dedicada, long Compartilhada, bool Software, long Luid);
+    public readonly record struct Adaptador(string Descricao, uint Fabricante, long Dedicada, long Compartilhada, bool Software, long Luid, int Saidas);
 
     public static List<Adaptador> Listar(List<string> avisos)
     {
@@ -69,7 +69,8 @@ internal static unsafe partial class Dxgi
                         var luid = ((long)d.LuidAlto << 32) | d.LuidBaixo;
                         if (lista.All(x => x.Luid != luid))
                         {
-                            lista.Add(new Adaptador(nome, d.VendorId, (long)d.MemoriaDedicadaVideo, (long)d.MemoriaCompartilhada, (d.Flags & 2) != 0, luid));
+                            lista.Add(new Adaptador(nome, d.VendorId, (long)d.MemoriaDedicadaVideo, (long)d.MemoriaCompartilhada, (d.Flags & 2) != 0, luid,
+                                ContarSaidas(adaptador)));
                         }
                     }
                 }
@@ -92,6 +93,31 @@ internal static unsafe partial class Dxgi
         }
 
         return lista;
+    }
+
+    /// <summary>Monitores ligados neste adaptador (IDXGIAdapter::EnumOutputs, slot 7). -1 se não deu para contar.</summary>
+    private static int ContarSaidas(nint adaptador)
+    {
+        var vt = *(nint**)adaptador;
+        var enumOutputs = (delegate* unmanaged[Stdcall]<nint, uint, nint*, int>)vt[7];
+        for (uint i = 0; i < 16; i++)
+        {
+            nint saida;
+            var hr = enumOutputs(adaptador, i, &saida);
+            if (hr == DxgiErrorNotFound)
+            {
+                return (int)i;
+            }
+
+            if (hr != 0)
+            {
+                return -1;
+            }
+
+            Liberar(saida);
+        }
+
+        return 16;
     }
 
     private static void Liberar(nint com)

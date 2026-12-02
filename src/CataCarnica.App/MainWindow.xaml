@@ -47,7 +47,7 @@
       <DockPanel>
         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Fechar" Command="{Binding FecharAvisoCommand}" />
         <Button DockPanel.Dock="Right" Content="Ver" Command="{Binding VerAvisoCommand}" />
-        <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Vermelho}" VerticalAlignment="Center" />
+        <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{Binding AvisoTom, Converter={StaticResource TomPincel}}" VerticalAlignment="Center" />
         <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding AvisoGlobal}" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>

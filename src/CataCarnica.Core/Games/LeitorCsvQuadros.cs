@@ -54,7 +54,7 @@ public sealed class FormatoCapturaException(string mensagem) : Exception(mensage
 /// Importa CSV do PresentMon (1.7–1.9.x, 2.0.0, 2.1–2.3.0, 2.3.1–2.6.0) por detecção de cabeçalho
 /// (docs/research/D-jogos-medicao.md §3.1–3.2). Nunca mistura swap chains.
 /// </summary>
-public static class ImportadorPresentMon
+public static class LeitorCsvQuadros
 {
     public const long TamanhoMaximoBytes = 512L * 1024 * 1024;
 

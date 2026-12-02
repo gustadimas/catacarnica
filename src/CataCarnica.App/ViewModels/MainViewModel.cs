@@ -19,19 +19,20 @@ public sealed partial class MainViewModel : ObservableObject
         Hardware = new HardwareVM(s);
         Armazenamento = new ArmazenamentoVM(s);
         Diagnostico = new DiagnosticoVM(s, this);
-        Jogos = new JogosVM(s);
         Acoes = new AcoesVM(s);
         Configuracoes = new ConfiguracoesVM(s);
 
         Inicio = new InicioVM(s, this);
         Protecao = new ProtecaoVM(s, this);
+        Otimizar = new OtimizarVM(s, this);
         Desempenho = new DesempenhoVM(s, this);
         Espaco = new EspacoVM(s, this);
         MaisFerramentas = new MaisFerramentasVM(s, this) { Separador = true };
-        Ferramentas = [Hardware, Diagnostico, Jogos, Acoes, Sensores, Configuracoes, Varredura, Armazenamento];
-        Paginas = [Inicio, Protecao, Desempenho, Espaco, MaisFerramentas];
+        Ferramentas = [Hardware, Diagnostico, Acoes, Sensores, Configuracoes, Varredura, Armazenamento];
+        Paginas = [Inicio, Protecao, Otimizar, Desempenho, Espaco, MaisFerramentas];
         PaginaAtual = Inicio;
         Protecao.AplicarVigia();
+        Otimizar.AplicarModoPartida();
     }
 
     public Servicos Servicos { get; }
@@ -46,6 +47,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public InicioVM Inicio { get; }
     public ProtecaoVM Protecao { get; }
+    public OtimizarVM Otimizar { get; }
     public DesempenhoVM Desempenho { get; }
     public EspacoVM Espaco { get; }
     public MaisFerramentasVM MaisFerramentas { get; }
@@ -55,7 +57,6 @@ public sealed partial class MainViewModel : ObservableObject
     public HardwareVM Hardware { get; }
     public ArmazenamentoVM Armazenamento { get; }
     public DiagnosticoVM Diagnostico { get; }
-    public JogosVM Jogos { get; }
     public AcoesVM Acoes { get; }
     public ConfiguracoesVM Configuracoes { get; }
 
@@ -83,6 +84,13 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string? AvisoGlobal { get; set; }
 
+    /// <summary>Cor do ponto do aviso (vermelho para download suspeito, cinza para informação).</summary>
+    [ObservableProperty]
+    public partial CataCarnica.Core.Simples.Tom AvisoTom { get; set; } = CataCarnica.Core.Simples.Tom.Ruim;
+
+    /// <summary>Para onde "Ver" leva; nulo = Proteção.</summary>
+    public PaginaVM? AvisoDestino { get; set; }
+
     partial void OnPaginaAtualChanged(PaginaVM? oldValue, PaginaVM? newValue)
     {
         OnPropertyChanged(nameof(ItemMenu));
@@ -106,7 +114,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void VerAviso()
     {
         AvisoGlobal = null;
-        PaginaAtual = Protecao;
+        PaginaAtual = AvisoDestino ?? Protecao;
     }
 
     [RelayCommand]

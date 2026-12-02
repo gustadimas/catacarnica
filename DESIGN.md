@@ -47,6 +47,13 @@ WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste r
 
 - 2026-11-27 — "Verificar o PC inteiro…" como botão secundário na Proteção (pedido do Dev): todos os discos internos, por partes; como administrador lê também arquivos sem permissão (leitura de backup, só durante a verificação). O botão principal continua "Verificar agora".
 
+- 2026-12-01 — Nova área "Otimizar para jogos" (rótulo curto no menu: "Otimizar jogos", para caber numa linha) entre Proteção e Desempenho — pedido original do Dev: otimizar o Windows para FPS; auditoria aprovada.
+- 2026-12-01 — A verificação para jogos só começa no botão — escolha do Dev.
+- 2026-12-01 — Cartão "O que mais segura seu jogo hoje" no topo, com borda fina de destaque — dá o significado antes da lista; borda de 2 px competia com o botão principal (craft-critique).
+- 2026-12-01 — Nada é corrigido sem caixa marcada; tudo vai para um diário em disco e "Desfazer tudo" não pisa no que a pessoa mudou depois.
+- 2026-12-01 — Otimizar para jogos ganha Painel de Controle NVIDIA, modo de energia e efeitos visuais (pedido do Dev: "tudo que melhore desempenho"); itens de ganho pequeno vêm desmarcados e etiquetados — honestidade sobre o efeito; a lista agrupada por área para não virar parede de itens.
+- 2026-12-01 — "Quase tudo automatizado" (pedido do Dev): Integridade de Memória e fechar programas pesados passam para "Dá para corrigir". A Integridade vem desmarcada (etiqueta "menos proteção", religa no Desfazer); fechar programas usa o X da janela e é marcado como "sem desfazer". Depois de aplicar, botão "Reiniciar agora" (nunca automático). Ficam para a pessoa só o que software não alcança: cabo, BIOS/XMP, driver e efeitos visuais.
+
 ## Open questions
 - "Pôr de lado" é um nome claro para a quarentena? (assumido)
 - A verificação rápida (Downloads + Área de Trabalho) é o que o Dev espera de "procurar vírus"? (assumido)

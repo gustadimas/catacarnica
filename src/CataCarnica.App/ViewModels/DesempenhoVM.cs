@@ -427,7 +427,7 @@ public sealed partial class DesempenhoVM : PaginaVM
 
         try
         {
-            var cap = ImportadorPresentMon.ImportarArquivo(_arquivoGravacao);
+            var cap = LeitorCsvQuadros.ImportarArquivo(_arquivoGravacao);
             var m = cap.FluxoPadrao is { } fl ? CalculadoraMetricas.Calcular(fl.Apresentacao.ValoresMs) : null;
             GravacaoPronta = m is null
                 ? $"Gravação salva com {n} quadros (poucos para calcular médias)."
@@ -437,26 +437,6 @@ public sealed partial class DesempenhoVM : PaginaVM
         catch (Exception ex) when (ex is FormatoCapturaException or IOException)
         {
             GravacaoPronta = "A gravação não teve quadros suficientes. Deixe o jogo em primeiro plano e tente de novo.";
-        }
-    }
-
-    [RelayCommand]
-    private void CompararComOutra()
-    {
-        if (_arquivoGravacao is null || !File.Exists(_arquivoGravacao))
-        {
-            return;
-        }
-
-        try
-        {
-            var destino = _main.Jogos.CapturasA.Count == 0 ? _main.Jogos.CapturasA : _main.Jogos.CapturasB;
-            destino.Add(new CapturaVM(ImportadorPresentMon.ImportarArquivo(_arquivoGravacao)));
-            _main.IrPara(_main.Jogos);
-        }
-        catch (Exception ex) when (ex is FormatoCapturaException or IOException)
-        {
-            GravacaoPronta = ex.Message;
         }
     }
 

@@ -187,6 +187,31 @@ button.texto { white-space: nowrap; }
 .selec { display: flex; gap: 8px; align-items: center; background: #1f2a2b; border: 1px solid #34484a; border-radius: 6px; padding: 6px 10px; }
 .cabeca-lista { display: flex; justify-content: space-between; align-items: center; }
 @media (max-width: 860px) { .painel-jogo .cols { grid-template-columns: 1fr; } }
+/* --- v3: Otimizar para jogos --- */
+.limite { border: 1px solid var(--acento); background: color-mix(in srgb, var(--acento) 8%, var(--cartao)); display: grid; gap: 4px; }
+.limite .rot { font-size: 13px; font-weight: 600; color: var(--acento); }
+.limite .grande { font: 600 22px/1.2 var(--fonte-titulo); }
+.limite p { color: var(--texto); }
+.grupo-titulo { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 -8px; }
+.grupo-titulo h3 { margin: 0; font: 600 17px var(--fonte-titulo); }
+.item.marcavel { grid-template-columns: auto 1fr auto; }
+.caixa { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--texto-2); display: grid; place-items: center; flex: none; }
+.caixa.marcada { background: var(--acento-escuro); border-color: var(--acento-escuro); }
+.caixa.marcada::after { content: ""; width: 9px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+.item .frase { display: block; color: var(--texto-2); font-size: 14px; }
+.item.marcavel .linha-aviso { grid-column: 2 / -1; }
+.item:not(.marcavel) .linha-aviso { grid-column: 1 / -1; }
+.chip.neutro-c { background: var(--sel); color: var(--texto-2); }
+.chip.ok-c { background: var(--verde-fundo); color: var(--verde); }
+.recolhido { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; }
+.passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.passos li { display: flex; gap: 10px; align-items: center; }
+.passos .m { width: 18px; text-align: center; font-weight: 700; }
+.passos .feito { color: var(--verde); } .passos .agora { color: var(--acento); } .passos .depois { color: var(--texto-2); }
+.dica { font-size: 14px; color: var(--texto-2); }
+.subcat { padding: 10px 18px 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-2); }
+.subcat + .item { border-top: 0; }
+.item + .subcat { border-top: 1px solid var(--linha); margin-top: 0; padding-top: 12px; }
 </style>
 </head>
 <body>
@@ -198,6 +223,7 @@ button.texto { white-space: nowrap; }
   <ul class="indice">
     <li><a href="#inicio">1 · Início</a></li>
     <li><a href="#protecao">2 · Proteção</a></li>
+    <li><a href="#jogos">Novo · Otimizar para jogos</a></li>
     <li><a href="#desempenho">3 · Desempenho</a></li>
     <li><a href="#espaco">4 · Espaço em disco</a></li>
     <li><a href="#ferramentas">5 · Mais ferramentas</a></li>
@@ -372,6 +398,136 @@ button.texto { white-space: nowrap; }
   </div>
 </section>
 
+
+<!-- ================= NOVO · OTIMIZAR PARA JOGOS ================= -->
+<section class="quadro" id="jogos">
+  <div class="legenda"><b>Otimizar para jogos · antes de verificar</b><span>Abre parada e espera o botão (escolha sua)</span></div>
+  <div class="janela" data-ativo="jogos">
+    <main class="tela">
+      <h2>Otimizar para jogos</h2>
+      <p class="sub">Vê o que no Windows atrapalha o FPS e corrige com um clique. Dá para desfazer tudo.</p>
+      <div class="cartao acao">
+        <span class="ic" data-ic="jogo"></span>
+        <h3>Verificar o Windows para jogos</h3>
+        <p>Leva poucos segundos e não muda nada. Depois você escolhe o que corrigir.</p>
+        <div class="rodape"><button class="primario">Verificar agora</button></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Otimizar para jogos · resultado</b><span>Caso cheio: 7 para corrigir (2 desmarcados: ganho pequeno e menos proteção), 1 para você fazer, 12 certos</span></div>
+  <div class="janela" data-ativo="jogos">
+    <main class="tela">
+      <h2>Otimizar para jogos</h2>
+      <div class="cabeca-lista"><p class="mudo" style="margin:0">Verificado hoje às 14h20.</p><button class="texto">Verificar de novo</button></div>
+      <div class="cartao limite">
+        <span class="rot">O que mais segura seu jogo hoje</span>
+        <span class="grande">Monitor em 60 Hz</span>
+        <p>Ele aceita 75 Hz. Corrigir isso é o que você mais vai notar.</p>
+      </div>
+
+      <div class="grupo-titulo"><h3>Dá para corrigir (7)</h3><span class="mudo">Desmarque o que não quiser</span></div>
+      <div class="lista">
+        <div class="subcat">Monitor</div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">Taxa do monitor · AOC 24G2 Gaming Monitor (DisplayPort)</span><span class="frase">Está em 60 Hz, mas ele aceita 75 Hz.</span></div><span></span></div>
+        <div class="subcat">Placa de vídeo</div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">Placa de vídeo do Valorant</span><span class="frase">O Windows escolhe a placa sozinho. Marcar "Alto desempenho" garante a NVIDIA GeForce RTX 4060 Ti e não o vídeo do processador.</span></div><span></span></div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">NVIDIA · Gerenciamento de energia</span><span class="frase">Está em "Normal". Como o Valorant pesa pouco na placa, ela tende a baixar o clock no meio da partida. "Preferir desempenho máximo" evita isso e gasta um pouco mais de energia.</span></div><span></span></div>
+        <div class="item marcavel"><span class="caixa"></span><div><span class="nome">NVIDIA · Filtragem de textura <span class="chip neutro-c">ganho pequeno</span></span><span class="frase">"Alto desempenho" deixa as texturas um pouco menos nítidas de longe em troca de alguns quadros.</span></div><span></span></div>
+        <div class="subcat">Windows</div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">Agendamento de GPU por hardware <span class="chip neutro-c">pede reiniciar</span></span><span class="frase">Está desligado. Ligado, a placa de vídeo organiza o próprio trabalho e tira peso do processador.</span></div><span></span></div>
+        <div class="subcat">Sistema</div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">Programas pesados abertos <span class="chip neutro-c">sem desfazer</span></span><span class="frase">Fecha Google Chrome (2,4 GB) e OBS Studio (1,9 GB) como se você clicasse no X. Discord e outros de conversa nunca entram. Nada é apagado; o que pedir para salvar vai perguntar.</span></div><span></span></div>
+        <div class="item marcavel"><span class="caixa"></span><div><span class="nome">Integridade de Memória <span class="chip atencao">menos proteção</span> <span class="chip neutro-c">pede reiniciar</span></span><span class="frase">Ligada. A Microsoft diz que pode pesar em alguns jogos. Desligar deixa o PC menos protegido contra ataques ao Windows; dá para religar no Desfazer.</span></div><span></span></div>
+      </div>
+      <div class="botoes"><button class="primario" style="min-width:196px">Aplicar 5 correções</button><span class="mudo">Dá para desfazer tudo depois, mesmo fechando o app.</span></div>
+
+      <div class="grupo-titulo"><h3>Você faz (1)</h3></div>
+      <div class="lista">
+        <div class="item"><div><span class="nome">Efeitos visuais do Windows <span class="chip neutro-c">ganho pequeno</span></span><span class="frase">Animações e sombras das janelas. Desligar deixa a área de trabalho mais leve; dentro do jogo quase não muda.</span></div><button class="texto">Abrir Opções de desempenho</button></div>
+      </div>
+
+      <div class="lista">
+        <div class="recolhido"><b>Já está certo (12)</b><button class="texto">Mostrar</button></div>
+      </div>
+      <div class="lista">
+        <div class="recolhido"><b>No Valorant, confira (4 dicas)</b><button class="texto">Mostrar</button></div>
+      </div>
+      <div class="cartao"><div class="chave"><span class="trilho"></span><b>Modo partida</b></div><p class="mudo" style="margin-top:6px">Com o CataCarniça aberto, quando o Valorant abrir eu fecho os programas pesados pelo X da janela. Discord e outros de conversa ficam abertos. Só olho a lista de programas; o jogo não é tocado.</p></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Otimizar para jogos · aplicado</b><span>Faixa verde com Desfazer tudo; o app nunca reinicia sozinho</span></div>
+  <div class="janela" data-ativo="jogos">
+    <main class="tela">
+      <h2>Otimizar para jogos</h2>
+      <div class="faixa boa"><span data-ic="ok"></span><div><p class="grande">5 correções aplicadas</p><p>Uma parte só vale depois de reiniciar o PC. Criei um ponto de restauração do Windows antes.</p><div class="botoes" style="margin-top:10px"><button>Reiniciar agora</button><span class="mudo">ou deixe para a próxima vez que desligar</span></div></div></div>
+      <div class="desfazer"><span>Mudou algo que você não queria?</span><button>Desfazer tudo</button></div>
+      <div class="lista">
+        <div class="item"><div><span class="nome">Taxa do monitor · AOC 24G2 Gaming Monitor (DisplayPort)</span><span class="frase">Agora em 75 Hz.</span></div><span class="chip ok-c">Feito</span></div>
+        <div class="item"><div><span class="nome">Placa de vídeo do Valorant</span><span class="frase">Marcado para usar a NVIDIA GeForce RTX 4060 Ti.</span></div><span class="chip ok-c">Feito</span></div>
+        <div class="item"><div><span class="nome">NVIDIA · Gerenciamento de energia</span><span class="frase">"Preferir desempenho máximo".</span></div><span class="chip ok-c">Feito</span></div>
+        <div class="item"><div><span class="nome">Agendamento de GPU por hardware</span><span class="frase">Vale depois de reiniciar o PC.</span></div><span class="chip neutro-c">Ao reiniciar</span></div>
+        <div class="item"><div><span class="nome">Programas pesados abertos</span><span class="frase">Google Chrome e OBS Studio fechados.</span></div><span class="chip ok-c">Feito</span></div>
+      </div>
+      <div class="cartao limite">
+        <span class="rot">O que mais segura seu jogo agora</span>
+        <span class="grande">Monitor de 75 Hz</span>
+        <p>A tela mostra até 75 quadros por segundo. FPS acima disso diminui um pouco o atraso, mas não deixa o jogo mais liso.</p>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Otimizar para jogos · tudo certo</b><span>Nada para corrigir; o cartão do limite continua</span></div>
+  <div class="janela" data-ativo="jogos">
+    <main class="tela">
+      <h2>Otimizar para jogos</h2>
+      <div class="cabeca-lista"><p class="mudo" style="margin:0">Verificado hoje às 14h20.</p><button class="texto">Verificar de novo</button></div>
+      <div class="faixa boa"><span data-ic="ok"></span><div><p class="grande">O Windows já está pronto para jogar</p><p>Nada para corrigir em 19 itens verificados.</p></div></div>
+      <div class="cartao limite">
+        <span class="rot">O que mais segura seu jogo hoje</span>
+        <span class="grande">Monitor de 75 Hz</span>
+        <p>A tela mostra até 75 quadros por segundo. FPS acima disso diminui um pouco o atraso, mas não deixa o jogo mais liso.</p>
+      </div>
+      <div class="lista">
+        <div class="recolhido"><b>Já está certo (19)</b><button class="texto">Mostrar</button></div>
+      </div>
+      <div class="lista">
+        <div class="recolhido"><b>No Valorant, confira (4 dicas)</b><button class="texto">Ocultar</button></div>
+        <div class="item"><div class="dica">Ligue o NVIDIA Reflex (Vídeo › Gráficos), se sua placa for NVIDIA.</div><span></span></div>
+        <div class="item"><div class="dica">Deixe em Baixa: Qualidade do Material, da Textura, dos Detalhes e da Interface.</div><span></span></div>
+        <div class="item"><div class="dica">Desligue: Melhorar Nitidez, Nitidez Experimental, Bloom, Distorção e Sombras.</div><span></span></div>
+        <div class="item"><div class="dica">Teste em Tela Cheia e com o VSync desligado; fique com o que for melhor.</div><span></span></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Otimizar para jogos · folha de estados</b><span>Só a parte que muda</span></div>
+  <div class="folha">
+    <h4>Verificação</h4>
+    <figure><div class="cartao"><ul class="passos"><li><span class="m feito">✓</span>Placa de vídeo e monitor</li><li><span class="m feito">✓</span>Memória</li><li><span class="m agora">⟳</span>Ajustes do Windows</li><li><span class="m depois">○</span>Programas abertos</li></ul></div><figcaption>Verificando (poucos segundos)</figcaption></figure>
+    <figure><div class="cartao"><ul class="passos"><li><span class="m feito">✓</span>Placa de vídeo e monitor</li><li><span class="m agora">⟳</span>Memória</li></ul><p class="mudo" style="margin-top:10px">Ainda verificando…</p></div><figcaption>Passou de 2 segundos</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Velocidade da memória</span><span class="frase">Não deu para ler a velocidade da memória.</span></div><span class="chip neutro-c">Não deu para ver</span></div></div><figcaption>Um item que não deu para ler: cinza, nunca "errado"</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Cabo do monitor</span><span class="frase">O monitor está ligado na placa-mãe, não na NVIDIA GeForce RTX 4060 Ti.</span></div><span></span><div class="porque"><ul><li>Desligue o cabo da saída da placa-mãe (perto do USB).</li><li>Ligue na saída da NVIDIA GeForce RTX 4060 Ti (mais abaixo, na horizontal).</li></ul></div></div></div><figcaption>"Você faz" com passos (aparece também para XMP/DOCP)</figcaption></figure>
+    <h4>Aplicar</h4>
+    <figure><div class="botoes"><button class="primario" style="min-width:196px">Aplicando… 2 de 5</button></div><figcaption>Aplicando: mesmo botão, mesmo tamanho</figcaption></figure>
+    <figure><div class="lista"><div class="item marcavel"><span class="caixa"></span><div><span class="nome">Agendamento de GPU por hardware</span><span class="frase">Está desligado.</span></div><span></span><div class="linha-aviso erro">O Windows não deixou mudar. Nada foi alterado aqui.</div></div></div><figcaption>Um item falhou; os outros seguem</figcaption></figure>
+    <figure><div class="cartao"><p><b>Este ajuste precisa do CataCarniça como administrador.</b></p><p>Reabrir como administrador e aplicar? "Não" aplica só o que der sem administrador.</p><div class="botoes" style="margin-top:10px"><button class="primario">Sim</button><button>Não</button><button>Cancelar</button></div></div><figcaption>Precisa de administrador (mesma pergunta da Proteção)</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Otimizações para jogos em janela</span><span class="frase">Ligadas.</span></div><span></span><div class="linha-aviso">Mudou desde a verificação; verifiquei de novo e não mexi.</div></div></div><figcaption>Mudou nas Configurações do Windows enquanto a tela estava aberta</figcaption></figure>
+    <h4>Desfazer</h4>
+    <figure><div class="faixa boa"><span data-ic="ok"></span><div><p class="grande">Tudo voltou como estava</p><p>Desfeitas as 5 correções de 01/12 às 14h20.</p></div></div><figcaption>Desfazer tudo (funciona mesmo depois de fechar o app)</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Taxa do monitor</span><span class="frase">Você mudou depois; ficou como você deixou.</span></div><span class="chip neutro-c">Mantido</span></div></div><figcaption>Algo mudado por você depois não é desfeito por cima</figcaption></figure>
+  </div>
+</section>
+
 <!-- ================= 3 · DESEMPENHO ================= -->
 <section class="quadro" id="desempenho">
   <div class="legenda"><b>3 · Desempenho · ao vivo, medindo FPS</b><span>Toque gamer só no painel do jogo</span></div>
@@ -526,6 +682,7 @@ button.texto { white-space: nowrap; }
     inicio: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',
     escudo: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
     medidor: '<path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/>',
+    jogo: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.5" cy="13.8" r=".9"/>',
     disco: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/>',
     mais: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
     alerta: '<path d="M12 3 2 20h20zM12 10v4M12 17v.5"/>',
@@ -533,7 +690,7 @@ button.texto { white-space: nowrap; }
     pausa: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'
   };
   function svg(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; }
-  var itens = [['inicio', 'inicio', 'Início'], ['protecao', 'escudo', 'Proteção'], ['desempenho', 'medidor', 'Desempenho'], ['espaco', 'disco', 'Espaço em disco']];
+  var itens = [['inicio', 'inicio', 'Início'], ['protecao', 'escudo', 'Proteção'], ['jogos', 'jogo', 'Otimizar jogos'], ['desempenho', 'medidor', 'Desempenho'], ['espaco', 'disco', 'Espaço em disco']];
   document.querySelectorAll('.janela[data-ativo]').forEach(function (j) {
     var a = j.getAttribute('data-ativo'), h = '<nav class="lateral nav" aria-label="Menu"><div class="marca"><i></i>CataCarniça</div>';
     itens.forEach(function (it) { h += '<a href="#' + (it[0] === 'inicio' ? 'inicio' : it[0]) + '"' + (a === it[0] ? ' class="ativo"' : '') + '>' + svg(it[1]) + it[2] + '</a>'; });

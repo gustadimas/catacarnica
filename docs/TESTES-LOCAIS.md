@@ -19,15 +19,15 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 |---|---|---|---|---|
 | L1 | Estado da proteção | Visão geral | Estado do Defender coerente com Segurança do Windows (ativo/passivo/inativo/indisponível/acesso insuficiente), separado da "varredura eventual" | A §4 |
 | L2 | Hardware | Hardware → Coletar | CPU, RAM por slot, GPU com VRAM > 4 GiB correta (comparar com Gerenciador de Tarefas), discos com mídia/barramento; campos ausentes com motivo, nunca 0 | C-T1…T6 |
-| L3 | ClamAV ausente | Varredura com uma pasta pequena | "Somente hash calculado" e SHA-256 por item | Fase 1 |
-| L4 | ClamAV presente | Instale o ClamAV 1.5.x oficial → Atualizar base → varrer pasta pequena com nome acentuado | Itens "Sem detecção local", resumo "Sem detecções nesta varredura" só com cobertura completa | A-T1…T8 |
+| L3 | (removido em 01/12: ClamAV saiu do app) | — | — | — |
+| L4 | (removido em 01/12: ClamAV saiu do app) | — | — | — |
 | L5 | Cancelamento | Varra uma pasta grande e cancele | Estado "Cancelada", itens restantes "Ignorado", mensagem sobre parada do scanner | A §3.5 |
 | L6 | EICAR (opcional) | Somente se quiser, em pasta descartável, com a proteção vigente | Detecção local; nada é removido pelo app; o Defender ativo pode remover antes | A-T20 |
 | L7 | Lixeira | Armazenamento → "Testar a Lixeira neste PC" | Mensagem de sucesso e o arquivo de teste aparece na Lixeira | E-T-R1 |
 | L8 | Limpeza com fixture | Crie `%TEMP%\cc-teste\a.bin` (1 MB), analise a pasta, selecione, prévia Lixeira, confirme | Item enviado à Lixeira; restaurável; saldo medido por volume | E §4 |
 | L9 | Item alterado | Repita L8, mas altere o arquivo depois da prévia | "Mudou desde a análise", arquivo preservado | E-T-R8 |
 | L10 | Diagnóstico | Diagnóstico → Executar | Achados com fonte e horário; Kernel-Power 41 com a ressalva de causa | C-T7 |
-| L11 | Jogos | Grave 60 s com PresentMon 2.6 (`--process_id`) e importe em A; repita em B | Métricas, gráfico e comparação "descritiva" | D-T5 |
+| L11 | (removido em 01/12: "Comparar jogos" saiu; volta como medição antes/depois na etapa 3) | — | — | — |
 | L12 | Plano de energia | Ações → escolher outro plano → Aplicar → Reverter | Releitura confirma; registro com antes/depois | Fase 7 |
 | L13 | Interface | 1024×768 com escala 125% e 150%; navegue só com teclado; tema escuro e alto contraste | Sem cortes (rolagem), foco visível, rótulo junto de cada cor | F-01…F-04 |
 | L14 | Encerramento | Feche o app e abra o Gerenciador de Tarefas → Inicializar | Nenhum processo `CataCarnica` restante; nenhum item de inicialização criado | Fase 8 |
@@ -39,7 +39,7 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L15 | Sensores ao vivo | Aba "Sensores ao vivo" sem elevação, depois "Reabrir como administrador" | Uso/clock de CPU, RAM, GPU (uso, VRAM; temperatura/clock/ventoinha da GPU NVIDIA/AMD/Intel quando o driver expõe), discos; temperatura de CPU marcada como indisponível; valores próximos ao Gerenciador de Tarefas; coleta para ao sair da aba | v2/S |
 | L16 | Jogo ao vivo — permissão | Aba "Jogo ao vivo (FPS)" sem elevação → Iniciar captura | Mensagem pedindo administrador ou grupo "Usuários de log de desempenho" (não trava, não fecha) | v2/J §4 |
 | L17 | Jogo ao vivo — FPS | Como administrador: abra um jogo DirectX 11/12 com limite de FPS fixo (ex.: 60), Iniciar captura, escolha o processo | FPS ≈ limite, frametime ≈ 16,7 ms, gráfico andando; a própria janela do CataCarniça não aparece na lista | v2/J §8 |
-| L18 | Jogo ao vivo × PresentMon | Grave 60 s no app e, ao mesmo tempo, `PresentMon --process_id <pid> --no_track_display --timed 60`; importe os dois em A e B | Diferença de FPS médio e 1% low abaixo de 1–2 %; "eventos perdidos" = 0 | v2/J §8 |
+| L18 | Jogo ao vivo × Xbox Game Bar | Grave 60 s no app com o contador de FPS do Game Bar aberto | FPS médio parecido com o do Game Bar; "eventos perdidos" = 0 | v2/J §8 |
 | L20 | Motor próprio — sem listas | Varredura (motor CataCarniça) de `C:\Windows\System32\drivers\etc` e de uma pasta de jogos | Itens "Sem detecção local"; arquivos do Windows com "Assinatura: catálogo"; nenhum travamento; anotar quantos ficam "Suspeito" (falsos positivos) | v2/V T-E8 |
 | L21 | Lista MalwareBazaar | Salvar Auth-Key → Baixar lista recente; repetir no mesmo dia | Contagem de hashes exibida; segunda tentativa recusada pelo limite de 24 h; a chave não aparece em nenhuma mensagem | v2/V §4 |
 | L22 | EICAR (opcional) | Somente se quiser: crie o arquivo de teste EICAR numa pasta descartável (o Defender pode removê-lo antes) e varra | "Detecção local: Teste EICAR (regra CC.Teste.EICAR)" | v2/V T-R1m |
@@ -63,6 +63,22 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L34 | PC inteiro sem administrador | Proteção → Verificar o PC inteiro… → "Não" | Verifica os discos internos; no fim, "N arquivos não puderam ser lidos" lista pastas sem permissão |
 | L35 | PC inteiro como administrador | Proteção → Verificar o PC inteiro… → "Sim" (reabre elevado e já começa) | Barra por partes ("Parte 3 de 18: C:\Program Files"); bem menos arquivos não lidos; o PC não suspende durante a verificação; "Parar" e "Continuar de onde parou" funcionam |
 
+### 2.3 Otimizar para jogos (01/12)
+
+| # | Teste | Como | Esperado |
+|---|---|---|---|
+| L36 | Verificar | Otimizar jogos → Verificar agora (sem administrador) | Em poucos segundos: cartão "O que mais segura seu jogo hoje", grupos Monitor/Placa de vídeo/Windows/Energia/Sistema; nada mudou no PC |
+| L37 | Dados certos | Compare com o Windows: Hz do monitor (Configurações › Tela avançada), velocidade da RAM (Gerenciador de Tarefas › Memória), RTX com o monitor ligado nela | Mesmos valores; "Cabo do monitor" certo |
+| L38 | NVIDIA | Com a RTX: veja os itens "NVIDIA ·"; depois abra o Painel de Controle NVIDIA › Configurações de programa › VALORANT | Itens aparecem (ou "Não deu para ver" sem quebrar a tela); depois de aplicar, "Gerenciamento de energia = Preferir desempenho máximo" só no VALORANT; Configurações globais intactas |
+| L39 | Aplicar sem admin | Marque só itens sem administrador → Aplicar → "Não" na pergunta | Aplica o que dá; itens de administrador mostram o motivo; nada trava |
+| L40 | Aplicar com admin | Aplicar → "Sim" | Reabre como administrador e aplica sozinho; faixa "N correções aplicadas", "Criei um ponto de restauração" (ou o motivo de não ter criado) e "Reiniciar agora" se houver item que pede |
+| L41 | Ponto de restauração | Painel de Controle › Recuperação › Abrir Restauração do Sistema | Ponto "CataCarniça: otimizar para jogos" (se a Proteção do Sistema estiver ligada) |
+| L42 | Desfazer tudo | Feche e abra o app → Otimizar jogos → Desfazer tudo | Tudo volta (Hz, Modo de Jogo, NVIDIA no perfil do Valorant…); o que você mudou depois fica "como você deixou" |
+| L43 | Mudou desde a verificação | Verifique, mude o Modo de Jogo nas Configurações do Windows, depois aplique esse item | "Mudou desde a verificação; nada foi alterado aqui" |
+| L44 | Programas pesados | Abra Chrome com várias abas e o Discord → Verificar → Aplicar | Chrome fecha pelo X (abas voltam ao reabrir); Discord não entra na lista |
+| L45 | Modo partida | Deixe "Modo partida" ligado, Chrome aberto, abra o Valorant | Em até 5 s o Chrome fecha e aparece o aviso cinza "O Valorant abriu: fechei…"; nada acontece com o jogo nem com o Vanguard |
+| L46 | FPS antes/depois | No treino do Valorant, grave 60 s em Desempenho antes e depois de aplicar | Anote média e 1% low dos dois; mande os números |
+
 ## 3. O que mandar de volta
 
-Só campos sanitizados: versão/build do Windows, resultado de cada linha (ok/falhou + mensagem), versões de ClamAV/PresentMon. Não envie listagens de disco, relatórios completos de CPU-Z/HWMonitor, chaves ou caminhos pessoais.
+Só campos sanitizados: versão/build do Windows, resultado de cada linha (ok/falhou + mensagem). Não envie listagens de disco, relatórios completos de CPU-Z/HWMonitor, chaves ou caminhos pessoais.
