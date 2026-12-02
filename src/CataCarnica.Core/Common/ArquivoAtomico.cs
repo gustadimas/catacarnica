@@ -13,19 +13,36 @@ public static class ArquivoAtomico
     {
         var pasta = Path.GetDirectoryName(Path.GetFullPath(destino))!;
         Directory.CreateDirectory(pasta);
-        var tmp = destino + ".tmp";
-        await using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+        // Nome único por gravação: duas gravações do mesmo arquivo não disputam o mesmo .tmp.
+        var tmp = $"{destino}.{Guid.NewGuid():N}.tmp";
+        try
         {
-            await JsonSerializer.SerializeAsync(fs, valor, tipo, ct);
-        }
+            await using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+            {
+                await JsonSerializer.SerializeAsync(fs, valor, tipo, ct);
+            }
 
-        if (File.Exists(destino))
-        {
-            File.Replace(tmp, destino, destino + ".bak", ignoreMetadataErrors: true);
+            if (File.Exists(destino))
+            {
+                File.Replace(tmp, destino, destino + ".bak", ignoreMetadataErrors: true);
+            }
+            else
+            {
+                File.Move(tmp, destino, overwrite: true);
+            }
         }
-        else
+        finally
         {
-            File.Move(tmp, destino);
+            try
+            {
+                File.Delete(tmp);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
     }
 

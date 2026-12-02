@@ -78,6 +78,7 @@ public sealed class RepositorioLocal : IDisposable
     private readonly CaminhosApp _caminhos;
     private readonly IRelogio _relogio;
     private readonly SemaphoreSlim _trava = new(1, 1);
+    private readonly SemaphoreSlim _travaConfig = new(1, 1);
 
     public RepositorioLocal(CaminhosApp caminhos, IRelogio? relogio = null)
     {
@@ -99,8 +100,22 @@ public sealed class RepositorioLocal : IDisposable
         return c;
     }
 
-    public Task SalvarConfiguracoesAsync(Configuracoes c, CancellationToken ct = default) =>
-        ArquivoAtomico.SalvarJsonAsync(_caminhos.Configuracoes, c, CataJsonContext.Default.Configuracoes, ct);
+    /// <summary>
+    /// Uma gravação por vez: duas gravações juntas disputavam o .tmp e o File.Replace falhava com
+    /// "Unable to find the specified file" (erro de 02/12 ao abrir a 0.1.16).
+    /// </summary>
+    public async Task SalvarConfiguracoesAsync(Configuracoes c, CancellationToken ct = default)
+    {
+        await _travaConfig.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await ArquivoAtomico.SalvarJsonAsync(_caminhos.Configuracoes, c, CataJsonContext.Default.Configuracoes, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _travaConfig.Release();
+        }
+    }
 
     public async Task<EstadoPersistidoReputacao?> CarregarReputacaoAsync(CancellationToken ct = default) =>
         await ArquivoAtomico.CarregarJsonAsync(_caminhos.CacheReputacao, CataJsonContext.Default.EstadoPersistidoReputacao, ct);
@@ -172,5 +187,9 @@ public sealed class RepositorioLocal : IDisposable
         }
     }
 
-    public void Dispose() => _trava.Dispose();
+    public void Dispose()
+    {
+        _trava.Dispose();
+        _travaConfig.Dispose();
+    }
 }

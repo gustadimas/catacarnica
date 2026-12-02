@@ -17,13 +17,15 @@ namespace CataCarnica.App.ViewModels;
 /// <summary>Uma linha da lista "Seus jogos": o jogo, a caixa, o estado e (aberta) os ajustes dele.</summary>
 public sealed partial class JogoVM : ObservableObject
 {
-    private readonly Action<JogoVM> _aoMarcar;
+    private readonly Action<JogoVM>? _aoMarcar;
 
     public JogoVM(JogoInstalado jogo, bool marcado, Action<JogoVM> aoMarcar)
     {
-        _aoMarcar = aoMarcar;
+        // Marca primeiro e só depois liga o aviso: marcar no construtor salvava as configurações uma vez por jogo,
+        // todas ao mesmo tempo (erro "Unable to find the specified file" ao abrir a 0.1.16).
         Jogo = jogo;
         Marcado = marcado && jogo.Exe is not null;
+        _aoMarcar = aoMarcar;
     }
 
     public JogoInstalado Jogo { get; }
@@ -43,7 +45,7 @@ public sealed partial class JogoVM : ObservableObject
     [ObservableProperty]
     public partial bool Marcado { get; set; }
 
-    partial void OnMarcadoChanged(bool value) => _aoMarcar(this);
+    partial void OnMarcadoChanged(bool value) => _aoMarcar?.Invoke(this);
 
     [ObservableProperty]
     public partial bool Aberto { get; set; }
@@ -266,7 +268,15 @@ public sealed partial class OtimizarJogosVM : PaginaVM
             lista.Add(j.Jogo.Chave);
         }
 
-        await S.SalvarConfiguracoesAsync(S.Configuracoes with { JogosDesmarcados = lista });
+        try
+        {
+            await S.SalvarConfiguracoesAsync(S.Configuracoes with { JogosDesmarcados = lista });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Não salvar a marcação não pode derrubar a tela; na próxima marcação tenta de novo.
+        }
+
         ContarPendentes();
     }
 

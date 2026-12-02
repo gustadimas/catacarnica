@@ -215,6 +215,23 @@ public class AcoesTests
 public class PersistenciaTests
 {
     [Fact]
+    public async Task Gravacoes_simultaneas_de_configuracao_nao_falham()
+    {
+        // 0.1.16: ao abrir, cada jogo marcado salvava as configurações ao mesmo tempo e o File.Replace falhava.
+        using var t = new PastaTemporaria();
+        var caminhos = new CaminhosApp(t.Caminho);
+        caminhos.GarantirPastas();
+        using var repo = new RepositorioLocal(caminhos);
+        await repo.SalvarConfiguracoesAsync(new Configuracoes());
+
+        await Task.WhenAll(Enumerable.Range(1, 40).Select(i => Task.Run(() => repo.SalvarConfiguracoesAsync(new Configuracoes { DiasTemporario = i }))));
+
+        var lida = await repo.CarregarConfiguracoesAsync();
+        Assert.InRange(lida.DiasTemporario, 1, 40);
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(caminhos.Configuracoes)!, "*.tmp"));
+    }
+
+    [Fact]
     public async Task Configuracoes_e_historico_com_retencao()
     {
         using var t = new PastaTemporaria();
