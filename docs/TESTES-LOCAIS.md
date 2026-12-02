@@ -87,6 +87,17 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L48 | Atualizar | "Atualizar agora" | Botão mostra "Baixando… N%"; o app fecha e abre sozinho em poucos segundos com "Versão 0.1.15"; configurações e histórico continuam |
 | L49 | Sem internet | Desligue a rede e abra o app | Nenhuma faixa, nenhum erro |
 
+### 2.5 Otimizar jogos, por jogo (02/12)
+
+| # | Teste | Como | Esperado |
+|---|---|---|---|
+| L50 | Achar jogos | Otimizar jogos | Em poucos segundos aparecem os jogos de Steam/Epic/Riot/EA/Ubisoft/Battle.net/GOG e os que o Game Bar conhece, todos marcados, sem repetidos; anote se faltou algum |
+| L51 | Executável certo | "Ver ajustes" num jogo da Steam e num da Epic; Configurações › Sistema › Tela › Gráficos | Depois de aplicar, o jogo aparece em Gráficos com "Alto desempenho" e o .exe é o do jogo (não o lançador) |
+| L52 | NVIDIA por jogo | Aplicar no Valorant e num jogo da Steam; Painel de Controle NVIDIA › Configurações de programa | Cada jogo com "Preferir desempenho máximo" e "Modo de baixa latência: Ligado"; Configurações globais intactas |
+| L53 | Desfazer neste jogo | "Desfazer neste jogo" num jogo | Só aquele jogo volta; os outros e o "Otimizar PC" ficam |
+| L54 | Adicionar jogo | "Adicionar jogo…" com um .exe qualquer; depois "Tirar" | Entra com a etiqueta "adicionado por você" e sai |
+| L55 | Modo partida com outro jogo | Modo partida ligado, Chrome aberto, abra um jogo marcado que não seja o Valorant | O Chrome fecha e o aviso diz o nome do jogo |
+
 ## 3. O que mandar de volta
 
 Só campos sanitizados: versão/build do Windows, resultado de cada linha (ok/falhou + mensagem). Não envie listagens de disco, relatórios completos de CPU-Z/HWMonitor, chaves ou caminhos pessoais.

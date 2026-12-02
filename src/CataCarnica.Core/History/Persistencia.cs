@@ -35,6 +35,12 @@ public sealed record Configuracoes
     /// <summary>Modo partida: com o app aberto, fecha programas pesados quando o Valorant abre (pedido do Dev: automatizar).</summary>
     public bool ModoPartida { get; set; } = true;
 
+    /// <summary>Jogos achados que a pessoa desmarcou (chave = caminho do .exe em minúsculas). Achados vêm marcados.</summary>
+    public List<string> JogosDesmarcados { get; set; } = [];
+
+    /// <summary>Executáveis adicionados à mão em "Adicionar jogo…".</summary>
+    public List<string> JogosAdicionados { get; set; } = [];
+
     /// <summary>Correções de arquivo já aplicadas (1 = 02/12: religa os padrões perdidos pelo erro de init).</summary>
     public int Migracao { get; set; }
 }

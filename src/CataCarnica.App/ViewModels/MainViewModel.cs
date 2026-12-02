@@ -27,14 +27,15 @@ public sealed partial class MainViewModel : ObservableObject
         Inicio = new InicioVM(s, this);
         Protecao = new ProtecaoVM(s, this);
         Otimizar = new OtimizarVM(s, this);
+        OtimizarJogos = new OtimizarJogosVM(s, this);
         Desempenho = new DesempenhoVM(s, this);
         Espaco = new EspacoVM(s, this);
         MaisFerramentas = new MaisFerramentasVM(s, this) { Separador = true };
         Ferramentas = [Hardware, Diagnostico, Acoes, Sensores, Configuracoes, Varredura, Armazenamento];
-        Paginas = [Inicio, Protecao, Otimizar, Desempenho, Espaco, MaisFerramentas];
+        Paginas = [Inicio, Protecao, Otimizar, OtimizarJogos, Desempenho, Espaco, MaisFerramentas];
         PaginaAtual = Inicio;
         Protecao.AplicarVigia();
-        Otimizar.AplicarModoPartida();
+        OtimizarJogos.AplicarModoPartida();
     }
 
     public Servicos Servicos { get; }
@@ -50,6 +51,7 @@ public sealed partial class MainViewModel : ObservableObject
     public InicioVM Inicio { get; }
     public ProtecaoVM Protecao { get; }
     public OtimizarVM Otimizar { get; }
+    public OtimizarJogosVM OtimizarJogos { get; }
     public DesempenhoVM Desempenho { get; }
     public EspacoVM Espaco { get; }
     public MaisFerramentasVM MaisFerramentas { get; }

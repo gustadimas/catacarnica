@@ -400,8 +400,8 @@
   <DataTemplate DataType="{x:Type vm:OtimizarVM}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
       <StackPanel MaxWidth="980" HorizontalAlignment="Left">
-        <TextBlock Style="{StaticResource TituloPagina}" Text="Otimizar para jogos" />
-        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12" Text="Vê o que no Windows atrapalha o FPS e corrige com um clique. Dá para desfazer tudo."
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Otimizar o PC" />
+        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12" Text="Vê o que no Windows atrapalha os jogos e corrige com um clique. Vale para o PC todo; ajustes de cada jogo ficam em Otimizar jogos."
                    Visibility="{Binding EmPronta, Converter={StaticResource BoolVisivel}}" />
 
         <Border Style="{StaticResource Faixa}" Background="{StaticResource AmbarFundo}" Visibility="{Binding Mensagem, Converter={StaticResource NaoNuloVisivel}}">
@@ -508,21 +508,6 @@
             </StackPanel>
           </Border>
 
-          <Border Style="{StaticResource Cartao}" Padding="0,4">
-            <StackPanel>
-              <DockPanel Margin="16,6">
-                <Button DockPanel.Dock="Right" Content="{Binding TextoMostrarDicas}" Command="{Binding AlternarDicasCommand}" />
-                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="No Valorant, confira (4 dicas)" />
-              </DockPanel>
-              <ItemsControl Margin="16,0,16,8" ItemsSource="{Binding Dicas}" Focusable="False" Visibility="{Binding MostrarDicas, Converter={StaticResource BoolVisivel}}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock TextWrapping="Wrap" Margin="0,3" Opacity="0.85" Text="{Binding Mode=OneWay}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </Border>
         </StackPanel>
 
         <!-- Aplicado -->
@@ -555,12 +540,119 @@
           </DockPanel>
         </Border>
 
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== OTIMIZAR JOGOS (por jogo; DESIGN.md 2026-12-02, estados.md §6b) ===================== -->
+  <DataTemplate x:Key="JogoTpl" DataType="{x:Type vm:JogoVM}">
+    <StackPanel>
+      <DockPanel Margin="16,8">
+        <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0" IsChecked="{Binding Marcado}" IsEnabled="{Binding PodeMarcar}"
+                  AutomationProperties.Name="{Binding Nome}" />
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{Binding TextoVer}"
+                Command="{Binding DataContext.ExpandirCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}"
+                Visibility="{Binding TemAjustes, Converter={StaticResource BoolVisivel}}" />
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Tirar"
+                Command="{Binding DataContext.TirarCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}"
+                Visibility="{Binding Manual, Converter={StaticResource BoolVisivel}}" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{Binding EstadoTom, Converter={StaticResource TomPincel}}"
+                   Visibility="{Binding Estado, Converter={StaticResource NaoNuloVisivel}}" />
+          <TextBlock VerticalAlignment="Center" Opacity="0.85" Text="{Binding Estado}" />
+        </StackPanel>
+        <DockPanel>
+          <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}">
+            <TextBlock FontSize="12" Text="{Binding Loja}" />
+          </Border>
+          <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource VerdeFundo}" Visibility="{Binding Aberto, Converter={StaticResource BoolVisivel}}">
+            <TextBlock FontSize="12" Text="aberto agora" />
+          </Border>
+          <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Nome}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+        </DockPanel>
+      </DockPanel>
+
+      <!-- Ajustes do jogo -->
+      <Border Margin="44,0,16,10" Padding="0,4" CornerRadius="8" Background="{StaticResource PetroleoFundo}" Visibility="{Binding Expandido, Converter={StaticResource BoolVisivel}}">
+        <StackPanel>
+          <ItemsControl ItemsSource="{Binding Itens}" ItemTemplate="{StaticResource ItemCorrigirTpl}" Focusable="False" />
+          <StackPanel Margin="16,4,16,8" Visibility="{Binding EhValorant, Converter={StaticResource BoolVisivel}}">
+            <TextBlock FontWeight="SemiBold" Text="No Valorant, você mesmo confere" />
+            <ItemsControl ItemsSource="{Binding DataContext.DicasValorant, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock TextWrapping="Wrap" Margin="0,2" Opacity="0.85" Text="{Binding Mode=OneWay}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <WrapPanel Margin="16,4,16,10">
+            <Button Margin="0,0,8,0" Content="Aplicar neste jogo" FontWeight="SemiBold"
+                    Command="{Binding DataContext.AplicarNoJogoCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" />
+            <Button Content="Desfazer neste jogo" Visibility="{Binding TemDesfazer, Converter={StaticResource BoolVisivel}}"
+                    Command="{Binding DataContext.DesfazerNoJogoCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+      <TextBlock Margin="44,0,16,8" TextWrapping="Wrap" Opacity="0.85" Text="{Binding Resultado}" Visibility="{Binding Resultado, Converter={StaticResource NaoNuloVisivel}}" />
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type vm:OtimizarJogosVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
+      <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Otimizar jogos" />
+        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12"
+                   Text="Ajustes do PC e da placa de vídeo para cada jogo. O app não mexe nos arquivos nem nas configurações dos jogos, e dá para desfazer jogo por jogo." />
+
+        <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding AvisoTexto, Converter={StaticResource NaoNuloVisivel}}">
+          <TextBlock TextWrapping="Wrap" Text="{Binding AvisoTexto}" />
+        </Border>
+
+        <DockPanel Margin="0,0,0,6">
+          <Button DockPanel.Dock="Right" Content="Adicionar jogo…" Command="{Binding AdicionarJogoCommand}" />
+          <Button DockPanel.Dock="Right" Margin="0,0,8,0" Content="Procurar de novo" Command="{Binding ProcurarDeNovoCommand}" />
+          <TextBlock Style="{StaticResource Subtitulo}" Margin="0" VerticalAlignment="Center" Text="{Binding TituloJogos}" />
+        </DockPanel>
+
+        <!-- Procurando / verificando -->
+        <Border Style="{StaticResource Cartao}" Visibility="{Binding PassoTexto, Converter={StaticResource NaoNuloVisivel}}">
+          <StackPanel>
+            <TextBlock Text="{Binding PassoTexto}" Margin="0,0,0,6" />
+            <ProgressBar Height="6" IsIndeterminate="True" AutomationProperties.Name="Trabalhando" />
+          </StackPanel>
+        </Border>
+
+        <!-- Nenhum jogo -->
+        <Border Style="{StaticResource Cartao}" Visibility="{Binding SemJogos, Converter={StaticResource BoolVisivel}}">
+          <StackPanel HorizontalAlignment="Center">
+            <TextBlock HorizontalAlignment="Center" Opacity="0.85" Text="Não achei jogos instalados." />
+            <Button HorizontalAlignment="Center" Margin="0,8,0,0" Content="Adicionar jogo…" Command="{Binding AdicionarJogoCommand}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Lista -->
+        <Border Style="{StaticResource Cartao}" Padding="0,4" Visibility="{Binding SemJogos, Converter={StaticResource BoolInvisivel}}">
+          <StackPanel>
+            <ItemsControl ItemsSource="{Binding JogosVisiveis}" ItemTemplate="{StaticResource JogoTpl}" Focusable="False" />
+            <Button HorizontalAlignment="Right" Margin="16,4,16,8" Content="{Binding TextoMostrarTodos}" Command="{Binding AlternarMostrarTodosCommand}"
+                    Visibility="{Binding TemMais, Converter={StaticResource BoolVisivel}}" />
+          </StackPanel>
+        </Border>
+
+        <WrapPanel Margin="0,0,0,16">
+          <Button Margin="0,0,12,0" Padding="20,8" MinWidth="260" FontWeight="SemiBold"
+                  Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                  Content="{Binding TextoOtimizarTodos}" Command="{Binding OtimizarTodosCommand}" IsEnabled="{Binding PodeOtimizarTodos}" />
+          <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="Aplica os ajustes marcados em todos os jogos marcados." />
+        </WrapPanel>
+
         <!-- Modo partida -->
         <Border Style="{StaticResource Cartao}">
           <StackPanel>
             <CheckBox FontWeight="SemiBold" Content="Modo partida" IsChecked="{Binding ModoPartida}" />
             <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0"
-                       Text="Com o CataCarniça aberto, quando o Valorant abrir eu fecho os programas pesados pelo X da janela. Discord e outros de conversa ficam abertos. Só olho a lista de programas; o jogo não é tocado." />
+                       Text="Com o CataCarniça aberto, quando um jogo marcado abrir eu fecho os programas pesados pelo X da janela. Discord e outros de conversa ficam abertos. O jogo não é tocado." />
           </StackPanel>
         </Border>
       </StackPanel>

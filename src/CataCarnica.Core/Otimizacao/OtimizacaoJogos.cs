@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using CataCarnica.Core.Actions;
 using CataCarnica.Core.Common;
+using CataCarnica.Core.Jogos;
 
 namespace CataCarnica.Core.Otimizacao;
 
@@ -78,12 +79,13 @@ public interface IDriverNvidia
 {
     bool Disponivel { get; }
 
-    uint? Ler(uint id);
+    /// <summary>Valor no perfil do jogo cujo executável é <paramref name="exe"/> (só o nome do arquivo); nulo = não gravado lá.</summary>
+    uint? Ler(string exe, uint id);
 
     uint? LerGlobal(uint id);
 
     /// <summary>Grava no perfil do jogo (cria o perfil se faltar) e salva; lança <see cref="UnauthorizedAccessException"/> sem administrador.</summary>
-    void Gravar(uint id, uint valor);
+    void Gravar(string exe, uint id, uint valor);
 }
 
 /// <summary>IDs e valores do NvApiDriverSettings.h (documentação pública da NVIDIA).</summary>
@@ -99,6 +101,8 @@ public static class AjustesNvidia
     public const uint TexturaId = 0x00CE2691;       // Texture filtering - Quality
     public const uint TexturaQualidade = 0x00000000;
     public const uint TexturaAltoDesempenho = 0x00000014;
+    public const uint PreRenderId = 0x007BA09E;     // Low latency mode / Maximum pre-rendered frames (1 = Ligado)
+    public const uint PreRenderLigado = 0x00000001;
 
     public static uint Padrao(uint id) => id switch
     {
@@ -177,8 +181,7 @@ public sealed record ItemJogo(
 {
     public CategoriaItem Categoria => Id switch
     {
-        "gpu-valorant" or "cabo" or "driver" => CategoriaItem.PlacaVideo,
-        _ when Id.StartsWith("nv-", StringComparison.Ordinal) => CategoriaItem.PlacaVideo,
+        "cabo" or "driver" => CategoriaItem.PlacaVideo,
         _ when Id.StartsWith("monitor", StringComparison.Ordinal) => CategoriaItem.Monitor,
         "plano" or "modo-energia" => CategoriaItem.Energia,
         "ram" or "hvci" or "pesados" => CategoriaItem.Sistema,
@@ -242,6 +245,33 @@ public sealed record DiarioOtimizacao(List<MudancaFeita> Mudancas);
 [JsonSerializable(typeof(DiarioOtimizacao))]
 internal sealed partial class OtimizacaoJsonContext : JsonSerializerContext;
 
+public sealed record VerificacaoDoJogo(JogoInstalado Jogo, IReadOnlyList<ItemJogo> Itens)
+{
+    public int Corrigiveis => Itens.Count(i => i.Grupo == GrupoItem.Corrigir && !i.GanhoPequeno);
+
+    public bool TudoCerto => Itens.All(i => i.Grupo is GrupoItem.Certo or GrupoItem.NaoDeuParaVer || i.GanhoPequeno);
+}
+
+/// <summary>Ids dos itens por jogo: "jogo|&lt;caminho do exe&gt;|&lt;tipo&gt;".</summary>
+public static class IdJogo
+{
+    public static string Montar(string exe, string tipo) => "jogo|" + exe + "|" + tipo;
+
+    public static (string Exe, string Tipo)? Ler(string id)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        if (!id.StartsWith("jogo|", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var ultimo = id.LastIndexOf('|');
+        return ultimo > 5 ? (id[5..ultimo], id[(ultimo + 1)..]) : null;
+    }
+
+    public static bool DoJogo(string id, string exe) => Ler(id) is var (e, _) && string.Equals(e, exe, StringComparison.OrdinalIgnoreCase);
+}
+
 /// <summary>
 /// Verifica o Windows para jogos (só lê), aplica o que a pessoa marcar e desfaz tudo pelo diário.
 /// Nunca toca no processo nem nos arquivos do jogo; nunca desliga proteção sozinho.
@@ -298,13 +328,11 @@ public sealed class OtimizadorJogos
         var itens = new List<ItemJogo>();
         Seguro(itens, "modo-jogo", "Modo de Jogo", ModoJogo);
         Seguro(itens, "janela", "Otimizações para jogos em janela", JanelaOtimizada);
-        Seguro(itens, "gpu-valorant", "Placa de vídeo do Valorant", () => GpuValorant(foto));
         Seguro(itens, "gravacao", "Gravação em segundo plano", Gravacao);
         itens.AddRange(Monitores(foto));
         itens.Add(await PlanoAsync(ct).ConfigureAwait(false));
         Seguro(itens, "modo-energia", "Modo de energia do Windows", ModoEnergia);
         Seguro(itens, "hags", "Agendamento de GPU por hardware", Hags);
-        itens.AddRange(Nvidia(foto));
         Seguro(itens, "visual", "Efeitos visuais do Windows", Efeitos);
         itens.Add(Cabo(foto));
         itens.Add(Ram(foto));
@@ -349,28 +377,6 @@ public sealed class OtimizadorJogos
             ? new("janela", GrupoItem.Certo, "Otimizações para jogos em janela", "Ligadas.")
             : new("janela", GrupoItem.Corrigir, "Otimizações para jogos em janela",
                 "Estão desligadas. Ajudam jogos DirectX 11, como o Valorant, em janela ou sem borda.");
-    }
-
-    private ItemJogo GpuValorant(FotoJogo foto)
-    {
-        const string titulo = "Placa de vídeo do Valorant";
-        var reais = foto.Placas.Count;
-        if (reais < 2 || !foto.Placas.Any(p => p.Dedicada))
-        {
-            return new("gpu-valorant", GrupoItem.Certo, titulo, "Só há uma placa de vídeo; o jogo usa ela.");
-        }
-
-        if (foto.CaminhoValorant is null)
-        {
-            return new("gpu-valorant", GrupoItem.NaoDeuParaVer, titulo, "Não achei o Valorant nas pastas de sempre (Riot Games).");
-        }
-
-        var atual = PreferenciasDx.Ler(_reg.Ler(Colmeia.Usuario, ChaveGpuPrefs, foto.CaminhoValorant)?.Dados);
-        var dedicada = foto.Placas.First(p => p.Dedicada).Nome;
-        return atual.TryGetValue("GpuPreference", out var v) && v == "2"
-            ? new("gpu-valorant", GrupoItem.Certo, titulo, $"Marcado para usar a {dedicada}.")
-            : new("gpu-valorant", GrupoItem.Corrigir, titulo,
-                $"O Windows escolhe a placa sozinho. Marcar \"Alto desempenho\" garante a {dedicada} e não o vídeo do processador.");
     }
 
     private ItemJogo Gravacao() =>
@@ -433,61 +439,6 @@ public sealed class OtimizadorJogos
             : new("visual", GrupoItem.VoceFaz, "Efeitos visuais do Windows",
                 "Animações e sombras das janelas. Desligar deixa a área de trabalho mais leve; dentro do jogo quase não muda.",
                 RotasWindows.DesempenhoWindows, "Abrir Opções de desempenho", GanhoPequeno: true);
-
-    private IEnumerable<ItemJogo> Nvidia(FotoJogo foto)
-    {
-        if (_nvidia is null || !foto.Placas.Any(p => p.Dedicada && p.Fabricante == PlacaVideo.Nvidia))
-        {
-            yield break;
-        }
-
-        if (!_nvidia.Disponivel)
-        {
-            yield return new("nv-energia", GrupoItem.NaoDeuParaVer, "Painel de Controle NVIDIA", "Não deu para ler as configurações do driver NVIDIA.");
-            yield break;
-        }
-
-        if (LerNvidia(_nvidia) is not var (energia, vsync, limite, textura))
-        {
-            yield return new("nv-energia", GrupoItem.NaoDeuParaVer, "Painel de Controle NVIDIA", "Não deu para ler as configurações do driver NVIDIA.");
-            yield break;
-        }
-
-        yield return energia == AjustesNvidia.EnergiaMaximo
-            ? new("nv-energia", GrupoItem.Certo, "NVIDIA · Gerenciamento de energia", "\"Preferir desempenho máximo\".")
-            : new("nv-energia", GrupoItem.Corrigir, "NVIDIA · Gerenciamento de energia",
-                "Está em \"Normal\". Como o Valorant pesa pouco na placa, ela tende a baixar o clock no meio da partida. \"Preferir desempenho máximo\" evita isso; vale só no Valorant, o resto do PC continua economizando.",
-                PedeAdmin: true);
-
-        yield return vsync == AjustesNvidia.VsyncForcado
-            ? new("nv-vsync", GrupoItem.Corrigir, "NVIDIA · Sincronização vertical",
-                "O driver força a sincronização vertical em todo jogo: o FPS fica preso na taxa do monitor. Deixar por conta do jogo solta o FPS.", PedeAdmin: true)
-            : new("nv-vsync", GrupoItem.Certo, "NVIDIA · Sincronização vertical", "Fica por conta do jogo.");
-
-        yield return limite is > 0
-            ? new("nv-limite", GrupoItem.Corrigir, "NVIDIA · Taxa máxima de quadros", $"O driver limita todos os jogos a {limite} FPS.", PedeAdmin: true)
-            : new("nv-limite", GrupoItem.Certo, "NVIDIA · Taxa máxima de quadros", "Sem limite no driver.");
-
-        yield return textura == AjustesNvidia.TexturaAltoDesempenho
-            ? new("nv-textura", GrupoItem.Certo, "NVIDIA · Filtragem de textura", "\"Alto desempenho\".")
-            : new("nv-textura", GrupoItem.Corrigir, "NVIDIA · Filtragem de textura",
-                "\"Alto desempenho\" deixa as texturas um pouco menos nítidas de longe em troca de alguns quadros.", PedeAdmin: true, GanhoPequeno: true);
-
-        yield return new("nv-latencia", GrupoItem.Certo, "NVIDIA · Modo de baixa latência", "No Valorant quem cuida disso é o NVIDIA Reflex, que você liga dentro do jogo.");
-    }
-
-    private static (uint? Energia, uint? Vsync, uint? Limite, uint? Textura)? LerNvidia(IDriverNvidia nv)
-    {
-        try
-        {
-            uint? Efetivo(uint id) => nv.Ler(id) ?? nv.LerGlobal(id);
-            return (Efetivo(AjustesNvidia.EnergiaId), Efetivo(AjustesNvidia.VsyncId), Efetivo(AjustesNvidia.LimiteFpsId), Efetivo(AjustesNvidia.TexturaId));
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-    }
 
     private ItemJogo Hags()
     {
@@ -640,6 +591,114 @@ public sealed class OtimizadorJogos
             : new("Placa de vídeo", "O jogo roda no vídeo do processador; uma placa dedicada é o que mais subiria o FPS.");
     }
 
+    // ── Por jogo (só o que o PC e o driver fazem pelo jogo; nunca os arquivos nem o processo do jogo) ──
+
+    /// <summary>Ajustes do PC para um jogo: placa de vídeo, otimizações em janela e o perfil dele no driver NVIDIA.</summary>
+    public VerificacaoDoJogo VerificarJogo(JogoInstalado jogo, FotoJogo foto)
+    {
+        ArgumentNullException.ThrowIfNull(jogo);
+        ArgumentNullException.ThrowIfNull(foto);
+        if (jogo.Exe is not { } exe)
+        {
+            return new VerificacaoDoJogo(jogo, []);
+        }
+
+        var nomeExe = CaminhoWin.Arquivo(exe);
+        var itens = new List<ItemJogo>();
+        string Id(string tipo) => IdJogo.Montar(exe, tipo);
+        try
+        {
+            var prefs = PreferenciasDx.Ler(_reg.Ler(Colmeia.Usuario, ChaveGpuPrefs, exe)?.Dados);
+            if (foto.Placas.Count >= 2 && foto.Placas.FirstOrDefault(p => p.Dedicada) is { } ded)
+            {
+                itens.Add(prefs.TryGetValue("GpuPreference", out var g) && g == "2"
+                    ? new(Id("gpu"), GrupoItem.Certo, "Placa de vídeo", $"Usa a {ded.Nome}.")
+                    : new(Id("gpu"), GrupoItem.Corrigir, "Placa de vídeo",
+                        $"O Windows escolhe a placa sozinho. \"Alto desempenho\" garante a {ded.Nome} e não o vídeo do processador."));
+            }
+
+            if (BuildWindows() is not < 22000)
+            {
+                var global = PreferenciasDx.Ler(_reg.Ler(Colmeia.Usuario, ChaveGpuPrefs, NomeGlobalDx)?.Dados);
+                var ligado = (global.TryGetValue("SwapEffectUpgradeEnable", out var gl) && gl == "1")
+                    || (prefs.TryGetValue("SwapEffectUpgradeEnable", out var pj) && pj == "1");
+                itens.Add(ligado
+                    ? new(Id("janela"), GrupoItem.Certo, "Otimizações para jogo em janela", "Ligadas.")
+                    : new(Id("janela"), GrupoItem.Corrigir, "Otimizações para jogo em janela",
+                        "Desligadas para este jogo. Ajudam jogos DirectX 10 e 11 em janela ou sem borda; em tela cheia não mudam nada."));
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        {
+            itens.Add(new(Id("gpu"), GrupoItem.NaoDeuParaVer, "Placa de vídeo", "Não deu para ver: o Windows não deixou ler este ajuste."));
+        }
+
+        if (_nvidia is not null && foto.Placas.Any(p => p.Dedicada && p.Fabricante == PlacaVideo.Nvidia))
+        {
+            itens.AddRange(NvidiaDoJogo(nomeExe, Id));
+        }
+
+        return new VerificacaoDoJogo(jogo, itens);
+    }
+
+    private IEnumerable<ItemJogo> NvidiaDoJogo(string exe, Func<string, string> id)
+    {
+        var nv = _nvidia!;
+        (uint? E, uint? V, uint? L, uint? T, uint? P)? lido = null;
+        if (nv.Disponivel)
+        {
+            try
+            {
+                uint? Efetivo(uint a) => nv.Ler(exe, a) ?? nv.LerGlobal(a);
+                lido = (Efetivo(AjustesNvidia.EnergiaId), Efetivo(AjustesNvidia.VsyncId), Efetivo(AjustesNvidia.LimiteFpsId),
+                    Efetivo(AjustesNvidia.TexturaId), Efetivo(AjustesNvidia.PreRenderId));
+            }
+            catch (InvalidOperationException)
+            {
+                lido = null;
+            }
+        }
+
+        if (lido is not var (energia, vsync, limite, textura, prerender))
+        {
+            yield return new(id("nv-energia"), GrupoItem.NaoDeuParaVer, "Painel de Controle NVIDIA", "Não deu para ler as configurações do driver NVIDIA.");
+            yield break;
+        }
+
+        yield return energia == AjustesNvidia.EnergiaMaximo
+            ? new(id("nv-energia"), GrupoItem.Certo, "NVIDIA · Gerenciamento de energia", "\"Preferir desempenho máximo\".")
+            : new(id("nv-energia"), GrupoItem.Corrigir, "NVIDIA · Gerenciamento de energia",
+                "Está em \"Normal\": em jogo leve a placa tende a baixar o clock no meio da partida. \"Preferir desempenho máximo\" evita isso só neste jogo; o resto do PC continua economizando.",
+                PedeAdmin: true);
+
+        yield return vsync == AjustesNvidia.VsyncForcado
+            ? new(id("nv-vsync"), GrupoItem.Corrigir, "NVIDIA · Sincronização vertical",
+                "O driver força a sincronização vertical: o FPS fica preso na taxa do monitor. Deixar por conta do jogo solta o FPS.", PedeAdmin: true)
+            : new(id("nv-vsync"), GrupoItem.Certo, "NVIDIA · Sincronização vertical", "Fica por conta do jogo.");
+
+        yield return limite is > 0
+            ? new(id("nv-limite"), GrupoItem.Corrigir, "NVIDIA · Taxa máxima de quadros", $"O driver limita este jogo a {limite} FPS.", PedeAdmin: true)
+            : new(id("nv-limite"), GrupoItem.Certo, "NVIDIA · Taxa máxima de quadros", "Sem limite no driver.");
+
+        yield return prerender == AjustesNvidia.PreRenderLigado
+            ? new(id("nv-latencia"), GrupoItem.Certo, "NVIDIA · Modo de baixa latência", "Ligado.")
+            : new(id("nv-latencia"), GrupoItem.Corrigir, "NVIDIA · Modo de baixa latência",
+                "Diminui o atraso entre o clique e a tela. Se o jogo tiver NVIDIA Reflex, ligue o Reflex no menu do jogo: ele manda.", PedeAdmin: true);
+
+        yield return textura == AjustesNvidia.TexturaAltoDesempenho
+            ? new(id("nv-textura"), GrupoItem.Certo, "NVIDIA · Filtragem de textura", "\"Alto desempenho\".")
+            : new(id("nv-textura"), GrupoItem.Corrigir, "NVIDIA · Filtragem de textura",
+                "\"Alto desempenho\" deixa as texturas um pouco menos nítidas de longe em troca de alguns quadros.", PedeAdmin: true, GanhoPequeno: true);
+    }
+
+    public Task<IReadOnlyList<ResultadoItem>> AplicarNoJogoAsync(
+        JogoInstalado jogo, IReadOnlyCollection<string> ids, FotoJogo foto, DiarioOtimizacao diario, IProgress<int>? progresso, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(diario);
+        return AplicarItensAsync(VerificarJogo(jogo, foto).Itens, ids, foto, diario, progresso, ct);
+    }
+
     // ── Aplicar ──
 
     /// <summary>
@@ -654,13 +713,19 @@ public sealed class OtimizadorJogos
         ArgumentNullException.ThrowIfNull(diario);
         foto = foto with { Monitores = _monitores.Listar() };
         var agora = await VerificarAsync(foto, ct).ConfigureAwait(false);
+        return await AplicarItensAsync(agora.Itens, ids, foto, diario, progresso, ct).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<ResultadoItem>> AplicarItensAsync(
+        IReadOnlyList<ItemJogo> agora, IReadOnlyCollection<string> ids, FotoJogo foto, DiarioOtimizacao diario, IProgress<int>? progresso, CancellationToken ct)
+    {
         var resultados = new List<ResultadoItem>();
         var n = 0;
         foreach (var id in ids)
         {
             ct.ThrowIfCancellationRequested();
             progresso?.Report(++n);
-            var item = agora.Itens.FirstOrDefault(i => i.Id == id);
+            var item = agora.FirstOrDefault(i => i.Id == id);
             if (item is null || item.Grupo != GrupoItem.Corrigir)
             {
                 resultados.Add(new(id, ResultadoAplicar.MudouDesdeVerificacao, "Mudou desde a verificação; nada foi alterado aqui."));
@@ -694,6 +759,22 @@ public sealed class OtimizadorJogos
 
     private async Task<List<MudancaFeita>?> AplicarItemAsync(ItemJogo item, FotoJogo foto, CancellationToken ct)
     {
+        if (IdJogo.Ler(item.Id) is var (exeCompleto, tipo))
+        {
+            var exe = CaminhoWin.Arquivo(exeCompleto);
+            return tipo switch
+            {
+                "gpu" => [MesclarDx(item.Id, exeCompleto, "GpuPreference", "2")],
+                "janela" => [MesclarDx(item.Id, exeCompleto, "SwapEffectUpgradeEnable", "1")],
+                "nv-energia" => [GravarNvidia(item.Id, exe, AjustesNvidia.EnergiaId, AjustesNvidia.EnergiaMaximo)],
+                "nv-vsync" => [GravarNvidia(item.Id, exe, AjustesNvidia.VsyncId, AjustesNvidia.VsyncDoJogo)],
+                "nv-limite" => [GravarNvidia(item.Id, exe, AjustesNvidia.LimiteFpsId, 0)],
+                "nv-textura" => [GravarNvidia(item.Id, exe, AjustesNvidia.TexturaId, AjustesNvidia.TexturaAltoDesempenho)],
+                "nv-latencia" => [GravarNvidia(item.Id, exe, AjustesNvidia.PreRenderId, AjustesNvidia.PreRenderLigado)],
+                _ => null,
+            };
+        }
+
         switch (item.Id)
         {
             case "modo-jogo":
@@ -712,16 +793,6 @@ public sealed class OtimizadorJogos
 
             case "janela":
                 return [MesclarDx(item.Id, NomeGlobalDx, "SwapEffectUpgradeEnable", "1")];
-            case "nv-energia":
-                return [GravarNvidia(item.Id, AjustesNvidia.EnergiaId, AjustesNvidia.EnergiaMaximo)];
-            case "nv-vsync":
-                return [GravarNvidia(item.Id, AjustesNvidia.VsyncId, AjustesNvidia.VsyncDoJogo)];
-            case "nv-limite":
-                return [GravarNvidia(item.Id, AjustesNvidia.LimiteFpsId, 0)];
-            case "nv-textura":
-                return [GravarNvidia(item.Id, AjustesNvidia.TexturaId, AjustesNvidia.TexturaAltoDesempenho)];
-            case "gpu-valorant" when foto.CaminhoValorant is { } exe:
-                return [MesclarDx(item.Id, exe, "GpuPreference", "2")];
             case "plano":
             {
                 var (_, ativo) = await _planos.LerAsync(ct).ConfigureAwait(false);
@@ -758,17 +829,17 @@ public sealed class OtimizadorJogos
         return new(id, TipoMudanca.Registro, AlvoRegistro(c, chave, nome), antes?.Serializar(), novo.Serializar(), _relogio.Agora);
     }
 
-    private MudancaFeita GravarNvidia(string id, uint ajuste, uint valor)
+    private MudancaFeita GravarNvidia(string id, string exe, uint ajuste, uint valor)
     {
         var nv = _nvidia ?? throw new InvalidOperationException("Driver NVIDIA indisponível.");
-        var antes = nv.Ler(ajuste);
-        nv.Gravar(ajuste, valor);
-        if (nv.Ler(ajuste) != valor)
+        var antes = nv.Ler(exe, ajuste);
+        nv.Gravar(exe, ajuste, valor);
+        if (nv.Ler(exe, ajuste) != valor)
         {
             throw new InvalidOperationException("O driver não confirmou a mudança.");
         }
 
-        return new(id, TipoMudanca.Nvidia, ajuste.ToString("X8", CultureInfo.InvariantCulture), antes?.ToString(CultureInfo.InvariantCulture),
+        return new(id, TipoMudanca.Nvidia, exe + "|" + ajuste.ToString("X8", CultureInfo.InvariantCulture), antes?.ToString(CultureInfo.InvariantCulture),
             valor.ToString(CultureInfo.InvariantCulture), _relogio.Agora);
     }
 
@@ -794,13 +865,23 @@ public sealed class OtimizadorJogos
     /// Volta cada mudança, da última para a primeira. Só volta o que ainda está como o app deixou;
     /// o que a pessoa mudou depois fica como está. O que voltou sai do diário.
     /// </summary>
-    public async Task<IReadOnlyList<ResultadoDesfeito>> DesfazerTudoAsync(DiarioOtimizacao diario, CancellationToken ct)
+    public Task<IReadOnlyList<ResultadoDesfeito>> DesfazerTudoAsync(DiarioOtimizacao diario, CancellationToken ct) =>
+        DesfazerAsync(diario, _ => true, ct);
+
+    /// <summary>Desfaz só as mudanças que passam no filtro (ex.: as de um jogo), da última para a primeira.</summary>
+    public async Task<IReadOnlyList<ResultadoDesfeito>> DesfazerAsync(DiarioOtimizacao diario, Func<MudancaFeita, bool> filtro, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(diario);
+        ArgumentNullException.ThrowIfNull(filtro);
         var resultados = new List<ResultadoDesfeito>();
         for (var i = diario.Mudancas.Count - 1; i >= 0; i--)
         {
             var m = diario.Mudancas[i];
+            if (!filtro(m))
+            {
+                continue;
+            }
+
             ResultadoDesfeito r;
             try
             {
@@ -875,9 +956,11 @@ public sealed class OtimizadorJogos
             }
 
             case TipoMudanca.Nvidia when _nvidia is { Disponivel: true } nv
-                && uint.TryParse(m.Alvo, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var ajuste):
+                && m.Alvo.LastIndexOf('|') is var bar and > 0
+                && uint.TryParse(m.Alvo[(bar + 1)..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var ajuste):
             {
-                if (nv.Ler(ajuste)?.ToString(CultureInfo.InvariantCulture) != m.Depois)
+                var exe = m.Alvo[..bar];
+                if (nv.Ler(exe, ajuste)?.ToString(CultureInfo.InvariantCulture) != m.Depois)
                 {
                     return new(m, ResultadoDesfazer.MudouDepois, "Mudou depois; ficou como você deixou.");
                 }
@@ -885,7 +968,7 @@ public sealed class OtimizadorJogos
                 var antes = uint.TryParse(m.Antes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var a)
                     ? a
                     : nv.LerGlobal(ajuste) ?? AjustesNvidia.Padrao(ajuste);
-                nv.Gravar(ajuste, antes);
+                nv.Gravar(exe, ajuste, antes);
                 return new(m, ResultadoDesfazer.Voltou, "Voltou como estava.");
             }
 

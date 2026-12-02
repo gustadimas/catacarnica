@@ -90,7 +90,7 @@ public sealed partial class OtimizarVM : PaginaVM
     private DiarioOtimizacao _diario = new([]);
 
     public OtimizarVM(Servicos s, MainViewModel main)
-        : base(s, "Otimizar jogos", "")
+        : base(s, "Otimizar PC", "\uE9F5")
     {
         _main = main;
         _relogioDemora = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -99,10 +99,9 @@ public sealed partial class OtimizarVM : PaginaVM
             _relogioDemora.Stop();
             Demorando = Fase == FaseOtimizar.Verificando;
         };
-        ModoPartida = s.Configuracoes.ModoPartida;
     }
 
-    public override string Descricao => "Vê o que no Windows atrapalha o FPS e corrige com um clique.";
+    public override string Descricao => "Vê o que no Windows atrapalha os jogos e corrige com um clique.";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EmPronta), nameof(EmVerificando), nameof(EmResultado), nameof(EmAplicado), nameof(MostrarLista), nameof(TextoAplicar), nameof(PodeAplicar))]
@@ -149,8 +148,6 @@ public sealed partial class OtimizarVM : PaginaVM
 
     public ObservableCollection<ItemOtimizarVM> Aplicados { get; } = [];
 
-    public IReadOnlyList<string> Dicas => OtimizadorJogos.DicasValorant;
-
     [ObservableProperty]
     public partial string? TituloCorrigir { get; set; }
 
@@ -167,13 +164,7 @@ public sealed partial class OtimizarVM : PaginaVM
     [NotifyPropertyChangedFor(nameof(TextoMostrarCertos))]
     public partial bool MostrarCertos { get; set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TextoMostrarDicas))]
-    public partial bool MostrarDicas { get; set; }
-
     public string TextoMostrarCertos => MostrarCertos ? "Ocultar" : "Mostrar";
-
-    public string TextoMostrarDicas => MostrarDicas ? "Ocultar" : "Mostrar";
 
     public bool TemCorrigir => GruposCorrigir.Count > 0;
 
@@ -212,44 +203,6 @@ public sealed partial class OtimizarVM : PaginaVM
 
     [ObservableProperty]
     public partial string? DesfeitoTexto { get; set; }
-
-    [ObservableProperty]
-    public partial bool ModoPartida { get; set; }
-
-    async partial void OnModoPartidaChanged(bool value)
-    {
-        if (value != S.Configuracoes.ModoPartida)
-        {
-            await S.SalvarConfiguracoesAsync(S.Configuracoes with { ModoPartida = value });
-        }
-
-        AplicarModoPartida();
-    }
-
-    /// <summary>Liga ou desliga a vigia do Valorant (só com o app aberto). Chamado na abertura do app.</summary>
-    public void AplicarModoPartida()
-    {
-        if (!ModoPartida || S.Demo)
-        {
-            S.Partida?.Dispose();
-            S.Partida = null;
-            return;
-        }
-
-        if (S.Partida is not null)
-        {
-            return;
-        }
-
-        S.Partida = new VigiaPartida(new ProgramasWindows(), ColetorJogo.Pesados);
-        S.Partida.Aviso += texto => Application.Current?.Dispatcher.BeginInvoke(() =>
-        {
-            _main.AvisoTom = CataCarnica.Core.Simples.Tom.Neutro;
-            _main.AvisoDestino = this;
-            _main.AvisoGlobal = texto;
-            _ = S.RegistrarAsync(TipoRegistro.Acao, "Modo partida", texto, "Concluída");
-        });
-    }
 
     private OtimizadorJogos Otimizador() => _otimizador ??= new OtimizadorJogos(
         new RegistroWindows(), _monitores, new PlanosPowercfg(S.PlanoEnergia), RelogioSistema.Instancia, new DriverNvidiaWindows(), new ProgramasWindows());
@@ -360,9 +313,6 @@ public sealed partial class OtimizarVM : PaginaVM
 
     [RelayCommand]
     private void AlternarCertos() => MostrarCertos = !MostrarCertos;
-
-    [RelayCommand]
-    private void AlternarDicas() => MostrarDicas = !MostrarDicas;
 
     [RelayCommand]
     private async Task Aplicar()

@@ -40,6 +40,12 @@ Atualizado em 01/12/2026 (sessão Cowork, Claude Opus 5.5).
 - `Core/Atualizacao`: lê `releases/latest` do repositório público só de versões, só aceita links `github.com/<repo>/releases/download/`, confere SHA-256 e extrai; `Windows/Sistema/InstaladorAtualizacao`: `.cmd` temporário espera o app fechar, `robocopy /E` por cima e reabre. CI grava a versão `0.1.<run>` no executável. 9 testes.
 - Correções: travamento "Object reference" ao verificar em Otimizar jogos (caixa marcada antes da ação); padrões de configuração perdidos por propriedades `init` no System.Text.Json (migração única religa "Vigiar novos downloads" e "Modo partida").
 
+### Otimizar jogos por jogo (02/12)
+
+- Duas áreas: "Otimizar PC" (geral) e "Otimizar jogos" (por jogo, sem tocar nas configurações dos jogos — decisão do Dev).
+- `Core/Jogos/Biblioteca.cs`: leitores de libraryfolders.vdf/appmanifest (Steam), manifestos .item (Epic), product_settings.yaml (Riot), DisplayIcon; escolha do .exe (tabela de jogos comuns + nome/tamanho); junção sem repetidos. `Windows/Jogos/DetectorJogos.cs`: Steam, Epic, Riot, desinstalação (EA/Ubisoft/Blizzard/GOG), GameConfigStore.
+- `OtimizadorJogos.VerificarJogo/AplicarNoJogoAsync/DesfazerAsync(filtro)`: placa de vídeo e otimizações em janela por .exe; NVIDIA DRS no perfil de cada .exe (cria "CataCarniça · <exe>" se o jogo não tiver perfil). Modo partida vigia todos os jogos marcados.
+
 ## Ambientes de teste
 
 | Ambiente | SO / arquitetura | O que rodou | Resultado |

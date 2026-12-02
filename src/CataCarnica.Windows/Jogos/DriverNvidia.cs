@@ -32,7 +32,7 @@ public sealed unsafe partial class DriverNvidiaWindows : IDriverNvidia
     private const uint IdFindProfileByName = 0x7E4A9A0B;
     private const uint IdCreateProfile = 0xCC176068;
     private const uint IdCreateApplication = 0x4347A9DE;
-    private const string NomePerfil = "CataCarniça · VALORANT";
+    private const string PrefixoPerfil = "CataCarniça · ";
 
     /// <summary>NVDRS_SETTING_V1: 12320 bytes (0x3020).</summary>
     [StructLayout(LayoutKind.Sequential, Size = 0x3020)]
@@ -78,9 +78,6 @@ public sealed unsafe partial class DriverNvidiaWindows : IDriverNvidia
     private static readonly uint VersaoAplicativo = (uint)sizeof(Aplicativo) | (2u << 16);
     private static readonly uint VersaoPerfil = (uint)sizeof(Perfil) | (1u << 16);
 
-    private readonly string _exe;
-
-    public DriverNvidiaWindows(string exeDoJogo = "VALORANT-Win64-Shipping.exe") => _exe = exeDoJogo;
 
     private static void Copiar(char* destino, string texto)
     {
@@ -154,10 +151,10 @@ public sealed unsafe partial class DriverNvidiaWindows : IDriverNvidia
     }
 
     /// <summary>Perfil que já contém o executável do jogo (o da NVIDIA ou o nosso); 0 se nenhum.</summary>
-    private nint PerfilDoJogo(nint sessao)
+    private static nint PerfilDoJogo(nint sessao, string exe)
     {
         var nome = stackalloc char[2048];
-        Copiar(nome, _exe);
+        Copiar(nome, exe);
         var app = new Aplicativo { Versao = VersaoAplicativo };
         nint perfil = 0;
         var st = ((delegate* unmanaged[Cdecl]<nint, char*, nint*, Aplicativo*, int>)Funcao(IdFindApplicationByName))(sessao, nome, &perfil, &app);
@@ -170,17 +167,18 @@ public sealed unsafe partial class DriverNvidiaWindows : IDriverNvidia
         return perfil;
     }
 
-    /// <summary>Cria (ou reaproveita) o perfil "CataCarniça · VALORANT" com o executável do jogo.</summary>
-    private nint CriarPerfilDoJogo(nint sessao)
+    /// <summary>Cria (ou reaproveita) o perfil "CataCarniça · &lt;exe&gt;" com o executável do jogo.</summary>
+    private static nint CriarPerfilDoJogo(nint sessao, string exe)
     {
+        var nomePerfil = PrefixoPerfil + Path.GetFileNameWithoutExtension(exe);
         var nome = stackalloc char[2048];
-        Copiar(nome, NomePerfil);
+        Copiar(nome, nomePerfil);
         nint perfil = 0;
         var st = ((delegate* unmanaged[Cdecl]<nint, char*, nint*, int>)Funcao(IdFindProfileByName))(sessao, nome, &perfil);
         if (st == PerfilNaoEncontrado)
         {
             var p = new Perfil { Versao = VersaoPerfil, Gpus = 1 };
-            Copiar(p.Nome, NomePerfil);
+            Copiar(p.Nome, nomePerfil);
             Conferir(((delegate* unmanaged[Cdecl]<nint, Perfil*, nint*, int>)Funcao(IdCreateProfile))(sessao, &p, &perfil), "CreateProfile");
         }
         else
@@ -189,8 +187,8 @@ public sealed unsafe partial class DriverNvidiaWindows : IDriverNvidia
         }
 
         var app = new Aplicativo { Versao = VersaoAplicativo };
-        Copiar(app.Nome, _exe);
-        Copiar(app.NomeAmigavel, "VALORANT");
+        Copiar(app.Nome, exe);
+        Copiar(app.NomeAmigavel, Path.GetFileNameWithoutExtension(exe));
         Conferir(((delegate* unmanaged[Cdecl]<nint, nint, Aplicativo*, int>)Funcao(IdCreateApplication))(sessao, perfil, &app), "CreateApplication");
         return perfil;
     }
@@ -216,10 +214,10 @@ public sealed unsafe partial class DriverNvidiaWindows : IDriverNvidia
         }
     }
 
-    public uint? Ler(uint id)
+    public uint? Ler(string exe, uint id)
     {
         Exigir();
-        return ComSessao(sessao => PerfilDoJogo(sessao) is var p && p != 0 ? LerDe(sessao, p, id) : null);
+        return ComSessao(sessao => PerfilDoJogo(sessao, exe) is var p && p != 0 ? LerDe(sessao, p, id) : null);
     }
 
     public uint? LerGlobal(uint id)
@@ -228,15 +226,15 @@ public sealed unsafe partial class DriverNvidiaWindows : IDriverNvidia
         return ComSessao(sessao => LerDe(sessao, PerfilGlobal(sessao), id));
     }
 
-    public void Gravar(uint id, uint valor)
+    public void Gravar(string exe, uint id, uint valor)
     {
         Exigir();
         ComSessao(sessao =>
         {
-            var perfil = PerfilDoJogo(sessao);
+            var perfil = PerfilDoJogo(sessao, exe);
             if (perfil == 0)
             {
-                perfil = CriarPerfilDoJogo(sessao);
+                perfil = CriarPerfilDoJogo(sessao, exe);
             }
 
             var c = new Configuracao { Versao = VersaoConfiguracao, Id = id, Tipo = TipoDword, ValorAtual = valor };

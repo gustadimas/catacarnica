@@ -209,6 +209,11 @@ button.texto { white-space: nowrap; }
 .passos .m { width: 18px; text-align: center; font-weight: 700; }
 .passos .feito { color: var(--verde); } .passos .agora { color: var(--acento); } .passos .depois { color: var(--texto-2); }
 .dica { font-size: 14px; color: var(--texto-2); }
+.item.marcavel > div { min-width: 0; }
+.linha-jogo { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.linha-jogo .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.linha-jogo .chip { flex: none; margin: 0; }
+.item .botoes .linha-estado { white-space: nowrap; font-size: 14px; }
 .subcat { padding: 10px 18px 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-2); }
 .subcat + .item { border-top: 0; }
 .item + .subcat { border-top: 1px solid var(--linha); margin-top: 0; padding-top: 12px; }
@@ -399,64 +404,46 @@ button.texto { white-space: nowrap; }
 </section>
 
 
-<!-- ================= NOVO · OTIMIZAR PARA JOGOS ================= -->
+<!-- ================= NOVO · OTIMIZAR JOGOS (por jogo, 02/12) ================= -->
 <section class="quadro" id="jogos">
-  <div class="legenda"><b>Otimizar para jogos · antes de verificar</b><span>Abre parada e espera o botão (escolha sua)</span></div>
+  <div class="legenda"><b>Otimizar jogos · seus jogos</b><span>Só o que o PC e a placa fazem por cada jogo; nada nos arquivos do jogo</span></div>
   <div class="janela" data-ativo="jogos">
     <main class="tela">
-      <h2>Otimizar para jogos</h2>
-      <p class="sub">Vê o que no Windows atrapalha o FPS e corrige com um clique. Dá para desfazer tudo.</p>
-      <div class="cartao acao">
-        <span class="ic" data-ic="jogo"></span>
-        <h3>Verificar o Windows para jogos</h3>
-        <p>Leva poucos segundos e não muda nada. Depois você escolhe o que corrigir.</p>
-        <div class="rodape"><button class="primario">Verificar agora</button></div>
+      <h2>Otimizar jogos</h2>
+      <p class="sub">Ajustes do PC e da placa de vídeo para cada jogo. O app não mexe nos arquivos nem nas configurações dos jogos, e dá para desfazer jogo por jogo.</p>
+      <div class="grupo-titulo"><h3>Seus jogos (14)</h3><span class="botoes"><button class="texto">Procurar de novo</button><button class="texto">Adicionar jogo…</button></span></div>
+      <div class="lista">
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">VALORANT</span><span class="chip neutro-c">Riot</span><span class="chip ok-c">aberto agora</span></span></div><span class="botoes"><span class="linha-estado"><span class="ponto atencao"></span>3 ajustes para fazer</span><button class="texto">Fechar</button></span></div>
+        <div class="item" style="background:var(--sel);margin:0 18px 12px 52px;border-radius:8px">
+          <div style="grid-column:1/-1;display:grid;gap:10px">
+            <div class="item marcavel" style="padding:4px 0"><span class="caixa marcada"></span><div><span class="nome">Placa de vídeo</span><span class="frase">O Windows escolhe a placa sozinho. "Alto desempenho" garante a NVIDIA GeForce RTX 4060 Ti e não o vídeo do processador.</span></div><span></span></div>
+            <div class="item marcavel" style="padding:4px 0"><span class="caixa marcada"></span><div><span class="nome">NVIDIA · Gerenciamento de energia</span><span class="frase">Está em "Normal": em jogo leve a placa tende a baixar o clock no meio da partida. "Preferir desempenho máximo" evita isso só neste jogo.</span></div><span></span></div>
+            <div class="item marcavel" style="padding:4px 0"><span class="caixa marcada"></span><div><span class="nome">NVIDIA · Modo de baixa latência</span><span class="frase">Diminui o atraso entre o clique e a tela. Se o jogo tiver NVIDIA Reflex, ligue o Reflex no menu do jogo: ele manda.</span></div><span></span></div>
+            <div class="item marcavel" style="padding:4px 0"><span class="caixa"></span><div><span class="nome">NVIDIA · Filtragem de textura <span class="chip neutro-c">ganho pequeno</span></span><span class="frase">"Alto desempenho" deixa as texturas um pouco menos nítidas de longe em troca de alguns quadros.</span></div><span></span></div>
+            <div class="botoes"><button>Aplicar neste jogo</button><button class="texto">Desfazer neste jogo</button><span class="mudo">Valem na próxima vez que o jogo abrir.</span></div>
+          </div>
+        </div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Counter-Strike 2</span><span class="chip neutro-c">Steam</span></span></div><span class="botoes"><span class="linha-estado"><span class="ponto atencao"></span>3 ajustes para fazer</span><button class="texto">Ver ajustes</button></span></div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Fortnite</span><span class="chip neutro-c">Epic</span></span></div><span class="botoes"><span class="linha-estado"><span class="ponto ok"></span>Tudo certo</span></span></div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Tom Clancy's Rainbow Six® Siege X</span><span class="chip neutro-c">Ubisoft</span></span></div><span class="botoes"><span class="linha-estado"><span class="ponto atencao"></span>2 ajustes para fazer</span><button class="texto">Ver ajustes</button></span></div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">League of Legends</span><span class="chip neutro-c">Riot</span></span></div><span class="botoes"><span class="linha-estado"><span class="ponto atencao"></span>3 ajustes para fazer</span><button class="texto">Ver ajustes</button></span></div>
+        <div class="recolhido"><span class="mudo">e mais 9</span><button class="texto">Mostrar todos (14)</button></div>
       </div>
+      <div class="botoes"><button class="primario" style="min-width:260px">Otimizar meus jogos (14 ajustes)</button><span class="mudo">Aplica os ajustes marcados em todos os jogos marcados.</span></div>
+      <div class="cartao"><div class="chave"><span class="trilho"></span><b>Modo partida</b></div><p class="mudo" style="margin-top:6px">Com o CataCarniça aberto, quando um jogo marcado abrir eu fecho os programas pesados pelo X da janela. Discord e outros de conversa ficam abertos. O jogo não é tocado.</p></div>
     </main>
   </div>
 </section>
 
 <section class="quadro">
-  <div class="legenda"><b>Otimizar para jogos · resultado</b><span>Caso cheio: 7 para corrigir (2 desmarcados: ganho pequeno e menos proteção), 1 para você fazer, 12 certos</span></div>
-  <div class="janela" data-ativo="jogos">
-    <main class="tela">
-      <h2>Otimizar para jogos</h2>
-      <div class="cabeca-lista"><p class="mudo" style="margin:0">Verificado hoje às 14h20.</p><button class="texto">Verificar de novo</button></div>
-      <div class="cartao limite">
-        <span class="rot">O que mais segura seu jogo hoje</span>
-        <span class="grande">Monitor em 60 Hz</span>
-        <p>Ele aceita 75 Hz. Corrigir isso é o que você mais vai notar.</p>
-      </div>
-
-      <div class="grupo-titulo"><h3>Dá para corrigir (7)</h3><span class="mudo">Desmarque o que não quiser</span></div>
-      <div class="lista">
-        <div class="subcat">Monitor</div>
-        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">Taxa do monitor · AOC 24G2 Gaming Monitor (DisplayPort)</span><span class="frase">Está em 60 Hz, mas ele aceita 75 Hz.</span></div><span></span></div>
-        <div class="subcat">Placa de vídeo</div>
-        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">Placa de vídeo do Valorant</span><span class="frase">O Windows escolhe a placa sozinho. Marcar "Alto desempenho" garante a NVIDIA GeForce RTX 4060 Ti e não o vídeo do processador.</span></div><span></span></div>
-        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">NVIDIA · Gerenciamento de energia</span><span class="frase">Está em "Normal". Como o Valorant pesa pouco na placa, ela tende a baixar o clock no meio da partida. "Preferir desempenho máximo" evita isso e gasta um pouco mais de energia.</span></div><span></span></div>
-        <div class="item marcavel"><span class="caixa"></span><div><span class="nome">NVIDIA · Filtragem de textura <span class="chip neutro-c">ganho pequeno</span></span><span class="frase">"Alto desempenho" deixa as texturas um pouco menos nítidas de longe em troca de alguns quadros.</span></div><span></span></div>
-        <div class="subcat">Windows</div>
-        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">Agendamento de GPU por hardware <span class="chip neutro-c">pede reiniciar</span></span><span class="frase">Está desligado. Ligado, a placa de vídeo organiza o próprio trabalho e tira peso do processador.</span></div><span></span></div>
-        <div class="subcat">Sistema</div>
-        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="nome">Programas pesados abertos <span class="chip neutro-c">sem desfazer</span></span><span class="frase">Fecha Google Chrome (2,4 GB) e OBS Studio (1,9 GB) como se você clicasse no X. Discord e outros de conversa nunca entram. Nada é apagado; o que pedir para salvar vai perguntar.</span></div><span></span></div>
-        <div class="item marcavel"><span class="caixa"></span><div><span class="nome">Integridade de Memória <span class="chip atencao">menos proteção</span> <span class="chip neutro-c">pede reiniciar</span></span><span class="frase">Ligada. A Microsoft diz que pode pesar em alguns jogos. Desligar deixa o PC menos protegido contra ataques ao Windows; dá para religar no Desfazer.</span></div><span></span></div>
-      </div>
-      <div class="botoes"><button class="primario" style="min-width:196px">Aplicar 5 correções</button><span class="mudo">Dá para desfazer tudo depois, mesmo fechando o app.</span></div>
-
-      <div class="grupo-titulo"><h3>Você faz (1)</h3></div>
-      <div class="lista">
-        <div class="item"><div><span class="nome">Efeitos visuais do Windows <span class="chip neutro-c">ganho pequeno</span></span><span class="frase">Animações e sombras das janelas. Desligar deixa a área de trabalho mais leve; dentro do jogo quase não muda.</span></div><button class="texto">Abrir Opções de desempenho</button></div>
-      </div>
-
-      <div class="lista">
-        <div class="recolhido"><b>Já está certo (12)</b><button class="texto">Mostrar</button></div>
-      </div>
-      <div class="lista">
-        <div class="recolhido"><b>No Valorant, confira (4 dicas)</b><button class="texto">Mostrar</button></div>
-      </div>
-      <div class="cartao"><div class="chave"><span class="trilho"></span><b>Modo partida</b></div><p class="mudo" style="margin-top:6px">Com o CataCarniça aberto, quando o Valorant abrir eu fecho os programas pesados pelo X da janela. Discord e outros de conversa ficam abertos. Só olho a lista de programas; o jogo não é tocado.</p></div>
-    </main>
+  <div class="legenda"><b>Otimizar jogos · folha da lista de jogos</b><span>Só a parte que muda</span></div>
+  <div class="folha">
+    <figure><div class="cartao"><ul class="passos"><li><span class="m feito">✓</span>Steam, Epic e Riot</li><li><span class="m agora">⟳</span>EA, Ubisoft, Battle.net e GOG</li><li><span class="m depois">○</span>Jogos que o Windows já conhece</li></ul></div><figcaption>Procurando jogos (menos de 2 s; depois disso, "Ainda procurando…")</figcaption></figure>
+    <figure><div class="lista"><div class="vazio">Não achei jogos instalados.<br><button class="texto">Adicionar jogo…</button></div></div><figcaption>Nenhum jogo achado; a parte "No PC todo" continua</figcaption></figure>
+    <figure><div class="lista"><div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Tom Clancy's Rainbow Six® Siege X — Year 10 Season 4 Edition</span><span class="chip neutro-c">Ubisoft</span></span></div><span></span></div></div><figcaption>Nome longo: uma linha, reticências</figcaption></figure>
+    <figure><div class="lista"><div class="item marcavel"><span class="caixa"></span><div><span class="linha-jogo"><span class="t">Hollow Knight: Silksong</span><span class="chip neutro-c">Steam</span></span><span class="frase">Não achei o executável deste jogo.</span></div><button class="texto">Escolher…</button></div></div><figcaption>Sem .exe identificado (vem desmarcado)</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo" style="opacity:.6"><span class="t">Apex Legends</span><span class="chip neutro-c">EA app</span></span><span class="frase">Não está mais instalado.</span></div><button class="texto">Tirar da lista</button></div></div><figcaption>Marcado antes, desinstalado depois</figcaption></figure>
+    <figure><div class="lista"><div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Jogo da Faculdade</span><span class="chip neutro-c">adicionado por você</span></span></div><button class="texto">Tirar</button></div></div><figcaption>Jogo adicionado à mão pelo .exe</figcaption></figure>
   </div>
 </section>
 
@@ -682,6 +669,7 @@ button.texto { white-space: nowrap; }
     inicio: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',
     escudo: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
     medidor: '<path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/>',
+    pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     jogo: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.5" cy="13.8" r=".9"/>',
     disco: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/>',
     mais: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
@@ -690,7 +678,7 @@ button.texto { white-space: nowrap; }
     pausa: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'
   };
   function svg(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; }
-  var itens = [['inicio', 'inicio', 'Início'], ['protecao', 'escudo', 'Proteção'], ['jogos', 'jogo', 'Otimizar jogos'], ['desempenho', 'medidor', 'Desempenho'], ['espaco', 'disco', 'Espaço em disco']];
+  var itens = [['inicio', 'inicio', 'Início'], ['protecao', 'escudo', 'Proteção'], ['pc', 'pc', 'Otimizar PC'], ['jogos', 'jogo', 'Otimizar jogos'], ['desempenho', 'medidor', 'Desempenho'], ['espaco', 'disco', 'Espaço em disco']];
   document.querySelectorAll('.janela[data-ativo]').forEach(function (j) {
     var a = j.getAttribute('data-ativo'), h = '<nav class="lateral nav" aria-label="Menu"><div class="marca"><i></i>CataCarniça</div>';
     itens.forEach(function (it) { h += '<a href="#' + (it[0] === 'inicio' ? 'inicio' : it[0]) + '"' + (a === it[0] ? ' class="ativo"' : '') + '>' + svg(it[1]) + it[2] + '</a>'; });

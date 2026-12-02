@@ -1,0 +1,528 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Windows;
+using CataCarnica.Core.Actions;
+using CataCarnica.Core.Common;
+using CataCarnica.Core.History;
+using CataCarnica.Core.Jogos;
+using CataCarnica.Core.Otimizacao;
+using CataCarnica.Windows.Jogos;
+using CataCarnica.Windows.Sistema;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
+
+namespace CataCarnica.App.ViewModels;
+
+/// <summary>Uma linha da lista "Seus jogos": o jogo, a caixa, o estado e (aberta) os ajustes dele.</summary>
+public sealed partial class JogoVM : ObservableObject
+{
+    private readonly Action<JogoVM> _aoMarcar;
+
+    public JogoVM(JogoInstalado jogo, bool marcado, Action<JogoVM> aoMarcar)
+    {
+        _aoMarcar = aoMarcar;
+        Jogo = jogo;
+        Marcado = marcado && jogo.Exe is not null;
+    }
+
+    public JogoInstalado Jogo { get; }
+
+    public string Nome => Jogo.Nome;
+
+    public string Loja => JogoInstalado.RotuloLoja(Jogo.Loja);
+
+    public bool SemExe => Jogo.Exe is null;
+
+    public bool PodeMarcar => Jogo.Exe is not null;
+
+    public bool Manual => Jogo.Loja == CataCarnica.Core.Jogos.Loja.Manual;
+
+    public bool EhValorant => Jogo.NomeExe?.StartsWith("VALORANT", StringComparison.OrdinalIgnoreCase) == true;
+
+    [ObservableProperty]
+    public partial bool Marcado { get; set; }
+
+    partial void OnMarcadoChanged(bool value) => _aoMarcar(this);
+
+    [ObservableProperty]
+    public partial bool Aberto { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemAjustes))]
+    public partial string? Estado { get; set; }
+
+    [ObservableProperty]
+    public partial CataCarnica.Core.Simples.Tom EstadoTom { get; set; } = CataCarnica.Core.Simples.Tom.Neutro;
+
+    [ObservableProperty]
+    public partial bool Expandido { get; set; }
+
+    [ObservableProperty]
+    public partial string? Resultado { get; set; }
+
+    [ObservableProperty]
+    public partial bool TemDesfazer { get; set; }
+
+    public bool TemAjustes => Itens.Count > 0;
+
+    public ObservableCollection<ItemOtimizarVM> Itens { get; } = [];
+
+    public void Notificar() => OnPropertyChanged(nameof(TemAjustes));
+
+    public string TextoVer => Expandido ? "Fechar" : "Ver ajustes";
+
+    partial void OnExpandidoChanged(bool value) => OnPropertyChanged(nameof(TextoVer));
+}
+
+/// <summary>
+/// "Otimizar jogos" (DESIGN.md 2026-12-02): por jogo, só o que o PC e o driver fazem por ele
+/// (placa de vídeo, otimizações em janela, perfil NVIDIA). Nunca mexe nos arquivos nem no processo do jogo.
+/// </summary>
+public sealed partial class OtimizarJogosVM : PaginaVM
+{
+    public const string Argumento = "--otimizar-jogos=";
+
+    private readonly MainViewModel _main;
+    private readonly MonitoresWindows _monitores = new();
+    private OtimizadorJogos? _otimizador;
+    private FotoJogo? _foto;
+    private DiarioOtimizacao _diario = new([]);
+    private Task? _procura;
+
+    public OtimizarJogosVM(Servicos s, MainViewModel main)
+        : base(s, "Otimizar jogos", "")
+    {
+        _main = main;
+        ModoPartida = s.Configuracoes.ModoPartida;
+    }
+
+    public override string Descricao => "Ajustes do PC e da placa de vídeo para cada jogo instalado.";
+
+    public ObservableCollection<JogoVM> Jogos { get; } = [];
+
+    public IEnumerable<JogoVM> JogosVisiveis => MostrarTodos ? Jogos : Jogos.Take(10);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(JogosVisiveis), nameof(TextoMostrarTodos))]
+    public partial bool MostrarTodos { get; set; }
+
+    public bool TemMais => Jogos.Count > 10;
+
+    public string TextoMostrarTodos => MostrarTodos ? "Mostrar menos" : $"Mostrar todos ({Jogos.Count})";
+
+    public string TituloJogos => $"Seus jogos ({Jogos.Count})";
+
+    public bool SemJogos => !Procurando && Jogos.Count == 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SemJogos), nameof(PodeOtimizarTodos))]
+    public partial bool Procurando { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeOtimizarTodos))]
+    public partial bool Ocupada { get; set; }
+
+    [ObservableProperty]
+    public partial string? PassoTexto { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoOtimizarTodos), nameof(PodeOtimizarTodos))]
+    public partial int AjustesPendentes { get; set; }
+
+    public string TextoOtimizarTodos => AjustesPendentes switch
+    {
+        0 => "Tudo certo nos seus jogos",
+        1 => "Otimizar meus jogos (1 ajuste)",
+        _ => $"Otimizar meus jogos ({AjustesPendentes} ajustes)",
+    };
+
+    public bool PodeOtimizarTodos => !Procurando && !Ocupada && AjustesPendentes > 0;
+
+    [ObservableProperty]
+    public partial string? AvisoTexto { get; set; }
+
+    public IReadOnlyList<string> DicasValorant => OtimizadorJogos.DicasValorant;
+
+    [ObservableProperty]
+    public partial bool ModoPartida { get; set; }
+
+    async partial void OnModoPartidaChanged(bool value)
+    {
+        if (value != S.Configuracoes.ModoPartida)
+        {
+            await S.SalvarConfiguracoesAsync(S.Configuracoes with { ModoPartida = value });
+        }
+
+        AplicarModoPartida();
+    }
+
+    private OtimizadorJogos Otimizador() => _otimizador ??= new OtimizadorJogos(
+        new RegistroWindows(), _monitores, new PlanosPowercfg(S.PlanoEnergia), RelogioSistema.Instancia, new DriverNvidiaWindows(), new ProgramasWindows());
+
+    private string CaminhoDiario => OtimizadorJogos.CaminhoDiario(S.Caminhos);
+
+    /// <summary>Liga a vigia dos jogos marcados (só com o app aberto). Os jogos são procurados em segundo plano ao abrir o app.</summary>
+    public void AplicarModoPartida()
+    {
+        if (S.Demo)
+        {
+            return;
+        }
+
+        _procura ??= ProcurarAsync(verificar: false);
+        if (!ModoPartida)
+        {
+            S.Partida?.Dispose();
+            S.Partida = null;
+            return;
+        }
+
+        if (S.Partida is not null)
+        {
+            return;
+        }
+
+        S.Partida = new VigiaPartida(new ProgramasWindows(), ColetorJogo.Pesados, ProcessosMarcados);
+        S.Partida.Aviso += texto => Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            _main.AvisoTom = CataCarnica.Core.Simples.Tom.Neutro;
+            _main.AvisoDestino = this;
+            _main.AvisoGlobal = texto;
+            _ = S.RegistrarAsync(TipoRegistro.Acao, "Modo partida", texto, "Concluída");
+        });
+    }
+
+    private volatile string[] _processosMarcados = [];
+
+    private string[] ProcessosMarcados() => _processosMarcados;
+
+    private void AtualizarProcessosMarcados() =>
+        _processosMarcados = [.. Jogos.Where(j => j.Marcado && j.Jogo.Exe is not null).Select(j => Path.GetFileNameWithoutExtension(j.Jogo.Exe!))];
+
+    public override async Task AoEntrarAsync()
+    {
+        if (S.Demo)
+        {
+            return;
+        }
+
+        _diario = await OtimizadorJogos.CarregarDiarioAsync(CaminhoDiario);
+        if (_procura is { IsCompleted: false })
+        {
+            await _procura;
+        }
+
+        await ProcurarAsync(verificar: true);
+    }
+
+    [RelayCommand]
+    private Task ProcurarDeNovo() => ProcurarAsync(verificar: true);
+
+    private async Task ProcurarAsync(bool verificar)
+    {
+        if (Procurando)
+        {
+            return;
+        }
+
+        Procurando = true;
+        PassoTexto = "Procurando jogos no PC…";
+        try
+        {
+            var achados = await DetectorJogos.ProcurarAsync(S.Configuracoes.JogosAdicionados, CancellationToken.None);
+            var desmarcados = S.Configuracoes.JogosDesmarcados.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var abertos = await Task.Run(() => DetectorJogos.Abertos(achados));
+            Jogos.Clear();
+            foreach (var j in achados.OrderByDescending(j => j.Exe is not null).ThenBy(j => j.Nome, StringComparer.CurrentCultureIgnoreCase))
+            {
+                Jogos.Add(new JogoVM(j, !desmarcados.Contains(j.Chave), AoMarcar) { Aberto = abertos.Contains(j.Chave) });
+            }
+
+            AtualizarProcessosMarcados();
+            OnPropertyChanged(nameof(JogosVisiveis));
+            OnPropertyChanged(nameof(TemMais));
+            OnPropertyChanged(nameof(TextoMostrarTodos));
+            OnPropertyChanged(nameof(TituloJogos));
+        }
+        finally
+        {
+            Procurando = false;
+            PassoTexto = null;
+        }
+
+        if (verificar)
+        {
+            await VerificarTodosAsync();
+        }
+    }
+
+    private async void AoMarcar(JogoVM j)
+    {
+        AtualizarProcessosMarcados();
+        var lista = S.Configuracoes.JogosDesmarcados.Where(c => !string.Equals(c, j.Jogo.Chave, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (!j.Marcado)
+        {
+            lista.Add(j.Jogo.Chave);
+        }
+
+        await S.SalvarConfiguracoesAsync(S.Configuracoes with { JogosDesmarcados = lista });
+        ContarPendentes();
+    }
+
+    private void ContarPendentes() =>
+        AjustesPendentes = Jogos.Where(j => j.Marcado).Sum(j => j.Itens.Count(i => i.Marcado));
+
+    private async Task VerificarTodosAsync()
+    {
+        Ocupada = true;
+        try
+        {
+            _foto = await ColetorJogo.ColetarAsync(_monitores, CancellationToken.None);
+            var com = Jogos.Where(j => j.Jogo.Exe is not null).ToList();
+            var n = 0;
+            foreach (var j in com)
+            {
+                PassoTexto = $"Verificando {j.Nome} ({++n} de {com.Count})…";
+                var v = await Task.Run(() => Otimizador().VerificarJogo(j.Jogo, _foto));
+                Mostrar(j, v);
+            }
+
+            foreach (var j in Jogos.Where(j => j.Jogo.Exe is null))
+            {
+                j.Estado = "Não achei o executável deste jogo.";
+                j.EstadoTom = CataCarnica.Core.Simples.Tom.Neutro;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            AvisoTexto = "Não deu para terminar a verificação: " + ex.Message;
+        }
+        finally
+        {
+            PassoTexto = null;
+            Ocupada = false;
+            ContarPendentes();
+        }
+    }
+
+    private void Mostrar(JogoVM j, VerificacaoDoJogo v)
+    {
+        j.Itens.Clear();
+        foreach (var i in v.Itens.Where(i => i.Grupo is GrupoItem.Corrigir))
+        {
+            j.Itens.Add(new ItemOtimizarVM(i, ContarPendentes));
+        }
+
+        var n = v.Corrigiveis;
+        j.Estado = v.Itens.Count == 0 ? "Sem ajustes para este jogo." : n == 0 ? "Tudo certo" : n == 1 ? "1 ajuste para fazer" : $"{n} ajustes para fazer";
+        j.EstadoTom = n == 0 ? CataCarnica.Core.Simples.Tom.Bom : CataCarnica.Core.Simples.Tom.Atencao;
+        j.TemDesfazer = _diario.Mudancas.Any(m => j.Jogo.Exe is { } e && IdJogo.DoJogo(m.ItemId, e));
+        j.Notificar();
+    }
+
+    [RelayCommand]
+    private void AlternarMostrarTodos() => MostrarTodos = !MostrarTodos;
+
+    [RelayCommand]
+    private static void Expandir(JogoVM? j)
+    {
+        if (j is not null)
+        {
+            j.Expandido = !j.Expandido;
+        }
+    }
+
+    [RelayCommand]
+    private async Task AdicionarJogo()
+    {
+        var d = new OpenFileDialog { Title = "Escolha o executável (.exe) do jogo", Filter = "Jogo (*.exe)|*.exe" };
+        if (d.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var lista = S.Configuracoes.JogosAdicionados.Append(d.FileName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        await S.SalvarConfiguracoesAsync(S.Configuracoes with { JogosAdicionados = lista });
+        await ProcurarAsync(verificar: true);
+    }
+
+    [RelayCommand]
+    private async Task Tirar(JogoVM? j)
+    {
+        if (j?.Jogo.Exe is not { } exe)
+        {
+            return;
+        }
+
+        var lista = S.Configuracoes.JogosAdicionados.Where(x => !string.Equals(x, exe, StringComparison.OrdinalIgnoreCase)).ToList();
+        await S.SalvarConfiguracoesAsync(S.Configuracoes with { JogosAdicionados = lista });
+        await ProcurarAsync(verificar: true);
+    }
+
+    private bool PrecisaAdmin(IEnumerable<ItemOtimizarVM> itens, string? argumento)
+    {
+        if (!itens.Any(i => i.Item.PedeAdmin) || AbridorWindows.EhAdministrador())
+        {
+            return false;
+        }
+
+        var escolha = MessageBox.Show(Application.Current?.MainWindow!,
+            "Os ajustes da placa de vídeo NVIDIA precisam do CataCarniça como administrador.\n\n" +
+            "Sim: reabrir como administrador e continuar.\nNão: fazer só o que der sem administrador.",
+            "CataCarniça", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
+        if (escolha == MessageBoxResult.Yes)
+        {
+            ReabrirElevado(null, argumento);
+            return true;
+        }
+
+        return escolha == MessageBoxResult.Cancel;
+    }
+
+    [RelayCommand]
+    private async Task OtimizarTodos()
+    {
+        var alvo = Jogos.Where(j => j.Marcado).ToList();
+        var itens = alvo.SelectMany(j => j.Itens.Where(i => i.Marcado)).ToList();
+        if (itens.Count == 0 || PrecisaAdmin(itens, $"\"{Argumento}todos\""))
+        {
+            return;
+        }
+
+        await AplicarAsync(alvo, soSemAdmin: !AbridorWindows.EhAdministrador());
+    }
+
+    [RelayCommand]
+    private async Task AplicarNoJogo(JogoVM? j)
+    {
+        if (j?.Jogo.Exe is not { } exe)
+        {
+            return;
+        }
+
+        var itens = j.Itens.Where(i => i.Marcado).ToList();
+        if (itens.Count == 0 || PrecisaAdmin(itens, $"\"{Argumento}aplicar|{exe}\""))
+        {
+            return;
+        }
+
+        await AplicarAsync([j], soSemAdmin: !AbridorWindows.EhAdministrador());
+    }
+
+    private async Task AplicarAsync(List<JogoVM> jogos, bool soSemAdmin)
+    {
+        if (_foto is null)
+        {
+            return;
+        }
+
+        Ocupada = true;
+        try
+        {
+            var ponto = await PontoRestauracao.CriarAsync("CataCarniça: otimizar jogos", CancellationToken.None);
+            var aplicados = 0;
+            var falhas = 0;
+            foreach (var j in jogos)
+            {
+                var ids = j.Itens.Where(i => i.Marcado && (!soSemAdmin || !i.Item.PedeAdmin)).Select(i => i.Item.Id).ToList();
+                if (ids.Count == 0)
+                {
+                    continue;
+                }
+
+                PassoTexto = $"Ajustando {j.Nome}…";
+                var r = await Task.Run(() => Otimizador().AplicarNoJogoAsync(j.Jogo, ids, _foto, _diario, null, CancellationToken.None));
+                await OtimizadorJogos.SalvarDiarioAsync(CaminhoDiario, _diario);
+                var ok = r.Count(x => x.Resultado == ResultadoAplicar.Aplicado);
+                aplicados += ok;
+                falhas += r.Count - ok;
+                Mostrar(j, await Task.Run(() => Otimizador().VerificarJogo(j.Jogo, _foto)));
+                j.Resultado = ok == r.Count
+                    ? (j.Aberto ? $"{ok} ajustes feitos. Valem na próxima vez que o jogo abrir." : $"{ok} ajustes feitos.")
+                    : $"{ok} de {r.Count} ajustes feitos. " + string.Join(" ", r.Where(x => x.Resultado != ResultadoAplicar.Aplicado).Select(x => x.Frase).Distinct());
+            }
+
+            AvisoTexto = (aplicados == 1 ? "1 ajuste feito" : $"{aplicados} ajustes feitos") + (falhas > 0 ? $"; {falhas} não deu para fazer." : ".")
+                + (ponto == ResultadoPontoRestauracao.Criado ? " Criei um ponto de restauração do Windows antes." : string.Empty)
+                + (soSemAdmin ? " Os ajustes da NVIDIA ficaram para quando o app estiver como administrador." : string.Empty);
+            await S.RegistrarAsync(TipoRegistro.Acao, "Otimizar jogos", AvisoTexto, falhas == 0 ? "Concluída" : "Parcial");
+        }
+        finally
+        {
+            PassoTexto = null;
+            Ocupada = false;
+            ContarPendentes();
+        }
+    }
+
+    [RelayCommand]
+    private async Task DesfazerNoJogo(JogoVM? j)
+    {
+        if (j?.Jogo.Exe is not { } exe)
+        {
+            return;
+        }
+
+        var doJogo = _diario.Mudancas.Where(m => IdJogo.DoJogo(m.ItemId, exe)).ToList();
+        if (doJogo.Count == 0)
+        {
+            return;
+        }
+
+        if (doJogo.Any(m => m.Tipo == TipoMudanca.Nvidia) && !AbridorWindows.EhAdministrador())
+        {
+            _ = ReabrirElevado("Desfazer os ajustes da NVIDIA precisa do CataCarniça como administrador. Reabrir como administrador?",
+                $"\"{Argumento}desfazer|{exe}\"");
+            return;
+        }
+
+        var r = await Task.Run(() => Otimizador().DesfazerAsync(_diario, m => IdJogo.DoJogo(m.ItemId, exe), CancellationToken.None));
+        await OtimizadorJogos.SalvarDiarioAsync(CaminhoDiario, _diario);
+        var voltaram = r.Count(x => x.Resultado == ResultadoDesfazer.Voltou);
+        var mantidos = r.Count(x => x.Resultado == ResultadoDesfazer.MudouDepois);
+        j.Resultado = $"Voltou como estava ({voltaram} {(voltaram == 1 ? "ajuste" : "ajustes")})."
+            + (mantidos > 0 ? $" {mantidos} você mudou depois e ficou como você deixou." : string.Empty);
+        if (_foto is not null)
+        {
+            Mostrar(j, await Task.Run(() => Otimizador().VerificarJogo(j.Jogo, _foto)));
+        }
+
+        ContarPendentes();
+    }
+
+    /// <summary>Volta do "reabrir como administrador".</summary>
+    public async Task ContinuarAsync(string valor)
+    {
+        await AoEntrarAsync();
+        if (valor == "todos")
+        {
+            await AplicarAsync(Jogos.Where(j => j.Marcado).ToList(), soSemAdmin: false);
+            return;
+        }
+
+        var bar = valor.IndexOf('|', StringComparison.Ordinal);
+        if (bar < 0)
+        {
+            return;
+        }
+
+        var acao = valor[..bar];
+        var exe = valor[(bar + 1)..];
+        var jogo = Jogos.FirstOrDefault(j => string.Equals(j.Jogo.Exe, exe, StringComparison.OrdinalIgnoreCase));
+        if (jogo is null)
+        {
+            return;
+        }
+
+        jogo.Expandido = true;
+        if (acao == "aplicar")
+        {
+            await AplicarAsync([jogo], soSemAdmin: false);
+        }
+        else if (acao == "desfazer")
+        {
+            await DesfazerNoJogoCommand.ExecuteAsync(jogo);
+        }
+    }
+}

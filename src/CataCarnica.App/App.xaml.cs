@@ -27,6 +27,13 @@ public partial class App : Application
             await main.Protecao.VerificarPcInteiroCommand.ExecuteAsync(null);
         }
 
+        if (e.Args.FirstOrDefault(a => a.StartsWith(OtimizarJogosVM.Argumento, StringComparison.OrdinalIgnoreCase)) is { } jogos)
+        {
+            // Reaberto como administrador a partir de "Otimizar jogos": continua o que a pessoa pediu.
+            main.IrPara(main.OtimizarJogos);
+            await main.OtimizarJogos.ContinuarAsync(jogos[OtimizarJogosVM.Argumento.Length..]);
+        }
+
         if (e.Args.FirstOrDefault(a => a.StartsWith(OtimizarVM.ArgumentoOtimizar, StringComparison.OrdinalIgnoreCase)) is { } otimizar)
         {
             // Reaberto como administrador a partir de "Otimizar para jogos": aplica (ou desfaz) o que a pessoa já tinha pedido.

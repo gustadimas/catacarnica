@@ -66,7 +66,10 @@ internal sealed class PlanosFalsos : IPlanosEnergia
 
 internal sealed class NvidiaFalsa : IDriverNvidia
 {
+    /// <summary>Perfil do jogo (um só nos testes); conferimos o exe recebido.</summary>
     public Dictionary<uint, uint> Valores { get; } = [];
+
+    public HashSet<string> Exes { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public Dictionary<uint, uint> Globais { get; } = [];
 
@@ -76,10 +79,15 @@ internal sealed class NvidiaFalsa : IDriverNvidia
 
     public bool Admin { get; set; } = true;
 
-    public uint? Ler(uint id) => Valores.TryGetValue(id, out var v) ? v : null;
-
-    public void Gravar(uint id, uint valor)
+    public uint? Ler(string exe, uint id)
     {
+        Exes.Add(exe);
+        return Valores.TryGetValue(id, out var v) ? v : null;
+    }
+
+    public void Gravar(string exe, uint id, uint valor)
+    {
+        Exes.Add(exe);
         if (!Admin)
         {
             throw new UnauthorizedAccessException();
@@ -135,7 +143,6 @@ public sealed class OtimizacaoJogosTests
         Assert.Contains("60 Hz", mon.Frase, StringComparison.Ordinal);
         Assert.Equal("Monitor em 60 Hz", v.Limite.Titulo);
         Assert.Equal(GrupoItem.Corrigir, Item(v, "janela").Grupo);
-        Assert.Equal(GrupoItem.Corrigir, Item(v, "gpu-valorant").Grupo);
         Assert.Equal(GrupoItem.Certo, Item(v, "modo-jogo").Grupo);
         Assert.Equal(GrupoItem.Certo, Item(v, "cabo").Grupo);
         Assert.Equal(GrupoItem.Certo, Item(v, "ram").Grupo);
@@ -174,13 +181,22 @@ public sealed class OtimizacaoJogosTests
     }
 
     [Fact]
-    public async Task SemValorant_NaoDeuParaVer_NoWindows10_SemItemDeJanela()
+    public async Task NoWindows10_SemItemDeJanela_NoPcNemNoJogo()
     {
         _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveVersao, "CurrentBuildNumber", ValorRegistro.DeTexto("19045"));
-        var v = await Novo().VerificarAsync(Foto(exe: null), TestContext.Current.CancellationToken);
-
-        Assert.Equal(GrupoItem.NaoDeuParaVer, Item(v, "gpu-valorant").Grupo);
+        var o = Novo();
+        var v = await o.VerificarAsync(Foto(), TestContext.Current.CancellationToken);
         Assert.DoesNotContain(v.Itens, i => i.Id == "janela");
+        Assert.DoesNotContain(o.VerificarJogo(Valorant, Foto()).Itens, i => i.Id.EndsWith("|janela", StringComparison.Ordinal));
+    }
+
+    private static readonly CataCarnica.Core.Jogos.JogoInstalado Valorant = new("VALORANT", CataCarnica.Core.Jogos.Loja.Riot, Exe, null);
+
+    [Fact]
+    public void Jogo_SemExe_NaoTemAjustes()
+    {
+        var j = new CataCarnica.Core.Jogos.JogoInstalado("Hollow Knight: Silksong", CataCarnica.Core.Jogos.Loja.Steam, null, @"D:\SteamLibrary\steamapps\common\Hollow Knight Silksong");
+        Assert.Empty(Novo().VerificarJogo(j, Foto()).Itens);
     }
 
     [Fact]
@@ -189,13 +205,26 @@ public sealed class OtimizacaoJogosTests
         _reg.Por(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, OtimizadorJogos.NomeGlobalDx, ValorRegistro.DeTexto("VRROptimizeEnable=0;"));
         var o = Novo();
         var diario = new DiarioOtimizacao([]);
-        var r = await o.AplicarAsync(["janela", "gpu-valorant"], Foto(), diario, null, TestContext.Current.CancellationToken);
-
+        var ct = TestContext.Current.CancellationToken;
+        var r = await o.AplicarAsync(["janela"], Foto(), diario, null, ct);
         Assert.All(r, x => Assert.Equal(ResultadoAplicar.Aplicado, x.Resultado));
         Assert.Equal("VRROptimizeEnable=0;SwapEffectUpgradeEnable=1;",
             _reg.Ler(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, OtimizadorJogos.NomeGlobalDx)!.Dados);
+
+        // Por jogo: com a otimização global ligada, o jogo só precisa da placa de vídeo.
+        var vj = o.VerificarJogo(Valorant, Foto());
+        Assert.Equal(GrupoItem.Certo, vj.Itens.Single(i => i.Id.EndsWith("|janela", StringComparison.Ordinal)).Grupo);
+        var gpu = vj.Itens.Single(i => i.Id.EndsWith("|gpu", StringComparison.Ordinal));
+        Assert.Equal(GrupoItem.Corrigir, gpu.Grupo);
+        var rj = await o.AplicarNoJogoAsync(Valorant, [gpu.Id], Foto(), diario, null, ct);
+        Assert.Equal(ResultadoAplicar.Aplicado, rj.Single().Resultado);
         Assert.Equal("GpuPreference=2;", _reg.Ler(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, Exe)!.Dados);
         Assert.Equal(2, diario.Mudancas.Count);
+
+        // Desfazer só o jogo não mexe no ajuste do PC.
+        await o.DesfazerAsync(diario, m => IdJogo.DoJogo(m.ItemId, Exe), ct);
+        Assert.Null(_reg.Ler(Colmeia.Usuario, OtimizadorJogos.ChaveGpuPrefs, Exe));
+        Assert.Single(diario.Mudancas);
     }
 
     [Fact]
@@ -211,7 +240,7 @@ public sealed class OtimizacaoJogosTests
 
         var v = await o.VerificarAsync(Foto(), ct);
         var ids = v.Grupo(GrupoItem.Corrigir).Select(i => i.Id).ToList();
-        Assert.Equal(6, ids.Count);
+        Assert.Equal(5, ids.Count);
         var diario = new DiarioOtimizacao([]);
         var r = await o.AplicarAsync(ids, Foto(), diario, null, ct);
         Assert.All(r, x => Assert.Equal(ResultadoAplicar.Aplicado, x.Resultado));
@@ -295,16 +324,19 @@ public sealed class OtimizacaoJogosTests
         var o = new OtimizadorJogos(_reg, _mon, _planos, new RelogioFixo(Agora), nv);
         var ct = TestContext.Current.CancellationToken;
 
-        var v = await o.VerificarAsync(Foto(), ct);
-        Assert.Equal(GrupoItem.Corrigir, Item(v, "nv-energia").Grupo);
-        Assert.True(Item(v, "nv-energia").MarcadoPorPadrao);
-        Assert.Equal(GrupoItem.Corrigir, Item(v, "nv-vsync").Grupo);
-        Assert.Equal(GrupoItem.Certo, Item(v, "nv-limite").Grupo);
-        Assert.False(Item(v, "nv-textura").MarcadoPorPadrao);
-        Assert.Equal(CategoriaItem.PlacaVideo, Item(v, "nv-vsync").Categoria);
+        var v = o.VerificarJogo(Valorant, Foto());
+        ItemJogo Nv(string t) => v.Itens.Single(i => i.Id == IdJogo.Montar(Exe, t));
+        Assert.Equal(GrupoItem.Corrigir, Nv("nv-energia").Grupo);
+        Assert.True(Nv("nv-energia").MarcadoPorPadrao);
+        Assert.Equal(GrupoItem.Corrigir, Nv("nv-vsync").Grupo);
+        Assert.Equal(GrupoItem.Certo, Nv("nv-limite").Grupo);
+        Assert.Equal(GrupoItem.Corrigir, Nv("nv-latencia").Grupo);
+        Assert.False(Nv("nv-textura").MarcadoPorPadrao);
+        Assert.Contains("VALORANT-Win64-Shipping.exe", nv.Exes);
 
         var diario = new DiarioOtimizacao([]);
-        var r = await o.AplicarAsync(["nv-energia", "nv-vsync", "nv-textura"], Foto(), diario, null, ct);
+        var ids = new[] { "nv-energia", "nv-vsync", "nv-textura" }.Select(t => IdJogo.Montar(Exe, t)).ToList();
+        var r = await o.AplicarNoJogoAsync(Valorant, ids, Foto(), diario, null, ct);
         Assert.All(r, x => Assert.Equal(ResultadoAplicar.Aplicado, x.Resultado));
         Assert.Equal(AjustesNvidia.EnergiaMaximo, nv.Valores[AjustesNvidia.EnergiaId]);
         Assert.Equal(AjustesNvidia.VsyncDoJogo, nv.Valores[AjustesNvidia.VsyncId]);
@@ -324,11 +356,12 @@ public sealed class OtimizacaoJogosTests
         var nv = new NvidiaFalsa { Admin = false };
         var o = new OtimizadorJogos(_reg, _mon, _planos, new RelogioFixo(Agora), nv);
         var ct = TestContext.Current.CancellationToken;
-        var r = await o.AplicarAsync(["nv-energia"], Foto(), new DiarioOtimizacao([]), null, ct);
+        var r = await o.AplicarNoJogoAsync(Valorant, [IdJogo.Montar(Exe, "nv-energia")], Foto(), new DiarioOtimizacao([]), null, ct);
         Assert.Equal(ResultadoAplicar.PrecisaAdmin, r.Single().Resultado);
 
         var semNvidia = Foto() with { Placas = [new("AMD Radeon RX 7800 XT", PlacaVideo.Amd, 16L << 30, 1, null, null)] };
-        Assert.DoesNotContain((await o.VerificarAsync(semNvidia, ct)).Itens, i => i.Id.StartsWith("nv-", StringComparison.Ordinal));
+        Assert.DoesNotContain(o.VerificarJogo(Valorant, semNvidia).Itens, i => i.Id.Contains("|nv-", StringComparison.Ordinal));
+        await Task.CompletedTask;
     }
 
     [Fact]

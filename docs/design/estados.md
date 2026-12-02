@@ -74,3 +74,17 @@ Normal, passar o mouse, pressionado, foco do teclado, desligado: vêm do WPF Flu
 - (01/12, pedido do Dev) Itens agrupados por Monitor / Placa de vídeo / Windows / Energia / Sistema. Novos: Painel de Controle NVIDIA (gerenciamento de energia, sincronização vertical forçada, limite de FPS do driver, filtragem de textura, baixa latência informativa), modo de energia do Windows 11 e efeitos visuais. Itens de "ganho pequeno" vêm desmarcados, com etiqueta, e não impedem o "tudo certo". Sem placa NVIDIA, o grupo NVIDIA não aparece; driver ilegível → "Não deu para ver".
 - (01/12) Automação: Integridade de Memória (desmarcada, "menos proteção"; travada pela UEFI → "Você faz") e "Programas pesados" (fecha pelo X, "sem desfazer") entram em "Dá para corrigir". Aplicado com item que pede reinício mostra "Reiniciar agora" (pergunta antes; nunca sozinho).
 - (01/12) Melhorias escolhidas pelo Dev depois da comparação com apps abertos: ponto de restauração antes de aplicar (nota na faixa verde; sem Proteção do Sistema, diz o motivo), NVIDIA só no perfil do Valorant, cartão "Modo partida" (ligado por padrão; aviso cinza no topo quando fecha algo), ClamAV/PresentMon/"Comparar jogos" removidos.
+
+## 6b · Otimizar para jogos focada nos jogos (aprovado em 02/12)
+- Seus jogos — aplica: lista do que o app achou (Steam, Epic, Riot, EA, Ubisoft, Battle.net, GOG, jogos que o Game Bar já conhece), todos marcados, etiqueta da loja; 10 visíveis + "Mostrar todos (N)"; "Adicionar jogo…" (.exe). Marcação salva.
+- Procurando jogos — aplica: passos; depois de 2 s "Ainda procurando…".
+- Nenhum jogo — aplica: "Não achei jogos instalados" + "Adicionar jogo…"; "No PC todo" continua.
+- Nome longo — aplica: uma linha com reticências; etiqueta sempre visível.
+- Mesmo jogo em duas fontes — aplica: uma linha só (pelo caminho do .exe).
+- Sem .exe — aplica: "Não achei o executável deste jogo" + "Escolher…", vem desmarcado.
+- Desinstalado depois de marcado — aplica: cinza, "Não está mais instalado", "Tirar da lista".
+- Adicionado à mão — aplica: etiqueta "adicionado por você" + "Tirar".
+- Aberto agora — aplica: etiqueta; ajustes valem na próxima vez que abrir.
+- Resultado — aplica: "Nos seus jogos" (placa de vídeo, NVIDIA energia, textura) contando jogos, depois "No PC todo"; "Dicas dos seus jogos" (Valorant: lista da Riot; outros: Reflex se o jogo tiver).
+- Verificar/aplicar/falhou/administrador/mudou/desfazer — como §6.
+- (02/12, decisão do Dev) Sem mexer nas configurações dos jogos: a lista de cada jogo só tem placa de vídeo, otimizações em janela e NVIDIA (perfil do jogo). Linha do jogo: caixa, nome, loja, "aberto agora", estado ("N ajustes para fazer" / "Tudo certo" / "Não achei o executável"), "Ver ajustes". Aberta: itens com caixa, "Aplicar neste jogo", "Desfazer neste jogo"; resultado em uma linha abaixo. Botão principal "Otimizar meus jogos (N ajustes)"; desligado quando N = 0 ("Tudo certo nos seus jogos").
