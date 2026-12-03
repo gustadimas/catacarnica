@@ -226,7 +226,8 @@ button.texto { white-space: nowrap; }
 .dialogo { max-width: 440px; box-shadow: 0 8px 28px rgba(0,0,0,.12); display: grid; gap: 10px; }
 .resumo-ok { display: flex; gap: 10px; align-items: center; color: var(--texto-2); font-size: 14px; padding: 0 2px; }
 @media (max-width: 860px) { .campos { grid-template-columns: 1fr; } }
-#protecao3 ~ .quadro .lista, #protecao3 .lista { container-type: inline-size; }
+button.aba-sel { background: var(--sel); border-color: var(--acento); color: var(--texto); }
+#programas ~ .quadro .lista, #programas .lista { container-type: inline-size; }
 @container (max-width: 600px) { .item { grid-template-columns: 1fr; } .item .botoes { justify-content: flex-start; } }
 </style>
 </head>
@@ -238,6 +239,7 @@ button.texto { white-space: nowrap; }
   <p>Desenho feito com as skills craft, humanizer e revenue-centric-design, a partir do brief aprovado. São 4 áreas, com um botão principal em cada tela. Cada tela aparece com os estados que você aprovou. Nada foi mudado no app ainda.</p>
   <ul class="indice">
     <li><a href="#inicio">1 · Início</a></li>
+    <li><a href="#programas">Novo · Programas no PC, Início, registro</a></li>
     <li><a href="#protecao3">Novo · Proteção 3 (lista pronta, bandeja)</a></li>
     <li><a href="#protecao2">Proteção com programas (antes)</a></li>
     <li><a href="#protecao">2 · Proteção (antes)</a></li>
@@ -295,6 +297,173 @@ button.texto { white-space: nowrap; }
   <div class="folha">
     <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto atencao"></span>O antivírus do Windows está desligado.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Antivírus do Windows desligado</figcaption></figure>
     <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto neutro"></span>Não deu para ver o estado do antivírus do Windows.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Não deu para ler (nunca mostrado como "desligado")</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= NOVO · 03/12: Programas no PC, extensões, semanal, Início, registro ================= -->
+<section class="quadro" id="programas">
+  <div class="legenda"><b>Programas no PC · abertos agora</b><span>O que precisa de atenção primeiro; os do Windows numa linha fechada; vários processos = uma linha</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Programas no PC</h2>
+      <p class="sub">O que está aberto e o que abre com o Windows, em palavras simples. Nada é fechado sem o seu clique.</p>
+      <div class="botoes"><button class="aba-sel">Abertos agora (212)</button><button>Abrem com o Windows (18)</button><span style="flex:1"></span><button class="texto">Atualizar</button></div>
+      <div class="lista">
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">WindowsUpdateHelper.exe</span><span class="chip atencao">Suspeito</span></span>
+            <span class="frase">Sem descrição e sem empresa. Roda escondido da pasta Temp e usa 38% do processador. No VirusTotal, 9 de 72 antivírus acusam.</span>
+            <span class="onde">38% do processador · 412 MB</span></div>
+          <div class="botoes"><button>Fechar</button><button>Ignorar</button><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">stoat-desktop</span><span class="chip neutro-c">Desconhecido</span></span>
+            <span class="frase">"Stoat" · sem assinatura. O VirusTotal nunca viu este arquivo.</span>
+            <span class="onde">0% do processador · 96 MB</span></div>
+          <div class="botoes"><button>Fechar</button><button>Ignorar</button><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">Google Chrome × 23</span><span class="chip ok-c">Confiável</span></span>
+            <span class="frase">Navegador de internet · Google LLC · assinado.</span>
+            <span class="onde">4% do processador · 2,1 GB</span></div>
+          <div class="botoes"><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">Discord</span><span class="chip ok-c">Confiável</span></span>
+            <span class="frase">App de conversa por voz e texto · Discord Inc. · assinado.</span>
+            <span class="onde">1% do processador · 640 MB</span></div>
+          <div class="botoes"><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">VALORANT-Win64-Shipping</span><span class="chip ok-c">Confiável</span></span>
+            <span class="frase">VALORANT · Riot Games, Inc. · assinado.</span>
+            <span class="onde">22% do processador · 3,4 GB</span></div>
+          <div class="botoes"><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="recolhido"><span class="linha-estado"><span class="ponto neutro"></span>84 programas do Windows</span><button class="texto">Mostrar</button></div>
+      </div>
+      <div class="botoes"><button class="texto">Voltar para Proteção</button></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Programas no PC · abrem com o Windows</b><span>Mesma linha; ação extra "Tirar da inicialização" com desfazer</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Programas no PC</h2>
+      <div class="botoes"><button>Abertos agora (212)</button><button class="aba-sel">Abrem com o Windows (18)</button><span style="flex:1"></span><button class="texto">Atualizar</button></div>
+      <div class="lista">
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">Tarefa agendada "SysHelperUpdate"</span><span class="chip atencao">Suspeito</span></span>
+            <span class="frase">Abre a cada 30 minutos um programa sem assinatura da pasta AppData.</span>
+            <span class="onde">Abre AppData\Roaming\SysHelper\upd.exe</span></div>
+          <div class="botoes"><button>Tirar da inicialização</button><button>Ignorar</button><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">Steam</span><span class="chip ok-c">Confiável</span></span>
+            <span class="frase">Loja e biblioteca de jogos · Valve Corp. · assinado. Abre escondido quando o Windows liga.</span>
+            <span class="onde">Registro do Windows (sua conta)</span></div>
+          <div class="botoes"><button>Tirar da inicialização</button><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">Riot Vanguard</span><span class="chip ok-c">Confiável</span></span>
+            <span class="frase">Antitrapaça do VALORANT · Riot Games, Inc. · assinado. Tirar impede o jogo de abrir.</span>
+            <span class="onde">Serviço do Windows</span></div>
+          <div class="botoes"><button>Tirar da inicialização</button><button class="texto">Por quê?</button></div>
+        </div>
+        <div class="recolhido"><span class="linha-estado"><span class="ponto neutro"></span>12 itens do Windows</span><button class="texto">Mostrar</button></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Proteção · pronta (atualizada)</b><span>Terceira chave; link para "Programas no PC"; linha da próxima verificação automática</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Proteção</h2>
+      <div class="cartao acao">
+        <h3>Procurar vírus</h3>
+        <p>Olha Downloads e Área de Trabalho, os programas abertos, o que está instalado ou abre com o Windows e as extensões do navegador.</p>
+        <div class="botoes rodape"><button class="primario">Verificar agora</button><button>Escolher outra pasta…</button><button>Verificar o PC inteiro…</button></div>
+      </div>
+      <div class="cartao" style="display:grid;gap:14px">
+        <div class="chave"><span class="trilho"></span><div><b>Proteção em tempo real</b><br><span class="mudo">Ligada. Confere cada download, cada programa que abre e com quem ele se conecta.</span></div></div>
+        <div class="chave"><span class="trilho"></span><div><b>Verificar sozinho toda semana</b><br><span class="mudo">Quando o PC fica parado. Só avisa se achar algo. Próxima: domingo.</span></div></div>
+        <div class="chave"><span class="trilho"></span><div><b>Começar com o Windows</b><br><span class="mudo">Abre escondido perto do relógio quando o PC liga.</span></div></div>
+      </div>
+      <div class="lista"><div class="recolhido"><span><b>Programas no PC</b><br><span class="mudo">O que está aberto e o que abre com o Windows: o que é e se é perigoso.</span></span><button>Ver</button></div></div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Lista de vírus de hoje, 02h20 · 1.083.412 vírus · 61.204 servidores de vírus</span></div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Última verificação: domingo, 03h10 · automática · nada encontrado</span></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Proteção · folha (03/12)</b><span>Extensões, semanal, lista desatualizada</span></div>
+  <div class="folha">
+    <h4>Extensões do navegador (grupo no resultado)</h4>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">Easy PDF Converter Search</span><span class="chip atencao">Extensão indesejada</span></span><span class="frase">Instalada à força por uma política do Windows e troca a busca do navegador.</span><span class="onde">Chrome · Perfil 1</span></div><div class="botoes"><button>Tirar a instalação forçada</button><button>Abrir extensões</button><button>Ignorar</button></div></div></div><figcaption>Instalada por política (desfazer disponível)</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">Cupons Grátis Brasil</span><span class="chip atencao">Parece suspeita</span></span><span class="frase">Lê e muda tudo em todos os sites e não veio da loja oficial.</span><span class="onde">Edge · Padrão</span></div><div class="botoes"><button>Abrir extensões</button><button>Ignorar</button></div></div></div><figcaption>Fora da loja + acesso a todos os sites</figcaption></figure>
+    <h4>Verificação semanal</h4>
+    <figure><div class="cartao dialogo"><b>Verificação semanal: 2 coisas precisam da sua atenção</b><p>Clique para ver.</p></div><figcaption>Balão no fim, só se achou algo</figcaption></figure>
+    <figure><div class="cartao" style="max-width:280px;padding:10px 14px"><span class="mudo">Dica do ícone:</span><br>CataCarniça · Verificando… 40%</div><figcaption>Enquanto roda sozinha (pausa se um jogo abrir)</figcaption></figure>
+    <h4>Lista de vírus</h4>
+    <figure><div class="linha-estado"><span class="ponto atencao"></span><span>A lista de vírus é de 27/11 (desatualizada).</span><button class="texto">Tentar de novo</button></div><figcaption>Mais de 3 dias sem atualizar (e um balão por dia)</figcaption></figure>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Início (atualizado)</b><span>Uma linha por área, com o estado real da proteção do CataCarniça</span></div>
+  <div class="janela" data-ativo="inicio">
+    <main class="tela">
+      <h2>Como está o seu PC</h2>
+      <div class="cartao estado">
+        <div class="linha-estado"><span class="ponto ok"></span>Proteção em tempo real ligada · lista de vírus de hoje.</div>
+        <div class="linha-estado"><span class="ponto ok"></span>Última procura por vírus: domingo, 03h10 (automática). Nada encontrado.</div>
+        <div class="linha-estado"><span class="ponto atencao"></span>2 travamentos do Windows nesta semana.<button class="texto">Ver</button></div>
+        <div class="linha-estado"><span class="ponto ok"></span>Disco C: sobram 212 GB de 931 GB.</div>
+      </div>
+      <div class="grade3">
+        <div class="cartao acao"><h3>Procurar vírus</h3><p>Arquivos, programas e extensões.</p><div class="rodape"><button class="primario">Verificar agora</button></div></div>
+        <div class="cartao acao"><h3>Deixar o PC mais rápido</h3><p>Ajustes do Windows e dos seus jogos.</p><div class="rodape"><button>Otimizar PC</button></div></div>
+        <div class="cartao acao"><h3>Liberar espaço</h3><p>O que está ocupando o disco.</p><div class="rodape"><button>Espaço em disco</button></div></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Otimizar PC · pé da tela (junta Problemas do Windows e Ajustes rápidos)</b><span>Duas seções fechadas no fim; somem de "Mais ferramentas"</span></div>
+  <div class="janela" data-ativo="pc">
+    <main class="tela">
+      <h2>Otimizar o PC</h2>
+      <p class="mudo">(itens de otimização como hoje)</p>
+      <div class="lista">
+        <div class="recolhido"><span><b>Erros e travamentos recentes</b><br><span class="mudo">2 nesta semana: tela azul em 30/11 e o Explorer fechou sozinho em 01/12.</span></span><button>Ver</button></div>
+      </div>
+      <div class="lista">
+        <div class="recolhido"><span><b>Atalhos do Windows</b><br><span class="mudo">Gráficos, inicialização, Windows Update, energia e reparo do sistema.</span></span><button>Ver</button></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Mais ferramentas › Registro do app</b><span>Tudo o que o app fez, para conferir e testar; nada sai do PC sem o seu clique</span></div>
+  <div class="janela" data-ativo="mais">
+    <main class="tela">
+      <h2>Registro do app</h2>
+      <p class="sub">O que o CataCarniça fez nos últimos 14 dias. Caminhos com o seu nome de usuário aparecem como %USERPROFILE%.</p>
+      <div class="botoes"><button class="aba-sel">Tudo</button><button>Só erros (2)</button><span style="flex:1"></span><button>Copiar para o Claude</button><button class="texto">Abrir pasta</button></div>
+      <div class="cartao mono" style="white-space:pre-wrap;font-size:12.5px;line-height:1.7">03/12 14:02:11  INFO  App aberto · versão 0.1.23 · administrador · Windows 10.0.19045
+03/12 14:02:12  INFO  Lista de vírus: em dia (gerada 03/12 02:20; 1.083.412 vírus)
+03/12 14:05:40  INFO  Verificar agora: começou (Downloads, Área de Trabalho, programas, extensões)
+03/12 14:07:02  INFO  Verificar agora: fim em 1 min 22 s · 1.204 arquivos (980 pulados) · 212 programas · 0 achados
+03/12 14:09:15  AVISO Tempo real: programa suspeito aberto · %USERPROFILE%\Downloads\trainer.exe
+03/12 14:09:31  INFO  Ignorado pelo usuário: trainer.exe
+03/12 14:20:03  ERRO  Lista de vírus: sem internet (HttpRequestException)</div>
+    </main>
   </div>
 </section>
 
