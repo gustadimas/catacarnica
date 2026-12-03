@@ -10,7 +10,11 @@ using Microsoft.Win32;
 namespace CataCarnica.Windows.Seguranca.Programas;
 
 /// <summary>Programas abertos lidos agora: os que deu para ver e quantos não deu (sem permissão).</summary>
-public sealed record LeituraProcessos(IReadOnlyList<ProcessoAberto> Processos, int NaoDeuParaVer);
+public sealed record LeituraProcessos(IReadOnlyList<ProcessoAberto> Processos, int NaoDeuParaVer)
+{
+    /// <summary>Processos protegidos do Windows (System, csrss...): contam na linha "programas do Windows".</summary>
+    public int DoSistema { get; init; }
+}
 
 /// <summary>
 /// Lê programas abertos (caminho, janela, uso do processador, conexões TCP), programas instalados e o que abre com o Windows.
@@ -100,6 +104,7 @@ public static partial class ColetorProgramas
             var conexoes = Conexoes();
             var saida = new List<ProcessoAberto>();
             var naoDeu = 0;
+            var doSistema = 0;
             foreach (var p in lista)
             {
                 ct.ThrowIfCancellationRequested();
@@ -125,6 +130,10 @@ public static partial class ColetorProgramas
                     {
                         naoDeu++;
                     }
+                    else
+                    {
+                        doSistema++;
+                    }
 
                     continue;
                 }
@@ -141,11 +150,20 @@ public static partial class ColetorProgramas
                 {
                 }
 
+                long memoria = 0;
+                try
+                {
+                    memoria = p.WorkingSet64;
+                }
+                catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
+                {
+                }
+
                 saida.Add(new ProcessoAberto(p.Id, nome, caminho, janelas.Contains(p.Id), cpu,
-                    conexoes.TryGetValue(p.Id, out var r) ? r : []));
+                    conexoes.TryGetValue(p.Id, out var r) ? r : []) { Memoria = memoria });
             }
 
-            return new LeituraProcessos(saida, naoDeu);
+            return new LeituraProcessos(saida, naoDeu) { DoSistema = doSistema };
         }
         finally
         {

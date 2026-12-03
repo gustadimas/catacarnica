@@ -15,6 +15,15 @@ public partial class Paginas : ResourceDictionary
         InitializeComponent();
     }
 
+    // Registro do app: a linha mais nova fica à vista.
+    private void Registro_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (sender is TextBox t)
+        {
+            t.ScrollToEnd();
+        }
+    }
+
     private void SalvarChave_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: ConfiguracoesVM vm } b || b.Parent is not Panel p)

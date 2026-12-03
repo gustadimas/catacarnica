@@ -114,3 +114,15 @@ Normal, passar o mouse, pressionado, foco do teclado, desligado: vêm do WPF Flu
 - Acesso perto de vencer — aplica: âmbar 30 dias antes.
 - Tempo real desligado — aplica: âmbar "Seu PC está sem antivírus em tempo real" + "Ligar".
 - Bandeja — aplica: menu Abrir · Verificar agora · Proteção em tempo real ✓ · Sair; X esconde (balão na 1ª vez); "Começar com o Windows" abre escondido; balões de vírus aberto, download suspeito e conexão com servidor de vírus; clique abre a Proteção no item. Nada é fechado sem clique.
+
+## 2d · Programas no PC, extensões, semanal, Início, Otimizar e registro (aprovado em 03/12)
+
+Mockup: `docs/mockup/index.html#programas` (commit c99b9ed).
+
+- **Programas no PC** — Carregando (barra) · Abertos agora / Abrem com o Windows (contagem na aba) · linha: nome (× N), selo, frase "o que é · empresa · assinado", uso (processador · memória) ou origem · ações Fechar (não para Do Windows/Confiável), Tirar da inicialização (com desfazer; aviso de antitrapaça), Ignorar (Suspeito/Desconhecido), Por quê? (caminho, processos, assinatura, SHA-256) · "N programas do Windows" fechado com Mostrar · rodapé: VirusTotal em andamento, limite do dia, programas que não deixaram ver de onde abriram · Atualizar · Voltar para Proteção.
+- **Extensões** — grupo "Extensões do navegador" no resultado; Extensão indesejada (política, troca a busca) e Parece suspeita (fora da loja + todos os sites); Tirar a instalação forçada (desfazer), Abrir extensões, Ignorar.
+- **Semanal** — chave "Verificar sozinho toda semana" (Próxima: hoje/amanhã/dia da semana) · rodando: dica do ícone "Verificando… N%" · pausada por tela cheia: texto de Parada próprio e continua sozinha · fim: balão só com achados · "Última verificação: … · automática".
+- **Lista** — mais de 3 dias: "A lista de vírus é de dd/MM (desatualizada)." âmbar + Tentar de novo; um balão por dia.
+- **Início** — linha da proteção (ligada + lista de hoje / desatualizada → Atualizar / desligada → Ligar / sem lista) · última procura (automática) · travamentos da semana → Ver (abre o pé de Otimizar PC) · disco · cartões Verificar agora / Otimizar PC / Espaço em disco.
+- **Otimizar PC** — pé com duas seções fechadas: Erros e travamentos recentes (resumo da semana; Ver roda o diagnóstico) e Atalhos do Windows.
+- **Registro do app** — Tudo / Só erros (N) · Copiar para o Claude (aviso "Copiado") · Abrir pasta · Atualizar · vazio: "Nada registrado ainda." / "Nenhum erro nos últimos 14 dias." · a linha mais nova fica à vista.

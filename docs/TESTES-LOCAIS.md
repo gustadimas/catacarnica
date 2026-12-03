@@ -115,6 +115,14 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L71 | Contagem ao vivo | "Verificar agora" | Linha "Nada encontrado até agora" (verde) que muda se achar algo |
 | L72 | Microsoft ignorada | "Verificar o PC inteiro" | cmstp.exe e arquivos do registro não aparecem; linha cinza "… não deu para abrir … É normal" |
 | L73 | Ícones | Abra e minimize | Ícone do escudo na janela, na barra de tarefas, na bandeja e na aba Proteção |
+| L74 | Programas no PC | Proteção → Programas no PC → Ver | Abas com contagem; Chrome/Discord "Confiável" com o que é; programas do Windows numa linha fechada; vários processos como "× N"; sem "Fechar" nos confiáveis |
+| L75 | Antitrapaça | Programas no PC → Abrem com o Windows → Tirar da inicialização no Vanguard/EAC | Pergunta avisa que o jogo não abre; ao confirmar, Desfazer devolve |
+| L76 | Extensões | "Verificar agora" com uma extensão instalada fora da loja (modo desenvolvedor não conta) | Grupo "Extensões do navegador"; Abrir extensões abre a página do navegador certo |
+| L77 | Semanal | Ligue a chave, apague a data da última verificação (ou espere 7 dias) e deixe o PC parado 10 min | Começa sozinha; dica do ícone com %; se abrir um jogo em tela cheia, pausa e continua depois; balão só se achar algo; "automática" na última verificação |
+| L78 | Lista velha | Sem internet por mais de 3 dias (ou workflow parado) | Linha âmbar "A lista de vírus é de dd/MM (desatualizada)" + Tentar de novo; um balão por dia |
+| L79 | Início | Abra o app | Linha "Proteção em tempo real ligada · lista de vírus de hoje"; travamentos da semana com Ver; cartões Verificar agora / Otimizar PC / Espaço em disco |
+| L80 | Otimizar PC (pé) | Otimizar PC → Erros e travamentos recentes → Ver; Atalhos do Windows → Ver | Diagnóstico roda e lista; atalhos e plano de energia aparecem; as duas saíram de Mais ferramentas |
+| L81 | Registro do app | Mais ferramentas → Registro do app → Só erros → Copiar para o Claude | Linhas de tudo o que foi feito, sem o seu nome de usuário; texto copiado com cabeçalho de versão; Abrir pasta abre %LocalAppData%\CataCarnica\logs |
 
 ## 3. O que mandar de volta
 

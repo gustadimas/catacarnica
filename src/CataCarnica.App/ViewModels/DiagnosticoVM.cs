@@ -57,6 +57,7 @@ public sealed partial class DiagnosticoVM : PaginaVM
             S.UltimoInventario = inv;
             var ev = S.Demo ? Demonstracao.Eventos() : await S.Eventos.LerAsync(TimeSpan.FromDays(7), CancellationToken.None);
             var def = S.Demo ? null : InterpretadorDefender.Interpretar(await LeitorDefender.LerAsync(CancellationToken.None));
+            S.UltimosEventos = ev;
             _achados = RegrasDiagnostico.Avaliar(new EntradaDiagnostico(inv, ev, S.Volumes.Listar(), def, DateTimeOffset.Now));
             Achados.Clear();
             foreach (var a in _achados)
@@ -94,7 +95,9 @@ public sealed partial class DiagnosticoVM : PaginaVM
 
                 break;
             case AcaoCompativel.AlternarPlanoEnergia:
-                _main.IrPara(_main.Acoes);
+                _main.IrPara(_main.Otimizar);
+                _main.Otimizar.AtalhosAbertos = true;
+                await _main.Acoes.AoEntrarAsync();
                 break;
             case AcaoCompativel.AbrirVisualizadorEventos:
                 AbridorWindows.AbrirVisualizadorEventos();

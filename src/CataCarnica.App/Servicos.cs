@@ -202,8 +202,11 @@ public sealed class Servicos : IDisposable
         await Repositorio.SalvarConfiguracoesAsync(nova);
     }
 
-    public Task RegistrarAsync(TipoRegistro tipo, string titulo, string resumo, string? estado, Dictionary<string, string>? dados = null) =>
-        Repositorio.RegistrarAsync(new EntradaHistorico(Guid.NewGuid(), tipo, DateTimeOffset.Now, titulo, resumo, estado, dados), Configuracoes.RetencaoHistoricoDias);
+    public Task RegistrarAsync(TipoRegistro tipo, string titulo, string resumo, string? estado, Dictionary<string, string>? dados = null)
+    {
+        RegistroApp.Info($"{titulo}: {resumo}{(estado is null ? string.Empty : " (" + estado + ")")}");
+        return Repositorio.RegistrarAsync(new EntradaHistorico(Guid.NewGuid(), tipo, DateTimeOffset.Now, titulo, resumo, estado, dados), Configuracoes.RetencaoHistoricoDias);
+    }
 
     public async Task SalvarEstadoAsync()
     {

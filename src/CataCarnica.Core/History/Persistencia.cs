@@ -32,6 +32,15 @@ public sealed record Configuracoes
 
     public int UltimaVerificacaoAchados { get; init; }
 
+    /// <summary>A última verificação foi a semanal, que roda sozinha (pedido do Dev, 03/12).</summary>
+    public bool UltimaVerificacaoAutomatica { get; init; }
+
+    /// <summary>Verifica sozinho a cada 7 dias, quando o PC fica parado e sem jogo em tela cheia.</summary>
+    public bool VerificarTodaSemana { get; set; } = true;
+
+    /// <summary>Dia do último balão "lista de vírus desatualizada" (um por dia).</summary>
+    public DateTimeOffset? AvisouListaVelhaEm { get; set; }
+
     /// <summary>Modo partida: com o app aberto, fecha programas pesados quando o Valorant abre (pedido do Dev: automatizar).</summary>
     public bool ModoPartida { get; set; } = true;
 

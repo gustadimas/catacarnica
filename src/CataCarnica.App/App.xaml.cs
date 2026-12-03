@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using CataCarnica.App.ViewModels;
+using CataCarnica.Core.Common;
 
 namespace CataCarnica.App;
 
@@ -19,7 +20,15 @@ public partial class App : Application
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnStartup(e);
+        RegistroApp.Iniciar(Path.Combine(CaminhosApp.Padrao().Raiz, "logs"));
         DispatcherUnhandledException += AoErroNaoTratado;
+        AppDomain.CurrentDomain.UnhandledException += (_, a) => RegistroApp.Erro("Erro fatal (o app ia fechar)", a.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, a) =>
+        {
+            RegistroApp.Erro("Erro numa tarefa em segundo plano", a.Exception.InnerException ?? a.Exception);
+            a.SetObserved();
+        };
+        RegistroApp.Info($"App aberto · versão {typeof(App).Assembly.GetName().Version?.ToString(3)} · {(CataCarnica.Windows.Sistema.AbridorWindows.EhAdministrador() ? "administrador" : "SEM administrador")} · Windows {Environment.OSVersion.Version} · argumentos: {(e.Args.Length == 0 ? "nenhum" : string.Join(' ', e.Args))}");
 
         // Versão antiga em pasta (até 0.1.19): limpa os arquivos soltos que ela deixou e reabre o .exe único.
         if (CataCarnica.Windows.Sistema.LimpezaVersaoAntiga.AgendarSePreciso(ExeUnico, e.Args))
@@ -93,6 +102,7 @@ public partial class App : Application
     protected override async void OnExit(ExitEventArgs e)
     {
         _instancia?.Dispose();
+        RegistroApp.Info("App fechado");
         if (_servicos is not null)
         {
             await _servicos.SalvarEstadoAsync();
@@ -105,6 +115,7 @@ public partial class App : Application
 
     private static void AoErroNaoTratado(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        RegistroApp.Erro("Erro inesperado na tela", e.Exception);
         MessageBox.Show("Ocorreu um erro inesperado e a ação foi interrompida:\n\n" + e.Exception.Message, "CataCarniça",
             MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;

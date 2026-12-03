@@ -213,6 +213,76 @@ public sealed partial class OtimizarVM : PaginaVM
     {
         _diario = await OtimizadorJogos.CarregarDiarioAsync(CaminhoDiario);
         AtualizarDesfazer();
+        AtualizarResumoTravamentos();
+    }
+
+    // ───────── Pé da tela: junta "Problemas do Windows" e "Ajustes rápidos" (DESIGN.md 03/12) ─────────
+    public DiagnosticoVM Diagnostico => _main.Diagnostico;
+
+    public AcoesVM Acoes => _main.Acoes;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoTravamentos))]
+    public partial bool TravamentosAbertos { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoAtalhos))]
+    public partial bool AtalhosAbertos { get; set; }
+
+    public string TextoTravamentos => TravamentosAbertos ? "Esconder" : "Ver";
+
+    public string TextoAtalhos => AtalhosAbertos ? "Esconder" : "Ver";
+
+    [ObservableProperty]
+    public partial string ResumoTravamentos { get; set; } = "Telas azuis, desligamentos inesperados e programas que fecharam sozinhos nos últimos 7 dias.";
+
+    private void AtualizarResumoTravamentos()
+    {
+        if (S.UltimosEventos is not { } ev)
+        {
+            return;
+        }
+
+        var t = CataCarnica.Core.Diagnostics.AgrupadorEventos.Travamentos(ev.Eventos);
+        ResumoTravamentos = t.Count == 0
+            ? "Nenhum travamento do Windows nos últimos 7 dias."
+            : $"{t.Count} nesta semana: " + string.Join(", ", t.TakeLast(3).Select(e =>
+                  $"{NomeTravamento(CataCarnica.Core.Diagnostics.AgrupadorEventos.Grupo(e))} em {e.Em.ToLocalTime():dd/MM}")) + ".";
+    }
+
+    private static string NomeTravamento(string grupo) => grupo switch
+    {
+        "Tela azul" => "tela azul",
+        "Desligamento inesperado" => "desligou sozinho",
+        _ => "o driver de vídeo reiniciou",
+    };
+
+    [RelayCommand]
+    private async Task AlternarTravamentos()
+    {
+        TravamentosAbertos = !TravamentosAbertos;
+        if (TravamentosAbertos && Diagnostico.Achados.Count == 0 && !Diagnostico.Ocupado)
+        {
+            await Diagnostico.ExecutarCommand.ExecuteAsync(null);
+            AtualizarResumoTravamentos();
+        }
+    }
+
+    /// <summary>"Ver" na linha de travamentos do Início.</summary>
+    public async Task AbrirTravamentosAsync()
+    {
+        TravamentosAbertos = false;
+        await AlternarTravamentos();
+    }
+
+    [RelayCommand]
+    private async Task AlternarAtalhos()
+    {
+        AtalhosAbertos = !AtalhosAbertos;
+        if (AtalhosAbertos)
+        {
+            await Acoes.AoEntrarAsync();
+        }
     }
 
     private void AtualizarDesfazer()

@@ -108,6 +108,10 @@ public sealed partial class AchadoProtecaoVM : ObservableObject
 
     public bool PodeTirarInicializacao => Tipo == TipoAlvo.Inicializacao;
 
+    public bool PodeTirarPolitica => Tipo == TipoAlvo.Extensao && Programa?.Extensao?.Politica is not null;
+
+    public bool PodeAbrirExtensoes => Tipo == TipoAlvo.Extensao;
+
     public string TextoIgnorar => EhVirus ? "Ignorar…" : "Ignorar";
 
     public string TextoPrincipal => PodeFecharEPorDeLado ? "Fechar e pôr de lado" : "Pôr de lado";
@@ -235,6 +239,7 @@ public sealed class ItemIgnoradoVM(ItemIgnorado i)
                 TipoAlvo.Arquivo => "Arquivo",
                 TipoAlvo.ProgramaAberto => "Programa aberto",
                 TipoAlvo.Instalado => "Instalado",
+                TipoAlvo.Extensao => "Extensão do navegador",
                 _ => "Abre com o Windows",
             };
             var em = Item.Em.ToLocalTime();
@@ -254,6 +259,7 @@ public sealed partial class ProtecaoVM : PaginaVM
     private readonly MainViewModel _main;
     private readonly DispatcherTimer _relogioDemora;
     private readonly DispatcherTimer _relogioListas;
+    private readonly DispatcherTimer _relogioSemanal;
     private CancellationTokenSource? _cts;
     private List<string> _restantes = [];
     private bool _carregando;
@@ -270,9 +276,12 @@ public sealed partial class ProtecaoVM : PaginaVM
         };
         _relogioListas = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
         _relogioListas.Tick += async (_, _) => await AtualizarListasAsync(false);
+        _relogioSemanal = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        _relogioSemanal.Tick += async (_, _) => await TickSemanalAsync();
         _carregando = true;
         TempoReal = s.Configuracoes.VigiarDownloads;
         IniciarComWindows = s.Configuracoes.IniciarComWindows;
+        VerificarTodaSemana = s.Configuracoes.VerificarTodaSemana;
         _carregando = false;
         Passos = [new("Arquivos"), new("Programas abertos"), new("Instalados e o que abre com o Windows"), new("Confirmar no VirusTotal o que pareceu suspeito")];
         AtualizarTextoLista();
@@ -350,6 +359,8 @@ public sealed partial class ProtecaoVM : PaginaVM
     public GrupoProtecaoVM GrupoInstalados { get; } = new("Instalados e inicialização");
 
     public GrupoProtecaoVM GrupoArquivos { get; } = new("Arquivos suspeitos");
+
+    public GrupoProtecaoVM GrupoExtensoes { get; } = new("Extensões do navegador");
 
     public ObservableCollection<string> NaoLidos { get; } = [];
 
@@ -479,6 +490,9 @@ public sealed partial class ProtecaoVM : PaginaVM
     [RelayCommand]
     private void LigarTempoReal() => TempoReal = true;
 
+    [RelayCommand]
+    private void AbrirProgramasNoPc() => _main.IrPara(_main.ProgramasNoPc);
+
     [ObservableProperty]
     public partial string? UltimaVerificacaoTexto { get; set; }
 
@@ -510,7 +524,7 @@ public sealed partial class ProtecaoVM : PaginaVM
     {
         var c = S.Configuracoes;
         UltimaVerificacaoTexto = c.UltimaVerificacaoEm is { } em
-            ? $"Última verificação: {em.ToLocalTime():dd/MM, HH}h{em.ToLocalTime():mm} · "
+            ? $"Última verificação: {em.ToLocalTime():dd/MM, HH}h{em.ToLocalTime():mm} · " + (c.UltimaVerificacaoAutomatica ? "automática · " : string.Empty)
               + (c.UltimaVerificacaoAchados == 0 ? "nada encontrado" : $"{c.UltimaVerificacaoAchados} precisavam de atenção")
             : null;
     }
@@ -564,19 +578,54 @@ public sealed partial class ProtecaoVM : PaginaVM
         ListaAtencao = false;
         ListaAcaoTexto = null;
         var prog = new Progress<string>(t => ListaTexto = t);
+        RegistroApp.Info($"Lista de vírus: atualizando{(forcar ? " (pedido do usuário)" : string.Empty)}");
         try
         {
-            await Task.Run(() => S.Listas.AtualizarAsync(forcar, prog, CancellationToken.None));
+            var r = await Task.Run(() => S.Listas.AtualizarAsync(forcar, prog, CancellationToken.None));
+            var est = S.Listas.Estado;
+            if (est.UltimoErro is { } erro)
+            {
+                RegistroApp.Aviso($"Lista de vírus: {erro}");
+            }
+            else
+            {
+                RegistroApp.Info($"Lista de vírus: {(r.Sucesso ? "ok" : "sem mudança")} · {r.Mensagem} · gerada em {est.ListaGerada?.ToLocalTime():dd/MM HH:mm}");
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             S.Listas.Estado.UltimoErro = "Não deu para salvar a lista: " + ex.Message;
+            RegistroApp.Erro("Lista de vírus: não deu para salvar", ex);
         }
 
         AtualizarTextoLista();
         AvisarAcesso();
         OnPropertyChanged(nameof(TemListaHashes));
         OnPropertyChanged(nameof(MostrarSemLista));
+        await AvisarListaVelhaAsync();
+    }
+
+    public const int DiasListaVelha = 3;
+
+    /// <summary>A lista do PC foi montada há mais de 3 dias (o GitHub parou ou o PC está sem internet).</summary>
+    public bool ListaVelha => S.Listas.Estado.ListaGerada is { } g && DateTimeOffset.Now - g > TimeSpan.FromDays(DiasListaVelha);
+
+    /// <summary>Um balão por dia enquanto a lista estiver velha.</summary>
+    private async Task AvisarListaVelhaAsync()
+    {
+        if (!ListaVelha || S.Configuracoes.AvisouListaVelhaEm is { } a && a.ToLocalTime().Date == DateTime.Today)
+        {
+            return;
+        }
+
+        var g = S.Listas.Estado.ListaGerada!.Value.ToLocalTime();
+        RegistroApp.Aviso($"Lista de vírus desatualizada (é de {g:dd/MM})");
+        _main.Alertar("Lista de vírus desatualizada", $"A lista é de {g:dd/MM}. Clique para tentar atualizar.", () =>
+        {
+            _main.IrPara(this);
+            _ = AtualizarListasAsync(true);
+        });
+        await S.SalvarConfiguracoesAsync(S.Configuracoes with { AvisouListaVelhaEm = DateTimeOffset.Now });
     }
 
     private void AtualizarTextoLista()
@@ -598,6 +647,14 @@ public sealed partial class ProtecaoVM : PaginaVM
         }
 
         var data = Quando(est.ListaGerada ?? est.UltimoSucesso);
+        if (ListaVelha)
+        {
+            ListaTexto = $"A lista de vírus é de {est.ListaGerada!.Value.ToLocalTime():dd/MM} (desatualizada)." + (est.SemInternet ? " Sem internet agora." : string.Empty);
+            ListaAtencao = true;
+            ListaAcaoTexto = "Tentar de novo";
+            return;
+        }
+
         if (est.UltimoErro is { } erro)
         {
             ListaTexto = est.SemInternet ? $"Lista de vírus de {data} (sem internet agora)" : $"Lista de vírus de {data}. Não deu para atualizar: {erro.TrimEnd('.')}.";
@@ -637,6 +694,93 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     [RelayCommand]
     private Task ListaAcao() => AtualizarListasAsync(true);
+
+    // ---------- Verificação semanal (pedido do Dev, 03/12) ----------
+    /// <summary>A verificação em andamento (ou parada) foi a semanal, que começou sozinha.</summary>
+    public bool Automatica { get; private set; }
+
+    private bool _pausadaPorJogo;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SemanalTexto))]
+    public partial bool VerificarTodaSemana { get; set; }
+
+    public string SemanalTexto => VerificarTodaSemana
+        ? $"Quando o PC fica parado. Só avisa se achar algo. Próxima: {ProximaSemanal(S.Configuracoes.UltimaVerificacaoEm, DateTimeOffset.Now)}."
+        : "Desligada. Só verifica quando você mandar.";
+
+    /// <summary>"hoje, quando o PC ficar parado", "amanhã" ou o dia da semana (domingo...).</summary>
+    public static string ProximaSemanal(DateTimeOffset? ultima, DateTimeOffset agora)
+    {
+        if (ultima is not { } u || u.AddDays(7) <= agora)
+        {
+            return "hoje, quando o PC ficar parado";
+        }
+
+        var d = u.AddDays(7).ToLocalTime().Date;
+        return d == agora.ToLocalTime().Date.AddDays(1) ? "amanhã" : d.ToString("dddd", Formatos.PtBr);
+    }
+
+    async partial void OnVerificarTodaSemanaChanged(bool value)
+    {
+        if (_carregando)
+        {
+            return;
+        }
+
+        RegistroApp.Info($"Verificação semanal {(value ? "ligada" : "desligada")} pelo usuário");
+        await S.SalvarConfiguracoesAsync(S.Configuracoes with { VerificarTodaSemana = value });
+    }
+
+    public void IniciarSemanal()
+    {
+        if (!S.Demo)
+        {
+            _relogioSemanal.Start();
+        }
+    }
+
+    /// <summary>A cada minuto: começa se passou uma semana, o PC está parado há 10 min e nada está em tela cheia; pausa se um jogo abrir.</summary>
+    private async Task TickSemanalAsync()
+    {
+        var telaCheia = CataCarnica.Windows.Sistema.Ociosidade.TelaCheia();
+        if (Fase == FaseProtecao.Verificando)
+        {
+            if (Automatica && telaCheia && !_pausadaPorJogo)
+            {
+                _pausadaPorJogo = true;
+                RegistroApp.Info("Verificação semanal: pausada porque algo abriu em tela cheia");
+                _cts?.Cancel();
+            }
+            else if (Automatica)
+            {
+                _main.DicaBandeja($"Verificando… {Percentual:0}%");
+            }
+
+            return;
+        }
+
+        if (!VerificarTodaSemana || telaCheia || CataCarnica.Windows.Sistema.Ociosidade.Parado() < TimeSpan.FromMinutes(10))
+        {
+            return;
+        }
+
+        if (_pausadaPorJogo && Fase == FaseProtecao.Parada && Automatica)
+        {
+            _pausadaPorJogo = false;
+            RegistroApp.Info("Verificação semanal: continuando de onde parou");
+            await ExecutarAsync();
+            return;
+        }
+
+        if (Fase is not (FaseProtecao.Pronta or FaseProtecao.Resultado)
+            || S.Configuracoes.UltimaVerificacaoEm is { } u && DateTimeOffset.Now - u < TimeSpan.FromDays(7))
+        {
+            return;
+        }
+
+        await VerificarAsync(RaizesPadrao.Where(Directory.Exists).ToList(), PastasPadrao, comProgramas: true, automatica: true);
+    }
 
     // ---------- Verificar ----------
     private static IReadOnlyList<string> RaizesPadrao =>
@@ -683,7 +827,7 @@ public sealed partial class ProtecaoVM : PaginaVM
     [ObservableProperty]
     public partial string? EtapaTexto { get; set; }
 
-    private async Task VerificarAsync(IReadOnlyList<string> raizes, string nomeEscopo, bool comProgramas)
+    private async Task VerificarAsync(IReadOnlyList<string> raizes, string nomeEscopo, bool comProgramas, bool automatica = false)
     {
         if (Fase == FaseProtecao.Verificando)
         {
@@ -691,6 +835,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         }
 
         IniciarNova(nomeEscopo, completa: false, comProgramas);
+        Automatica = automatica;
         _etapas.Enqueue(new Etapa(nomeEscopo, raizes));
         _etapasTotal = 1;
         await ExecutarAsync();
@@ -790,6 +935,8 @@ public sealed partial class ProtecaoVM : PaginaVM
         _programas = null;
         _vtFeito = false;
         _pulados = 0;
+        Automatica = false;
+        _pausadaPorJogo = false;
         Liberados.Clear();
         LiberadosAbertos = false;
         ComPassos = comProgramas;
@@ -831,6 +978,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         }
 
         var cancelado = false;
+        RegistroApp.Info($"Verificação começou · {(_completa ? "PC inteiro" : _escopo)}{(_comProgramas ? " + programas" : string.Empty)}{(Automatica ? " · automática" : string.Empty)}");
         var fundo = !S.Demo && CataCarnica.Windows.Sistema.PrioridadeBaixa.Entrar();
         _cache ??= await Task.Run(() => CacheVerificacao.Carregar(ArquivoCache, S.Regras.Versao), CancellationToken.None);
         try
@@ -885,12 +1033,23 @@ public sealed partial class ProtecaoVM : PaginaVM
 
             _cts.Dispose();
             _cts = null;
+            _main.DicaBandeja(null);
+        }
+
+        RegistroApp.Info($"Verificação {(cancelado || ct.IsCancellationRequested ? "parada" : "terminou")} · {_verificados} arquivos ({_pulados} pulados sem mudança) · {_naoLidosTotal} não deu para abrir · "
+            + $"{_achados.Count} achados ({_achados.Count(a => a.EhVirus)} vírus) · {(int)_tempoAtivo.TotalSeconds}s"
+            + (_programas is { } pr ? $" · {pr.ProcessosVistos} processos, {pr.Instalados} instalados, {pr.Inicializacao} na inicialização, {pr.Extensoes} extensões" : string.Empty));
+        foreach (var a in _achados)
+        {
+            RegistroApp.Info($"  achado: {a.Etiqueta} · {a.Nome} · {a.Onde} · {a.Frase}");
         }
 
         if (cancelado || ct.IsCancellationRequested)
         {
-            ParadaTexto = $"{ExplicacaoVerificacao.Numero(_verificados)} arquivos verificados até agora, "
-                + (_achados.Count == 0 ? "nada encontrado neles." : $"{_achados.Count} precisam de atenção.");
+            ParadaTexto = _pausadaPorJogo
+                ? "A verificação semanal pausou porque algo abriu em tela cheia. Ela continua sozinha quando o PC ficar parado."
+                : $"{ExplicacaoVerificacao.Numero(_verificados)} arquivos verificados até agora, "
+                  + (_achados.Count == 0 ? "nada encontrado neles." : $"{_achados.Count} precisam de atenção.");
             Fase = FaseProtecao.Parada;
             AtualizarLista();
             return;
@@ -911,8 +1070,15 @@ public sealed partial class ProtecaoVM : PaginaVM
             UltimaVerificacaoEm = DateTimeOffset.Now,
             UltimaVerificacaoArquivos = _verificados,
             UltimaVerificacaoAchados = _achados.Count,
+            UltimaVerificacaoAutomatica = Automatica,
         });
         AtualizarUltima();
+        OnPropertyChanged(nameof(SemanalTexto));
+        if (Automatica && _achados.Count > 0)
+        {
+            var n = _achados.Count;
+            _main.Alertar($"Verificação semanal: {n} {(n == 1 ? "coisa precisa" : "coisas precisam")} da sua atenção", "Clique para ver.", () => _main.IrPara(this));
+        }
         await S.RegistrarAsync(TipoRegistro.Varredura, $"Procura por vírus ({_escopo})", ResumoTitulo ?? string.Empty, _achados.Count == 0 ? "Concluída" : "Com achados",
             new() { ["arquivos"] = _verificados.ToString(Formatos.PtBr), ["achados"] = _achados.Count.ToString(Formatos.PtBr) });
     }
@@ -1255,7 +1421,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         AtualizarLista();
     }
 
-    private IEnumerable<GrupoProtecaoVM> Grupos => [GrupoVirus, GrupoAbertos, GrupoInstalados, GrupoArquivos];
+    private IEnumerable<GrupoProtecaoVM> Grupos => [GrupoVirus, GrupoAbertos, GrupoInstalados, GrupoExtensoes, GrupoArquivos];
 
     // ---------- Contagem ao vivo ----------
     [ObservableProperty]
@@ -1367,6 +1533,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         GrupoVirus.Definir(virus);
         GrupoAbertos.Definir(_achados.Where(a => !a.EhVirus && a.Tipo == TipoAlvo.ProgramaAberto));
         GrupoInstalados.Definir(_achados.Where(a => !a.EhVirus && a.Tipo is TipoAlvo.Instalado or TipoAlvo.Inicializacao).OrderBy(a => a.Gravidade));
+        GrupoExtensoes.Definir(_achados.Where(a => !a.EhVirus && a.Tipo == TipoAlvo.Extensao).OrderBy(a => a.Gravidade));
         GrupoArquivos.Definir(_achados.Where(a => !a.EhVirus && a.Tipo == TipoAlvo.Arquivo));
         QuantidadeAchados = _achados.Count;
 
@@ -1380,6 +1547,10 @@ public sealed partial class ProtecaoVM : PaginaVM
                 var pidsComAchado = _achados.Where(a => a.Programa?.Tipo == TipoAlvo.ProgramaAberto).Sum(a => a.Programa!.Pids.Count);
                 partes.Add($"{ExplicacaoVerificacao.Numero(Math.Max(0, p.ProcessosVistos - pidsComAchado))} programas abertos");
                 partes.Add($"{ExplicacaoVerificacao.Numero(Math.Max(0, p.Instalados - _achados.Count(a => a.Tipo == TipoAlvo.Instalado)))} instalados");
+                if (p.Extensoes > 0)
+                {
+                    partes.Add($"{ExplicacaoVerificacao.Numero(Math.Max(0, p.Extensoes - _achados.Count(a => a.Tipo == TipoAlvo.Extensao)))} extensões");
+                }
             }
 
             SemNadaTexto = TemAchados ? "Sem nada: " + Juntar(partes) + "." : null;
@@ -1633,6 +1804,42 @@ public sealed partial class ProtecaoVM : PaginaVM
         finally
         {
             a.Ocupado = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task TirarPolitica(AchadoProtecaoVM? a)
+    {
+        if (a?.Programa?.Extensao?.Politica is not { } pol || a.Ocupado)
+        {
+            return;
+        }
+
+        if (!Confirmar($"Tirar a instalação forçada de \"{a.Nome}\"?\n\nVou apagar a política do Windows que obriga o {a.Programa.Extensao.Navegador} a ter esta extensão. Na próxima vez que o navegador abrir, ela sai sozinha (ou você remove pela página de extensões)."))
+        {
+            return;
+        }
+
+        var erro = await Task.Run(() => ColetorExtensoes.TirarPolitica(pol));
+        if (erro is not null)
+        {
+            a.Aviso = erro;
+            a.AvisoErro = true;
+            RegistroApp.Aviso($"Extensão: não tirei a política de {a.Nome}: {erro}");
+            return;
+        }
+
+        await S.RegistrarAsync(TipoRegistro.Varredura, "Política de extensão removida", a.Nome, "Concluída", new() { ["chave"] = pol.Chave, ["valor"] = pol.Valor });
+        Tirar(a, $"A instalação forçada de \"{a.Nome}\" foi tirada.", () => Task.FromResult(ColetorExtensoes.DevolverPolitica(pol)));
+    }
+
+    [RelayCommand]
+    private static void AbrirExtensoes(AchadoProtecaoVM? a)
+    {
+        if (a?.Programa?.Extensao is { } e)
+        {
+            RegistroApp.Info($"Abrindo a página de extensões do {e.Navegador}");
+            ColetorExtensoes.AbrirPagina(e);
         }
     }
 

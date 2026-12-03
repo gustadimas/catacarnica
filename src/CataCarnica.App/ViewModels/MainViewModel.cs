@@ -1,6 +1,7 @@
 using System.IO;
 using System.Net.Http;
 using System.Collections.ObjectModel;
+using CataCarnica.Core.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -30,12 +31,16 @@ public sealed partial class MainViewModel : ObservableObject
         OtimizarJogos = new OtimizarJogosVM(s, this);
         Desempenho = new DesempenhoVM(s, this);
         Espaco = new EspacoVM(s, this);
+        ProgramasNoPc = new ProgramasNoPcVM(s, this);
+        Registro = new RegistroVM(s);
         MaisFerramentas = new MaisFerramentasVM(s, this) { Separador = true };
-        Ferramentas = [Hardware, Diagnostico, Acoes, Sensores, Configuracoes, Varredura, Armazenamento];
+        // "Problemas do Windows" e "Ajustes rápidos" foram para o pé de Otimizar PC (03/12).
+        Ferramentas = [Hardware, Sensores, Registro, Configuracoes, Varredura, Armazenamento];
         Paginas = [Inicio, Protecao, Otimizar, OtimizarJogos, Desempenho, Espaco, MaisFerramentas];
         PaginaAtual = Inicio;
         Protecao.AplicarVigia();
         Protecao.IniciarListas();
+        Protecao.IniciarSemanal();
         OtimizarJogos.AplicarModoPartida();
     }
 
@@ -55,6 +60,8 @@ public sealed partial class MainViewModel : ObservableObject
     public OtimizarJogosVM OtimizarJogos { get; }
     public DesempenhoVM Desempenho { get; }
     public EspacoVM Espaco { get; }
+    public ProgramasNoPcVM ProgramasNoPc { get; }
+    public RegistroVM Registro { get; }
     public MaisFerramentasVM MaisFerramentas { get; }
 
     public SensoresVM Sensores { get; }
@@ -106,6 +113,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (newValue is not null)
         {
+            RegistroApp.Info("Abriu a tela: " + newValue.Nome);
             _ = newValue.AoEntrarAsync();
         }
     }
@@ -152,6 +160,15 @@ public sealed partial class MainViewModel : ObservableObject
         AtualizarBandeja();
     }
 
+    /// <summary>Dica do ícone perto do relógio; nulo volta ao nome do app.</summary>
+    public void DicaBandeja(string? texto)
+    {
+        if (_bandeja is not null)
+        {
+            _bandeja.Dica = texto is null ? "CataCarniça" : "CataCarniça · " + texto;
+        }
+    }
+
     public void AtualizarBandeja()
     {
         if (_bandeja is not null)
@@ -179,6 +196,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Aviso perto do relógio; o clique leva ao item.</summary>
     public void Alertar(string titulo, string texto, Action aoClicar)
     {
+        RegistroApp.Aviso($"Alerta: {titulo} · {texto}");
         _bandeja?.Avisar(titulo, texto, alerta: true, () =>
         {
             MostrarJanela();
@@ -240,10 +258,12 @@ public sealed partial class MainViewModel : ObservableObject
             var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes);
             _novaVersao = await s.ProcurarAsync(VersaoAtual, CancellationToken.None);
             AtualizacaoTexto = _novaVersao is { } v ? $"Versão {v.Versao.ToString(3)} disponível." : null;
+            RegistroApp.Info(_novaVersao is { } n ? $"Atualização: versão {n.Versao.ToString(3)} disponível" : "Atualização: já está na última versão");
             Protecao.AvisarAcesso();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
+            RegistroApp.Aviso("Atualização: não deu para procurar · " + ex.Message);
             AtualizacaoTexto = null;
         }
     }
@@ -270,6 +290,7 @@ public sealed partial class MainViewModel : ObservableObject
             var pasta = Path.Combine(Servicos.Caminhos.Raiz, "atualizacao");
             var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes);
             var nova = await s.BaixarAsync(v, pasta, new Progress<double>(p => PercentualAtualizacao = (int)(p * 100)), CancellationToken.None);
+            RegistroApp.Info($"Atualização: versão {v.Versao.ToString(3)} baixada, trocando o .exe e reabrindo");
             await EncerrarAsync();
             CataCarnica.Windows.Sistema.InstaladorAtualizacao.Agendar(nova);
             Sair();
@@ -277,6 +298,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or UnauthorizedAccessException)
         {
             Atualizando = false;
+            RegistroApp.Erro("Atualização: falhou", ex);
             AtualizacaoTexto = "Não deu para atualizar agora: " + ex.Message;
         }
     }

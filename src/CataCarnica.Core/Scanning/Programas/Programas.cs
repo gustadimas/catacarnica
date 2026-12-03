@@ -12,6 +12,7 @@ public enum TipoAlvo
     ProgramaAberto,
     Instalado,
     Inicializacao,
+    Extensao,
 }
 
 public enum TipoInicializacao
@@ -30,7 +31,11 @@ public enum GravidadeAchado
 }
 
 /// <param name="Remotos">Conexões TCP abertas, como "ip:porta".</param>
-public sealed record ProcessoAberto(int Pid, string Nome, string? Caminho, bool TemJanela, double CpuPercentual, IReadOnlyList<string> Remotos);
+public sealed record ProcessoAberto(int Pid, string Nome, string? Caminho, bool TemJanela, double CpuPercentual, IReadOnlyList<string> Remotos)
+{
+    /// <summary>Memória em uso (bytes), para a tela "Programas no PC".</summary>
+    public long Memoria { get; init; }
+}
 
 /// <param name="Id">Caminho da chave de desinstalação no registro (HKLM\...\Uninstall\X): identifica o programa.</param>
 public sealed record ProgramaInstalado(string Id, string Nome, string? Editor, string? Pasta, string? Desinstalar, bool DoUsuario, string? Exe = null);
@@ -75,6 +80,8 @@ public sealed record AchadoPrograma(
     public ItemInicializacao? Inicializacao { get; init; }
 
     public ProgramaInstalado? Instalado { get; init; }
+
+    public ExtensaoNavegador? Extensao { get; init; }
 
     public bool NomeDoWindows { get; init; }
 

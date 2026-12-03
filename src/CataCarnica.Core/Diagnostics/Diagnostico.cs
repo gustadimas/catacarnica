@@ -86,6 +86,34 @@ public static class AgrupadorEventos
         };
     }
 
+    /// <summary>Grupos que contam como "travamento do Windows" na tela Início (aplicativos que fecham sozinhos ficam de fora).</summary>
+    public static bool EhTravamento(string grupo) => grupo is "Tela azul" or "Desligamento inesperado" or "Vídeo (driver reiniciado)";
+
+    /// <summary>
+    /// Travamentos distintos: uma tela azul gera vários eventos (41, 1001, 6008) em poucos minutos; tudo dentro de 10 minutos conta uma vez.
+    /// </summary>
+    public static IReadOnlyList<EventoSistema> Travamentos(IEnumerable<EventoSistema> eventos)
+    {
+        ArgumentNullException.ThrowIfNull(eventos);
+        var saida = new List<EventoSistema>();
+        foreach (var e in eventos.Where(e => EhTravamento(Grupo(e))).OrderBy(e => e.Em))
+        {
+            if (saida.Count > 0 && e.Em - saida[^1].Em < TimeSpan.FromMinutes(10))
+            {
+                if (Grupo(e) == "Tela azul" && Grupo(saida[^1]) != "Tela azul")
+                {
+                    saida[^1] = e; // o mesmo travamento: fica o nome mais específico
+                }
+
+                continue;
+            }
+
+            saida.Add(e);
+        }
+
+        return saida;
+    }
+
     public static IReadOnlyList<GrupoEventos> Agrupar(IEnumerable<EventoSistema> eventos)
     {
         ArgumentNullException.ThrowIfNull(eventos);

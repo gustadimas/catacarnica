@@ -15,7 +15,13 @@ public sealed record ResultadoProgramas(
     int NaoDeuParaVer,
     int Instalados,
     int Inicializacao,
-    string? AvisoVirusTotal);
+    string? AvisoVirusTotal)
+{
+    public int Extensoes { get; init; }
+}
+
+/// <summary>O que a tela "Programas no PC" mostra.</summary>
+public sealed record ResultadoInventario(IReadOnlyList<LinhaPrograma> Abertos, IReadOnlyList<LinhaPrograma> Inicio, int ProcessosDoSistema, int NaoDeuParaVer);
 
 /// <summary>
 /// Verificação dos programas abertos, instalados e do que abre com o Windows (passos 2 a 4 da Proteção).
@@ -65,6 +71,45 @@ public sealed class VerificacaoProgramas(
         return a;
     }
 
+    private static readonly ConcurrentDictionary<string, InfoArquivo?> CacheInfo = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Descrição, empresa e produto do .exe (o que o Gerenciador de Tarefas mostra como "Descrição").</summary>
+    public static InfoArquivo? Info(string caminho) => CacheInfo.GetOrAdd(caminho, c =>
+    {
+        try
+        {
+            var v = System.Diagnostics.FileVersionInfo.GetVersionInfo(c);
+            return new InfoArquivo(Limpo(v.FileDescription), Limpo(v.CompanyName), Limpo(v.ProductName));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    });
+
+    private static string? Limpo(string? t) => string.IsNullOrWhiteSpace(t) ? null : t.Trim();
+
+    /// <summary>Tudo o que está aberto e o que abre com o Windows, cada um com seu selo (só lê).</summary>
+    public async Task<ResultadoInventario> InventarioAsync(CancellationToken ct)
+    {
+        var pastas = AmbientePastas.DoSistema();
+        var analisador = new AnalisadorProgramas(pastas, servidores(), certificados(), _ => false);
+        var leitura = await ColetorProgramas.ProcessosAsync(ct).ConfigureAwait(false);
+        var inicio = await Task.Run(() => ColetorProgramas.Inicializacao()
+            .Where(i => !string.Equals(i.Exe, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)).ToList(), ct).ConfigureAwait(false);
+        var caminhos = leitura.Processos.Select(p => p.Caminho!).Concat(inicio.Where(i => i.Exe is not null).Select(i => i.Exe!))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        await Parallel.ForEachAsync(caminhos, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, (c, t) =>
+        {
+            Analisar(c, t);
+            Info(c);
+            return ValueTask.CompletedTask;
+        }).ConfigureAwait(false);
+        var abertos = InventarioProgramas.Abertos(leitura.Processos, analisador, c => Analisar(c, ct), Info, pastas, ignorado);
+        var linhasInicio = InventarioProgramas.Inicializacao(inicio, analisador, c => Analisar(c, ct), Info, pastas, ignorado);
+        return new ResultadoInventario(abertos, linhasInicio, leitura.DoSistema, leitura.NaoDeuParaVer);
+    }
+
     public async Task<ResultadoProgramas> ExecutarAsync(ServicoReputacao? virusTotal, IProgress<PassoProgramas>? progresso, CancellationToken ct)
     {
         var pastas = AmbientePastas.DoSistema();
@@ -85,11 +130,12 @@ public sealed class VerificacaoProgramas(
         var achados = new List<AchadoPrograma>(analisador.Processos(leitura.Processos, c => Analisar(c, ct)));
 
         // Passo 3: instalados e inicialização
-        progresso?.Report(new(3, "Instalados e o que abre com o Windows"));
-        var (instalados, inicio) = await Task.Run(() => (ColetorProgramas.Instalados(), ColetorProgramas.Inicializacao()), ct).ConfigureAwait(false);
+        progresso?.Report(new(3, "Instalados, o que abre com o Windows e extensões do navegador"));
+        var (instalados, inicio, extensoes) = await Task.Run(() => (ColetorProgramas.Instalados(), ColetorProgramas.Inicializacao(), ColetorExtensoes.Ler()), ct).ConfigureAwait(false);
         // O próprio CataCarniça (que abre com o Windows) não entra na conta.
         achados.AddRange(analisador.Inicializacao([.. inicio.Where(i => !string.Equals(i.Exe, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))], c => Analisar(c, ct)));
         achados.AddRange(analisador.Instalados(instalados));
+        achados.AddRange(AnalisadorExtensoes.Avaliar(extensoes, ignorado));
 
         // Passo 4: VirusTotal, só para o que ficou em dúvida (sem assinatura)
         string? aviso = null;
@@ -151,6 +197,6 @@ public sealed class VerificacaoProgramas(
             }
         }
 
-        return new ResultadoProgramas(achados, leitura.Processos.Count, leitura.NaoDeuParaVer, instalados.Count, inicio.Count, aviso);
+        return new ResultadoProgramas(achados, leitura.Processos.Count, leitura.NaoDeuParaVer, instalados.Count, inicio.Count, aviso) { Extensoes = extensoes.Count };
     }
 }

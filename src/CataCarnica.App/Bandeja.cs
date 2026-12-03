@@ -50,6 +50,12 @@ public sealed class Bandeja : IDisposable
         set => _tempoReal.Checked = value;
     }
 
+    /// <summary>Dica do ícone (ex.: "CataCarniça · Verificando… 40%"). O Windows corta em 63 letras.</summary>
+    public string Dica
+    {
+        set => _icone.Text = value.Length > 63 ? value[..63] : value;
+    }
+
     public void Avisar(string titulo, string texto, bool alerta, Action? aoClicar)
     {
         _aoClicarAviso = aoClicar;
