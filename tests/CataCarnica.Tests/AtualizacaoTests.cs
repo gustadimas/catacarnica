@@ -205,4 +205,14 @@ public sealed class AtualizacaoTests
         Assert.Single(Directory.GetFiles(destino));
         Assert.Throws<InvalidDataException>(() => CataCarnica.Core.Common.ZipSeguro.Extrair(zip, destino, ["CataCarnica.exe"], 2_000));
     }
+
+    [Fact]
+    public void Chave_publica_do_app_e_p256()
+    {
+        var chave = AssinaturaVersao.ChavePadrao;
+        Assert.NotNull(chave);
+        using var ec = ECDsa.Create();
+        ec.ImportSubjectPublicKeyInfo(chave, out _);
+        Assert.Equal(256, ec.KeySize);
+    }
 }

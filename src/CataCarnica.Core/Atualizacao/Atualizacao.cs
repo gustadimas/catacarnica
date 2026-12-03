@@ -20,8 +20,8 @@ public sealed record VersaoDisponivel(Version Versao, string Tag, Uri Zip, Uri S
 /// </summary>
 public static class AssinaturaVersao
 {
-    /// <summary>Chave pública (SubjectPublicKeyInfo em base64). Vazia = ainda sem chave (não exige assinatura).</summary>
-    public const string ChavePublica = "";
+    /// <summary>Chave pública (SubjectPublicKeyInfo em base64), criada em 03/12. A privada só existe no segredo UPDATE_SIGNING_KEY.</summary>
+    public const string ChavePublica = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKoAyFUSVjaG4gCmV9P5OF0/rdYKkdj2NvgRWFhZb0j0ICQvEHGpsjdDHajgk5jXLFgFPh2iN5cmMhmtkPaXhrQ==";
 
     public static byte[]? ChavePadrao => ChavePublica.Length == 0 ? null : Convert.FromBase64String(ChavePublica);
 
