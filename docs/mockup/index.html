@@ -226,7 +226,7 @@ button.texto { white-space: nowrap; }
 .dialogo { max-width: 440px; box-shadow: 0 8px 28px rgba(0,0,0,.12); display: grid; gap: 10px; }
 .resumo-ok { display: flex; gap: 10px; align-items: center; color: var(--texto-2); font-size: 14px; padding: 0 2px; }
 @media (max-width: 860px) { .campos { grid-template-columns: 1fr; } }
-#protecao2 ~ .quadro .lista, #protecao2 .lista { container-type: inline-size; }
+#protecao3 ~ .quadro .lista, #protecao3 .lista { container-type: inline-size; }
 @container (max-width: 600px) { .item { grid-template-columns: 1fr; } .item .botoes { justify-content: flex-start; } }
 </style>
 </head>
@@ -238,7 +238,8 @@ button.texto { white-space: nowrap; }
   <p>Desenho feito com as skills craft, humanizer e revenue-centric-design, a partir do brief aprovado. São 4 áreas, com um botão principal em cada tela. Cada tela aparece com os estados que você aprovou. Nada foi mudado no app ainda.</p>
   <ul class="indice">
     <li><a href="#inicio">1 · Início</a></li>
-    <li><a href="#protecao2">Novo · Proteção com programas</a></li>
+    <li><a href="#protecao3">Novo · Proteção 3 (lista pronta, bandeja)</a></li>
+    <li><a href="#protecao2">Proteção com programas (antes)</a></li>
     <li><a href="#protecao">2 · Proteção (antes)</a></li>
     <li><a href="#jogos">Novo · Otimizar para jogos</a></li>
     <li><a href="#desempenho">3 · Desempenho</a></li>
@@ -294,6 +295,101 @@ button.texto { white-space: nowrap; }
   <div class="folha">
     <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto atencao"></span>O antivírus do Windows está desligado.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Antivírus do Windows desligado</figcaption></figure>
     <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto neutro"></span>Não deu para ver o estado do antivírus do Windows.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Não deu para ler (nunca mostrado como "desligado")</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= NOVO · PROTEÇÃO 3 (lista pronta, tempo real, bandeja — 02/12) ================= -->
+<section class="quadro" id="protecao3">
+  <div class="legenda"><b>2 · Proteção · pronta</b><span>Sem chaves: a lista chega pronta; tempo real e "Começar com o Windows" ligados</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Proteção</h2>
+      <p class="sub">Procura vírus nos seus arquivos, nos programas abertos e no que está instalado.</p>
+      <div class="cartao acao">
+        <h3>Procurar vírus</h3>
+        <p>Olha Downloads e Área de Trabalho, os programas abertos agora e o que está instalado ou abre com o Windows.</p>
+        <div class="botoes rodape"><button class="primario">Verificar agora</button><button>Escolher outra pasta…</button><button>Verificar o PC inteiro…</button></div>
+      </div>
+      <div class="cartao" style="display:grid;gap:14px">
+        <div class="chave"><span class="trilho"></span><div><b>Proteção em tempo real</b><br><span class="mudo">Ligada. Confere cada download, cada programa que abre e com quem ele se conecta, e avisa perto do relógio.</span></div></div>
+        <div class="chave"><span class="trilho"></span><div><b>Começar com o Windows</b><br><span class="mudo">O CataCarniça abre escondido perto do relógio quando o PC liga.</span></div></div>
+      </div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Lista de vírus de hoje, 06h12 · 1.083.412 vírus · 61.204 servidores de vírus</span></div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Última verificação: ontem, 22h40 · nada encontrado</span></div>
+      <div class="botoes"><button class="texto">Arquivos postos de lado (2)</button><button class="texto">Ignorados (3)</button></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · verificando</b><span>Segunda vez: pula o que não mudou; roda com prioridade baixa</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Proteção</h2>
+      <div class="cartao acao">
+        <h3>Verificando…</h3>
+        <ul class="passos">
+          <li><span class="m feito">✓</span>Arquivos: 3.120 verificados · 41.204 sem mudança, pulados</li>
+          <li><span class="m feito">✓</span>Programas abertos: 212 vistos</li>
+          <li><span class="m agora">⟳</span>Instalados e o que abre com o Windows</li>
+          <li><span class="m depois">○</span>Confirmar no VirusTotal o que pareceu suspeito</li>
+        </ul>
+        <div class="progresso" role="progressbar" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100"><i style="width:70%"></i></div>
+        <div class="botoes rodape"><button>Parar</button></div>
+      </div>
+      <p class="mudo">Roda com prioridade baixa: jogos e programas abertos têm a preferência. Nada é fechado, movido ou desinstalado durante a verificação.</p>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>2 · Proteção · resultado</b><span>Só o que ficou depois da confirmação; os liberados numa linha</span></div>
+  <div class="janela" data-ativo="protecao">
+    <main class="tela">
+      <h2>Proteção</h2>
+      <div class="faixa alerta">
+        <span data-ic="alerta"></span>
+        <div><p class="grande">1 coisa precisa da sua atenção</p><p>Olhamos 44.324 arquivos, 212 programas abertos e 118 programas instalados em 2 min 40 s. Nada foi apagado, fechado ou desinstalado.</p></div>
+      </div>
+      <div class="grupo-titulo"><h3>Programas abertos suspeitos (1)</h3></div>
+      <div class="lista">
+        <div class="item">
+          <div><span class="linha-jogo"><span class="t">WindowsUpdateHelper.exe</span><span class="chip atencao">Parece suspeito</span></span>
+            <span class="frase">Roda escondido da pasta Temp, sem assinatura, e usa 38% do processador. No VirusTotal, 9 de 72 antivírus acusam.</span>
+            <span class="onde">Temp\wuh (pasta de arquivos temporários)</span></div>
+          <div class="botoes"><button>Fechar</button><button>Ignorar</button><button class="texto">Por quê?</button></div>
+        </div>
+      </div>
+      <div class="lista"><div class="recolhido"><span class="linha-estado"><span class="ponto ok"></span>4 pareciam suspeitos, mas o VirusTotal disse que estão limpos</span><button class="texto">Ver quais</button></div></div>
+      <div class="resumo-ok"><span class="ponto ok"></span>Sem nada: 44.320 arquivos, 211 programas abertos e 118 instalados.</div>
+      <div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Lista de vírus de hoje, 06h12 · 1.083.412 vírus · 61.204 servidores de vírus</span></div>
+      <div class="botoes"><button>Verificar de novo</button><button class="texto">Arquivos postos de lado (2)</button><button class="texto">Ignorados (3)</button></div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Bandeja e avisos · folha</b><span>Perto do relógio do Windows; o clique no aviso abre a Proteção no item</span></div>
+  <div class="folha">
+    <h4>Menu do ícone (clique direito)</h4>
+    <figure><div class="cartao" style="max-width:280px;padding:6px 0">
+      <div style="padding:8px 16px;font-weight:600">Abrir CataCarniça</div>
+      <div style="padding:8px 16px">Verificar agora</div>
+      <div style="padding:8px 16px">✓ Proteção em tempo real</div>
+      <div style="height:1px;background:var(--linha);margin:4px 0"></div>
+      <div style="padding:8px 16px">Sair</div>
+    </div><figcaption>Clique simples no ícone abre a janela</figcaption></figure>
+    <figure><div class="cartao dialogo"><b>CataCarniça continua aqui</b><p>Ele segue protegendo perto do relógio. Para sair de vez: clique com o direito no ícone › Sair.</p></div><figcaption>Primeira vez que fecha a janela no X (balão do Windows)</figcaption></figure>
+    <h4>Avisos (balão do Windows)</h4>
+    <figure><div class="cartao dialogo"><b>Vírus conhecido aberto: svchost.exe</b><p>Está na lista de vírus e roda da pasta AppData. Clique para ver e fechar.</p></div><figcaption>Programa que abriu agora</figcaption></figure>
+    <figure><div class="cartao dialogo"><b>Download suspeito: fatura-novembro.pdf.exe</b><p>Finge ser PDF, mas é um programa. Clique para ver.</p></div><figcaption>Download novo</figcaption></figure>
+    <figure><div class="cartao dialogo"><b>Conexão com servidor de vírus</b><p>"updater.exe" está conectado a um servidor de vírus conhecido. Clique para ver.</p></div><figcaption>Conferida a cada 30 segundos</figcaption></figure>
+    <figure><div class="linha-estado"><span class="ponto atencao"></span><span>Seu PC está sem antivírus em tempo real.</span><button class="texto">Ligar</button></div><figcaption>Tempo real desligado (na Proteção e no Início)</figcaption></figure>
+    <h4>Lista de vírus</h4>
+    <figure><div class="linha-estado"><span class="ponto neutro"></span><span class="quieto">Lista de vírus de 27/11 (sem internet hoje)</span></div><figcaption>Sem internet: usa a lista anterior</figcaption></figure>
+    <figure><div class="linha-estado"><span class="ponto atencao"></span><span>Ainda não baixei a lista de vírus. Só acho vírus pelo comportamento.</span><button class="texto">Tentar de novo</button></div><figcaption>Lista nunca baixou</figcaption></figure>
+    <figure><div class="linha-estado"><span class="ponto atencao"></span><span>O acesso às atualizações e à lista vence em 12 dias. Uma versão nova renova.</span></div><figcaption>30 dias antes de vencer o acesso do GitHub</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">mod-menu-loader.dll</span><span class="chip atencao">Parece suspeito</span></span><span class="frase">Tenta se injetar em outros programas. Não deu para confirmar no VirusTotal (sem internet).</span></div><div class="botoes"><button>Pôr de lado</button><button>Ignorar</button></div></div></div><figcaption>Suspeito sem confirmação</figcaption></figure>
   </div>
 </section>
 
