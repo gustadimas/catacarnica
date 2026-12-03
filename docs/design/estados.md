@@ -125,4 +125,4 @@ Mockup: `docs/mockup/index.html#programas` (commit c99b9ed).
 - **Lista** — mais de 3 dias: "A lista de vírus é de dd/MM (desatualizada)." âmbar + Tentar de novo; um balão por dia.
 - **Início** — linha da proteção (ligada + lista de hoje / desatualizada → Atualizar / desligada → Ligar / sem lista) · última procura (automática) · travamentos da semana → Ver (abre o pé de Otimizar PC) · disco · cartões Verificar agora / Otimizar PC / Espaço em disco.
 - **Otimizar PC** — pé com duas seções fechadas: Erros e travamentos recentes (resumo da semana; Ver roda o diagnóstico) e Atalhos do Windows.
-- **Registro do app** — Tudo / Só erros (N) · Copiar para o Claude (aviso "Copiado") · Abrir pasta · Atualizar · vazio: "Nada registrado ainda." / "Nenhum erro nos últimos 14 dias." · a linha mais nova fica à vista.
+- **Registro do app** — Tudo / Só erros (N) · Copiar registro (aviso "Copiado. É só colar onde quiser") · Abrir pasta · Atualizar · vazio: "Nada registrado ainda." / "Nenhum erro nos últimos 14 dias." · a linha mais nova fica à vista.

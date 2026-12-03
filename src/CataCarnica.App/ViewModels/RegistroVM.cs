@@ -8,7 +8,7 @@ namespace CataCarnica.App.ViewModels;
 
 /// <summary>
 /// "Registro do app" (pedido do Dev, 03/12): tudo o que o CataCarniça fez nos últimos 14 dias, para conferir e testar.
-/// Só lê o arquivo; "Copiar para o Claude" põe o texto (já sem o nome de usuário) na área de transferência.
+/// Só lê o arquivo; "Copiar registro" põe o texto (já sem o nome de usuário) na área de transferência.
 /// </summary>
 public sealed partial class RegistroVM(Servicos s) : PaginaVM(s, "Registro do app", "")
 {
@@ -66,7 +66,7 @@ public sealed partial class RegistroVM(Servicos s) : PaginaVM(s, "Registro do ap
         try
         {
             Clipboard.SetText(cabecalho + Environment.NewLine + string.Join(Environment.NewLine, l));
-            Aviso = "Copiado. É só colar na conversa com o Claude.";
+            Aviso = "Copiado. É só colar onde quiser (mensagem, e-mail, chamado de suporte).";
         }
         catch (System.Runtime.InteropServices.COMException)
         {

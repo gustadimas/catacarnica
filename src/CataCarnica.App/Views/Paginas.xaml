@@ -824,7 +824,7 @@
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
             <Button Margin="8,0,0,0" Padding="16,6" FontWeight="SemiBold"
                     Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
-                    Content="Copiar para o Claude" Command="{Binding CopiarCommand}" />
+                    Content="Copiar registro" Command="{Binding CopiarCommand}" />
             <Button Margin="8,0,0,0" Content="Abrir pasta" Command="{Binding AbrirPastaCommand}" />
             <Button Margin="8,0,0,0" Content="Atualizar" Command="{Binding CarregarCommand}" />
           </StackPanel>

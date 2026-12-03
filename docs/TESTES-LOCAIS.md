@@ -124,7 +124,7 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L80 | Otimizar PC (pé) | Otimizar PC → Erros e travamentos recentes → Ver; Atalhos do Windows → Ver | Diagnóstico roda e lista; atalhos e plano de energia aparecem; as duas saíram de Mais ferramentas |
 | L82 | Instalação protegida | Abra o CataCarnica.exe da sua pasta (E:\…) | Abre a cópia de C:\Program Files\CataCarniça (o registro do app diz "Instalado em Arquivos de Programas"); a tarefa e o atalho do Menu Iniciar apontam para lá; a sua cópia continua onde estava |
 | L83 | Atualização assinada | Atualize pelo app para uma versão com .sig | Atualiza normalmente; uma versão sem .sig ou com .sig errado é recusada com "Nada foi trocado" |
-| L81 | Registro do app | Mais ferramentas → Registro do app → Só erros → Copiar para o Claude | Linhas de tudo o que foi feito, sem o seu nome de usuário; texto copiado com cabeçalho de versão; Abrir pasta abre %LocalAppData%\CataCarnica\logs |
+| L81 | Registro do app | Mais ferramentas → Registro do app → Só erros → Copiar registro | Linhas de tudo o que foi feito, sem o seu nome de usuário; texto copiado com cabeçalho de versão; Abrir pasta abre %LocalAppData%\CataCarnica\logs |
 
 ## 3. O que mandar de volta
 
