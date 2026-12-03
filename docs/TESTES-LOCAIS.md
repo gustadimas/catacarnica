@@ -111,6 +111,10 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L67 | Tempo real | Com o app escondido, baixe um arquivo de teste EICAR (eicar.org) em Downloads | Balão "Vírus no download…"; clique abre a Proteção no item |
 | L68 | Segunda verificação | "Verificar agora" duas vezes | Na segunda, "N sem mudança, pulados" e bem mais rápido |
 | L69 | Prioridade baixa | Jogue enquanto verifica o PC inteiro | Sem queda perceptível de FPS |
+| L70 | Sempre administrador | Atualize pelo app; reinicie o PC; abra pelo atalho "CataCarniça" do Menu Iniciar | Uma pergunta do Windows só na atualização; depois abre sem perguntar e "Verificar o PC inteiro" não pede para reabrir |
+| L71 | Contagem ao vivo | "Verificar agora" | Linha "Nada encontrado até agora" (verde) que muda se achar algo |
+| L72 | Microsoft ignorada | "Verificar o PC inteiro" | cmstp.exe e arquivos do registro não aparecem; linha cinza "… não deu para abrir … É normal" |
+| L73 | Ícones | Abra e minimize | Ícone do escudo na janela, na barra de tarefas, na bandeja e na aba Proteção |
 
 ## 3. O que mandar de volta
 

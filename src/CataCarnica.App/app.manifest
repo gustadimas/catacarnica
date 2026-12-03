@@ -4,8 +4,9 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- Conta comum: o app nunca pede elevação por conta própria. -->
-        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+        <!-- Abre como administrador (decisão do Dev, 03/12): nunca precisa fechar e reabrir para ver tudo.
+             Começa com o Windows por tarefa agendada (sem pergunta do Windows); conta comum abre normal. -->
+        <requestedExecutionLevel level="highestAvailable" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

@@ -224,6 +224,13 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <DockPanel Margin="0,0,0,8">
+              <Grid DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center">
+                <Ellipse Width="10" Height="10" Fill="{StaticResource Vermelho}" Visibility="{Binding EncontrouAlgo, Converter={StaticResource BoolVisivel}}" />
+                <Ellipse Width="10" Height="10" Fill="{StaticResource Verde}" Visibility="{Binding EncontrouAlgo, Converter={StaticResource BoolInvisivel}}" />
+              </Grid>
+              <TextBlock FontWeight="SemiBold" Text="{Binding EncontradosTexto}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
             <TextBlock Text="{Binding EtapaTexto}" TextTrimming="CharacterEllipsis" Margin="0,0,0,2" Visibility="{Binding EtapaTexto, Converter={StaticResource NaoNuloVisivel}}" />
             <TextBlock Text="{Binding ProgressoTexto}" Margin="0,0,0,6" Visibility="{Binding ComPassos, Converter={StaticResource BoolInvisivel}}" />
             <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Percentual, Mode=OneWay}" AutomationProperties.Name="Progresso da verificação" />
@@ -310,7 +317,7 @@
           <Border Style="{StaticResource Cartao}" Visibility="{Binding TemNaoLidos, Converter={StaticResource BoolVisivel}}">
             <StackPanel>
               <DockPanel>
-                <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+                <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="Gray" VerticalAlignment="Center" />
                 <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Ver quais" Command="{Binding AlternarNaoLidosCommand}" />
                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding NaoLidosTexto}" />
               </DockPanel>

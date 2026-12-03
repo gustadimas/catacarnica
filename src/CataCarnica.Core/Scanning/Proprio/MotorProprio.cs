@@ -279,6 +279,13 @@ public sealed class MotorProprio : IMotorVarredura
             assinatura = _assinatura.Verificar(caminho);
             achados.Add(new AchadoMotor("Assinatura digital",
                 assinatura.Permitido ? VereditoMotor.Permitido : assinatura.Estado == EstadoAssinatura.Falha ? VereditoMotor.Falha : VereditoMotor.SemAchado, 0, [assinatura.Detalhe]));
+
+            // Arquivo da Microsoft com assinatura válida não é vírus (pedido do Dev). Listas às vezes trazem programas do
+            // Windows que golpistas usam (ex.: cmstp.exe no ThreatFox): isso não vira aviso.
+            if (DaMicrosoft(assinatura))
+            {
+                return Item(caminho, EstadoItem.SemDeteccaoLocal, "Arquivo da Microsoft com assinatura válida.", null, hex, achados);
+            }
         }
 
         // 3. Regras (passagem bruta) + conteúdos derivados
@@ -460,8 +467,8 @@ public sealed class MotorProprio : IMotorVarredura
     {
         if (hashLista is { } hl && assinatura.Permitido)
         {
-            return Item(caminho, EstadoItem.Inconclusivo,
-                $"Conflito: o hash consta na lista {hl.Fonte}, mas o arquivo tem assinatura válida ({assinatura.Detalhe}). Pode ser certificado roubado ou entrada errada na lista; confira a página do hash no MalwareBazaar.",
+            return Item(caminho, EstadoItem.Suspeito,
+                $"Está na lista de vírus ({hl.Fonte}), mas tem assinatura válida de {assinatura.Signatario ?? "uma empresa"}. Pode ser certificado roubado ou erro da lista.",
                 $"Lista {hl.Fonte}", sha, achados);
         }
 
@@ -497,6 +504,11 @@ public sealed class MotorProprio : IMotorVarredura
         var atencao = heur is { Atencao: true } ? $" Atenção: {heur.Pontos} pontos de heurística (abaixo do limiar; veja os detalhes)." : string.Empty;
         return Item(caminho, EstadoItem.SemDeteccaoLocal, "Nenhum motor local encontrou algo. Malware novo, empacotado ou que só age na memória pode passar." + atencao, null, sha, achados);
     }
+
+    /// <summary>Assinado pela Microsoft: catálogo do Windows ou Authenticode válido em nome da Microsoft.</summary>
+    public static bool DaMicrosoft(ResultadoAssinatura a) =>
+        a.Estado == EstadoAssinatura.CatalogoWindows
+        || (a.Estado == EstadoAssinatura.Valida && a.Signatario is { } s && s.StartsWith("Microsoft ", StringComparison.Ordinal));
 
     private static byte[] LerTudo(FonteArquivo f)
     {

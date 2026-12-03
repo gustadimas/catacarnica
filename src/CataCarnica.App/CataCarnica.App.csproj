@@ -8,6 +8,7 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\CataCarnica.ico</ApplicationIcon>
     <SelfContained>false</SelfContained>
     <!-- Ícone perto do relógio (NotifyIcon); os usings globais do Windows Forms ficam de fora para não brigar com o WPF. -->
     <UseWindowsForms>true</UseWindowsForms>
@@ -15,6 +16,9 @@
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <DefineConstants Condition="'$(PublishSingleFile)' == 'true' And '$(CcExeUnico)' == 'true'">$(DefineConstants);EXE_UNICO</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\CataCarnica.ico" />
+  </ItemGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />

@@ -371,6 +371,11 @@ public sealed class MotorProprioTests : IDisposable
     public void Nome_enganoso(string nome, bool esperado) => Assert.Equal(esperado, HeuristicaNome.Engano(nome) is not null);
 
     // ---------- Motor completo (arquivos benignos em pasta temporária) ----------
+    private sealed class AssinaturaMicrosoft : IVerificadorAssinatura
+    {
+        public ResultadoAssinatura Verificar(string caminho) => new(EstadoAssinatura.Valida, "Microsoft Windows", "Válida");
+    }
+
     private sealed class AssinaturaFixa(EstadoAssinatura e) : IVerificadorAssinatura
     {
         public ResultadoAssinatura Verificar(string caminho) => new(e, e == EstadoAssinatura.Valida ? "Fornecedor Teste" : null, e.ToString());
@@ -420,13 +425,20 @@ public sealed class MotorProprioTests : IDisposable
         Assert.Equal(hashListado.Hex, porNome["listado.bin"].Sha256);
         Assert.Contains(porNome["ferramenta.bin"].PorMotor!, a => a.Motor == "Heurística" && a.Veredito == VereditoMotor.Suspeito && a.Pontos == 80);
 
-        // Hash listado + assinatura válida = conflito (Inconclusivo), nunca "detecção"
+        // Hash listado + assinatura válida de outra empresa = suspeito (certificado roubado ou erro da lista), nunca "vírus conhecido"
         var hashPe = Hash256.De(SHA256.HashData(File.ReadAllBytes(tranquilo)));
         bases.Importar(ColecaoBasesHashes.FonteUsuario, new ListaHashesLida([hashPe], 1, 0, 0), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, false);
         var comAssinatura = new MotorProprio(PacoteRegras.Embutido(), bases, new AssinaturaFixa(EstadoAssinatura.Valida), null);
         var c = comAssinatura.Analisar(tranquilo, CancellationToken.None);
-        Assert.Equal(EstadoItem.Inconclusivo, c.Estado);
-        Assert.Contains("Conflito", c.Motivo, StringComparison.Ordinal);
+        Assert.Equal(EstadoItem.Suspeito, c.Estado);
+        Assert.Contains("assinatura válida de Fornecedor Teste", c.Motivo, StringComparison.Ordinal);
+
+        // Arquivo da Microsoft na lista (ex.: cmstp.exe no ThreatFox) = limpo
+        var ms = new MotorProprio(PacoteRegras.Embutido(), bases, new AssinaturaMicrosoft(), null).Analisar(tranquilo, CancellationToken.None);
+        Assert.Equal(EstadoItem.SemDeteccaoLocal, ms.Estado);
+        Assert.True(CataCarnica.Core.Simples.VerificacaoCompleta.Ignorar(@"C:\Windows\WinSxS\amd64_x\cmstp.exe", null));
+        Assert.True(CataCarnica.Core.Simples.VerificacaoCompleta.Ignorar(@"C:\Windows\System32\config\SAM", null));
+        Assert.False(CataCarnica.Core.Simples.VerificacaoCompleta.Ignorar(@"C:\Windows\System32\cmstp.exe", null));
 
         // Catálogo do Windows dispensa a heurística
         var cat = new MotorProprio(PacoteRegras.Embutido(), null, new AssinaturaFixa(EstadoAssinatura.CatalogoWindows), null).Analisar(suspeito, CancellationToken.None);

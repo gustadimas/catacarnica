@@ -259,7 +259,7 @@ public sealed partial class ProtecaoVM : PaginaVM
     private bool _carregando;
 
     public ProtecaoVM(Servicos s, MainViewModel main)
-        : base(s, "Proteção", "")
+        : base(s, "Proteção", "\uEA18")
     {
         _main = main;
         _relogioDemora = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
@@ -939,13 +939,14 @@ public sealed partial class ProtecaoVM : PaginaVM
                     return true;
                 }
 
-                foreach (var ig in en.Ignorados.Where(i => i.Motivo.StartsWith("Acesso negado", StringComparison.Ordinal)))
+                foreach (var ig in en.Ignorados.Where(i => i.Motivo.StartsWith("Acesso negado", StringComparison.Ordinal) && !VerificacaoCompleta.PastaSoDaMicrosoft(i.Caminho + "\\")))
                 {
                     RegistrarNaoLido($"{ig.Caminho}: pasta sem permissão de leitura");
                 }
 
-                // No PC inteiro, só os tipos que podem rodar código (programas, scripts, atalhos, compactados, documentos com macro).
-                var lista0 = en.Arquivos.Where(a => !VerificacaoCompleta.Ignorar(a, S.Caminhos.Raiz) && (!_completa || TiposQueRodam.PodeRodar(a))).ToList();
+                // Só os tipos que podem rodar código (programas, scripts, atalhos, compactados, documentos com macro):
+                // foto, vídeo, música e texto não viram vírus sozinhos (pedido do Dev).
+                var lista0 = en.Arquivos.Where(a => !VerificacaoCompleta.Ignorar(a, S.Caminhos.Raiz) && TiposQueRodam.PodeRodar(a)).ToList();
                 Total = lista0.Count;
                 _restantes = await Task.Run(() => PularInalterados(lista0), CancellationToken.None);
                 Feitos = Total - _restantes.Count;
@@ -1038,6 +1039,8 @@ public sealed partial class ProtecaoVM : PaginaVM
         {
             _achados.Add(new AchadoProtecaoVM(a));
         }
+
+        AtualizarContagemAoVivo();
 
         ProgramasNaoVistosTexto = _programas.NaoDeuParaVer > 0 && !Administrador
             ? $"Não deu para ver {ExplicacaoVerificacao.Numero(_programas.NaoDeuParaVer)} programas abertos (precisa de administrador)"
@@ -1149,6 +1152,7 @@ public sealed partial class ProtecaoVM : PaginaVM
                 return true;
             }
 
+            AtualizarContagemAoVivo();
             switch (r.Estado)
             {
                 case CataCarnica.Core.Reputation.EstadoReputacao.Deteccoes or CataCarnica.Core.Reputation.EstadoReputacao.ZeroSinalizando:
@@ -1182,6 +1186,7 @@ public sealed partial class ProtecaoVM : PaginaVM
             }
         }
 
+        AtualizarContagemAoVivo();
         Passos[3].Estado = 2;
         Passos[3].Texto = Liberados.Count > 0 ? $"VirusTotal: {Liberados.Count} liberados" : "VirusTotal: conferido";
         OnPropertyChanged(nameof(TemLiberados));
@@ -1244,12 +1249,33 @@ public sealed partial class ProtecaoVM : PaginaVM
         }
 
         QuantidadeAchados = 0;
+        AtualizarContagemAoVivo();
         DesfazerTexto = null;
         _desfazer = null;
         AtualizarLista();
     }
 
     private IEnumerable<GrupoProtecaoVM> Grupos => [GrupoVirus, GrupoAbertos, GrupoInstalados, GrupoArquivos];
+
+    // ---------- Contagem ao vivo ----------
+    [ObservableProperty]
+    public partial string EncontradosTexto { get; set; } = "Nada encontrado até agora.";
+
+    [ObservableProperty]
+    public partial bool EncontrouAlgo { get; set; }
+
+    private void AtualizarContagemAoVivo()
+    {
+        var virus = _achados.Count(a => a.EhVirus);
+        var outros = _achados.Count - virus;
+        EncontrouAlgo = _achados.Count > 0;
+        EncontradosTexto = _achados.Count == 0 ? "Nada encontrado até agora."
+            : "Encontrado até agora: " + string.Join(" · ", new[]
+            {
+                virus == 0 ? null : virus == 1 ? "1 vírus conhecido" : $"{virus} vírus conhecidos",
+                outros == 0 ? null : outros == 1 ? "1 suspeito" : $"{outros} suspeitos",
+            }.OfType<string>());
+    }
 
     private void Registrar(ResultadoItem r)
     {
@@ -1268,6 +1294,7 @@ public sealed partial class ProtecaoVM : PaginaVM
                 }
 
                 _achados.Add(a);
+                AtualizarContagemAoVivo();
                 break;
             case EstadoItem.Falha or EstadoItem.Inconclusivo:
                 RegistrarNaoLido($"{r.Caminho}: {r.Motivo}");
@@ -1359,9 +1386,8 @@ public sealed partial class ProtecaoVM : PaginaVM
         }
 
         NaoLidosTexto = _naoLidosTotal == 0 ? null
-            : _naoLidosTotal == 1 ? "1 arquivo não pôde ser lido (em uso ou sem permissão)."
-            : $"{ExplicacaoVerificacao.Numero(_naoLidosTotal)} arquivos não puderam ser lidos (em uso, protegidos pelo Windows ou sem permissão)"
-              + (_naoLidosTotal > NaoLidos.Count ? $"; mostrando os {NaoLidos.Count} primeiros." : ".");
+            : (_naoLidosTotal == 1 ? "1 arquivo não deu para abrir" : $"{ExplicacaoVerificacao.Numero(_naoLidosTotal)} arquivos não deu para abrir")
+              + " (em uso por outro programa ou trancados pelo Windows). É normal.";
         OnPropertyChanged(nameof(MostrarSemLista));
     }
 
@@ -1783,6 +1809,11 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     private async Task AoArquivoNovoAsync(string caminho, CancellationToken ct)
     {
+        if (!TiposQueRodam.PodeRodar(caminho))
+        {
+            return;
+        }
+
         var r = await Task.Run(() => S.MotorProprio.Analisar(caminho, ct), ct).ConfigureAwait(false);
         if (r.Estado is not (EstadoItem.DeteccaoLocal or EstadoItem.Suspeito) || S.Ignorados.Contem(AnalisadorProgramas.ChaveArquivo(r.Sha256, r.Caminho))
             || Application.Current?.Dispatcher is not { } disp)

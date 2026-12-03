@@ -256,7 +256,28 @@ public static class VerificacaoCompleta
         var pasta = corte < 0 ? string.Empty : caminho[..corte].TrimEnd('\\', '/');
         var naRaiz = pasta.Length == 2 && pasta[1] == ':';
         return (naRaiz && ArquivosDeSistema.Contains(nome, StringComparer.OrdinalIgnoreCase))
-            || (pastaDoApp is { Length: > 0 } && ResumoEspaco.Dentro(caminho, pastaDoApp));
+            || (pastaDoApp is { Length: > 0 } && ResumoEspaco.Dentro(caminho, pastaDoApp))
+            || PastaSoDaMicrosoft(caminho);
+    }
+
+    /// <summary>
+    /// Pastas que só a Microsoft (TrustedInstaller) grava: cópias de componentes do Windows, atualizações e apps da Loja.
+    /// Ficam de fora da verificação do PC inteiro (pedido do Dev: ignorar arquivos da Microsoft).
+    /// </summary>
+    private static readonly string[] PastasMicrosoft =
+    [
+        @"\Windows\WinSxS\", @"\Windows\servicing\", @"\Windows\SoftwareDistribution\", @"\Windows\assembly\",
+        @"\Windows\Installer\$PatchCache$\", @"\Windows\SystemApps\", @"\Program Files\WindowsApps\",
+        @"\ProgramData\Microsoft\Windows Defender\", @"\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\",
+        @"\Program Files\Windows Defender Advanced Threat Protection\", @"\System Volume Information\",
+        @"\Windows\System32\config\", @"\Windows\System32\catroot2\", @"\Windows\System32\LogFiles\", @"\Windows\CSC\",
+        @"\Windows\ServiceProfiles\", @"\ProgramData\Microsoft\Crypto\",
+    ];
+
+    public static bool PastaSoDaMicrosoft(string caminho)
+    {
+        var c = caminho.Replace('/', '\\');
+        return PastasMicrosoft.Any(p => c.Contains(p, StringComparison.OrdinalIgnoreCase));
     }
 
     public static string Duracao(TimeSpan t)
