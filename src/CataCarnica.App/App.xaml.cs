@@ -37,6 +37,16 @@ public partial class App : Application
             return;
         }
 
+        // Sempre administrador sem perguntar: o .exe precisa morar onde só administrador grava (revisão de segurança, 03/12).
+#if EXE_UNICO
+        if (!e.Args.Contains("--demo", StringComparer.OrdinalIgnoreCase) && Environment.ProcessPath is { } exeAtual
+            && CataCarnica.Windows.Sistema.Instalacao.Garantir(exeAtual, MainViewModel.VersaoAtual, e.Args, RegistroApp.Info) == CataCarnica.Windows.Sistema.ResultadoInstalacao.AbriuInstalado)
+        {
+            Shutdown();
+            return;
+        }
+#endif
+
         // Uma instância só; ao reabrir (administrador, atualização) espera a anterior fechar.
         _instancia = new InstanciaUnica(e.Args.Length > 0 && !e.Args.Contains(CataCarnica.Windows.Sistema.InicioComWindows.Argumento) ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
         if (!_instancia.Primeira)

@@ -62,7 +62,11 @@ public static class ColetorExtensoes
                             continue;
                         }
 
-                        var texto = File.ReadAllText(manifesto);
+                        if (Ler(manifesto, 2 << 20) is not { } texto)
+                        {
+                            continue;
+                        }
+
                         var e = LeitorExtensoes.Chromium(n.Nome, nomePerfil, id, texto, versao!, chave => Mensagem(versao!, texto, chave));
                         if (e is null)
                         {
@@ -107,11 +111,11 @@ public static class ColetorExtensoes
             foreach (var p in Directory.EnumerateDirectories(raiz))
             {
                 var arq = Path.Combine(p, "extensions.json");
-                if (File.Exists(arq))
+                if (Ler(arq, 32 << 20) is { } json)
                 {
                     var nome = Path.GetFileName(p);
                     var ponto = nome.IndexOf('.', StringComparison.Ordinal);
-                    saida.AddRange(LeitorExtensoes.Firefox(ponto >= 0 ? nome[(ponto + 1)..] : nome, File.ReadAllText(arq), p));
+                    saida.AddRange(LeitorExtensoes.Firefox(ponto >= 0 ? nome[(ponto + 1)..] : nome, json, p));
                 }
             }
         }
@@ -120,6 +124,20 @@ public static class ColetorExtensoes
         }
 
         return saida;
+    }
+
+    /// <summary>Arquivo de outro programa: só lê se existir e for de tamanho razoável.</summary>
+    private static string? Ler(string arquivo, long limite)
+    {
+        try
+        {
+            var fi = new FileInfo(arquivo);
+            return fi.Exists && fi.Length <= limite ? File.ReadAllText(arquivo) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static string NomePerfil(string perfil)
@@ -151,7 +169,7 @@ public static class ColetorExtensoes
             }
 
             var arq = Path.Combine(pasta, "_locales", idioma, "messages.json");
-            if (File.Exists(arq) && LeitorExtensoes.Mensagem(File.ReadAllText(arq), chave) is { } m)
+            if (Ler(arq, 2 << 20) is { } msgs && LeitorExtensoes.Mensagem(msgs, chave) is { } m)
             {
                 return m;
             }

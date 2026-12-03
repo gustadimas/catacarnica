@@ -3,11 +3,48 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
+using CataCarnica.Core.Common;
 
 namespace CataCarnica.Core.Atualizacao;
 
-/// <summary>Uma versão publicada: número, ZIP e o arquivo .sha256 que acompanha o ZIP.</summary>
-public sealed record VersaoDisponivel(Version Versao, string Tag, Uri Zip, Uri Sha256, long Tamanho, string? Notas);
+/// <summary>Uma versão publicada: número, ZIP, o .sha256 e a assinatura (.sig) que acompanham o ZIP.</summary>
+public sealed record VersaoDisponivel(Version Versao, string Tag, Uri Zip, Uri Sha256, long Tamanho, string? Notas)
+{
+    public Uri? Assinatura { get; init; }
+}
+
+/// <summary>
+/// Assinatura das versões (revisão de segurança, 03/12): o CI assina o ZIP com uma chave ECDSA P-256 que só existe como
+/// segredo do GitHub; o app só troca o .exe se a assinatura bater com a chave pública abaixo. Assim, nem quem entrar na
+/// conta do GitHub consegue publicar uma versão que o app aceite.
+/// </summary>
+public static class AssinaturaVersao
+{
+    /// <summary>Chave pública (SubjectPublicKeyInfo em base64). Vazia = ainda sem chave (não exige assinatura).</summary>
+    public const string ChavePublica = "";
+
+    public static byte[]? ChavePadrao => ChavePublica.Length == 0 ? null : Convert.FromBase64String(ChavePublica);
+
+    /// <summary>Confere a assinatura (base64, formato IEEE P1363) dos bytes do arquivo.</summary>
+    public static bool Conferir(byte[] chavePublica, Stream dados, string assinaturaBase64)
+    {
+        ArgumentNullException.ThrowIfNull(chavePublica);
+        ArgumentNullException.ThrowIfNull(assinaturaBase64);
+        byte[] assinatura;
+        try
+        {
+            assinatura = Convert.FromBase64String(assinaturaBase64.Trim());
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+
+        using var ec = ECDsa.Create();
+        ec.ImportSubjectPublicKeyInfo(chavePublica, out _);
+        return ec.VerifyData(dados, assinatura, HashAlgorithmName.SHA256);
+    }
+}
 
 /// <summary>Lê a resposta de "releases/latest" da API do GitHub (só os campos usados).</summary>
 public static class LeitorVersao
@@ -86,6 +123,7 @@ public static class LeitorVersao
 
         (Uri Url, long Tamanho)? zip = null;
         Uri? sha = null;
+        Uri? sig = null;
         foreach (var a in assets.EnumerateArray())
         {
             var nome = a.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
@@ -103,10 +141,14 @@ public static class LeitorVersao
             {
                 sha = url;
             }
+            else if (nome.EndsWith("-win-x64.zip.sig", StringComparison.OrdinalIgnoreCase))
+            {
+                sig = url;
+            }
         }
 
         var notas = raiz.TryGetProperty("body", out var b) ? b.GetString() : null;
-        return zip is { } z && sha is not null ? new VersaoDisponivel(versao, tag!, z.Url, sha, z.Tamanho, notas) : null;
+        return zip is { } z && sha is not null ? new VersaoDisponivel(versao, tag!, z.Url, sha, z.Tamanho, notas) { Assinatura = sig } : null;
     }
 
     /// <summary>Primeira palavra do .sha256 ("hash  arquivo.zip"), se for um SHA-256 hexadecimal.</summary>
@@ -218,16 +260,22 @@ public sealed class ServicoAtualizacao
 {
     public const string RepositorioPadrao = "gustadimas/catacarnica-releases";
 
-    private readonly RepositorioVersoes _repo;
+    /// <summary>O .exe novo não passa disso descompactado (o atual tem ~70 MB).</summary>
+    public const long LimiteExe = 400L * 1024 * 1024;
 
-    public ServicoAtualizacao(HttpClient http, string repositorio = RepositorioPadrao, Func<string?>? acesso = null)
-        : this(new RepositorioVersoes(http ?? throw new ArgumentNullException(nameof(http)), repositorio, acesso ?? (() => null)))
+    private readonly RepositorioVersoes _repo;
+    private readonly byte[]? _chavePublica;
+
+    public ServicoAtualizacao(HttpClient http, string repositorio = RepositorioPadrao, Func<string?>? acesso = null, byte[]? chavePublica = null)
+        : this(new RepositorioVersoes(http ?? throw new ArgumentNullException(nameof(http)), repositorio, acesso ?? (() => null)), chavePublica)
     {
     }
 
-    public ServicoAtualizacao(RepositorioVersoes repo)
+    /// <param name="chavePublica">Nulo = não exige assinatura (só nos testes e antes de existir a chave).</param>
+    public ServicoAtualizacao(RepositorioVersoes repo, byte[]? chavePublica)
     {
         _repo = repo ?? throw new ArgumentNullException(nameof(repo));
+        _chavePublica = chavePublica;
     }
 
     public async Task<VersaoDisponivel?> ProcurarAsync(Version atual, CancellationToken ct)
@@ -267,13 +315,31 @@ public sealed class ServicoAtualizacao
             throw new InvalidDataException("O download não bateu com a conferência (SHA-256). Nada foi trocado; tente de novo.");
         }
 
+        if (_chavePublica is not null)
+        {
+            var assinatura = v.Assinatura is null ? null : await _repo.TextoAsync(v.Assinatura, ct).ConfigureAwait(false);
+            bool valida;
+            await using (var f = File.OpenRead(zip))
+            {
+                valida = assinatura is not null && AssinaturaVersao.Conferir(_chavePublica, f, assinatura);
+            }
+
+            if (!valida)
+            {
+                File.Delete(zip);
+                throw new InvalidDataException(assinatura is null
+                    ? "A versão nova não tem assinatura. Nada foi trocado."
+                    : "A assinatura da versão nova não confere. Nada foi trocado.");
+            }
+        }
+
         var pasta = Path.Combine(pastaTrabalho, "novo-" + v.Versao.ToString(3));
         if (Directory.Exists(pasta))
         {
             Directory.Delete(pasta, recursive: true);
         }
 
-        ZipFile.ExtractToDirectory(zip, pasta);
+        ZipSeguro.Extrair(zip, pasta, ["CataCarnica.exe"], LimiteExe);
         File.Delete(zip);
         if (!File.Exists(Path.Combine(pasta, "CataCarnica.exe")))
         {

@@ -255,7 +255,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes);
+            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes, CataCarnica.Core.Atualizacao.AssinaturaVersao.ChavePadrao);
             _novaVersao = await s.ProcurarAsync(VersaoAtual, CancellationToken.None);
             AtualizacaoTexto = _novaVersao is { } v ? $"Versão {v.Versao.ToString(3)} disponível." : null;
             RegistroApp.Info(_novaVersao is { } n ? $"Atualização: versão {n.Versao.ToString(3)} disponível" : "Atualização: já está na última versão");
@@ -287,12 +287,12 @@ public sealed partial class MainViewModel : ObservableObject
         Atualizando = true;
         try
         {
-            var pasta = Path.Combine(Servicos.Caminhos.Raiz, "atualizacao");
-            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes);
+            var pasta = CataCarnica.Windows.Sistema.InstaladorAtualizacao.PastaTrabalho(Servicos.Caminhos.Raiz);
+            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes, CataCarnica.Core.Atualizacao.AssinaturaVersao.ChavePadrao);
             var nova = await s.BaixarAsync(v, pasta, new Progress<double>(p => PercentualAtualizacao = (int)(p * 100)), CancellationToken.None);
             RegistroApp.Info($"Atualização: versão {v.Versao.ToString(3)} baixada, trocando o .exe e reabrindo");
             await EncerrarAsync();
-            CataCarnica.Windows.Sistema.InstaladorAtualizacao.Agendar(nova);
+            CataCarnica.Windows.Sistema.InstaladorAtualizacao.Agendar(nova, pasta);
             Sair();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or UnauthorizedAccessException)

@@ -72,6 +72,25 @@ jobs:
           $h = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$h  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii
           "### Artefato`n`n- $(Split-Path $zip -Leaf)`n- SHA-256: ``$h```n- Assinatura Authenticode: **não assinado**" >> $env:GITHUB_STEP_SUMMARY
+      - name: Assinar o ZIP (chave privada só no segredo UPDATE_SIGNING_KEY)
+        if: github.event_name != 'pull_request'
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          $pub = (Select-String -Path src/CataCarnica.Core/Atualizacao/Atualizacao.cs -Pattern 'ChavePublica = "([^"]*)"').Matches[0].Groups[1].Value
+          if (-not $pub) { Write-Output "App ainda sem chave pública: versão sem assinatura."; exit 0 }
+          if (-not $env:UPDATE_SIGNING_KEY) { Write-Output "::error::O app exige assinatura, mas falta o segredo UPDATE_SIGNING_KEY."; exit 1 }
+          $zip = (Get-ChildItem out -Filter *.zip | Select-Object -First 1).FullName
+          $lidos = 0
+          $k = [System.Security.Cryptography.ECDsa]::Create()
+          $k.ImportPkcs8PrivateKey([Convert]::FromBase64String($env:UPDATE_SIGNING_KEY), [ref]$lidos)
+          $bytes = [IO.File]::ReadAllBytes($zip)
+          $sig = $k.SignData($bytes, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+          $v = [System.Security.Cryptography.ECDsa]::Create()
+          $v.ImportSubjectPublicKeyInfo([Convert]::FromBase64String($pub), [ref]$lidos)
+          if (-not $v.VerifyData($bytes, $sig, [System.Security.Cryptography.HashAlgorithmName]::SHA256)) { Write-Output "::error::A chave do segredo não é a que está no app."; exit 1 }
+          [Convert]::ToBase64String($sig) | Set-Content "$zip.sig" -Encoding ascii
+          "- Assinatura da versão (ECDSA P-256): conferida com a chave do app" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: CataCarnica-win-x64

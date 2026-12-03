@@ -44,17 +44,25 @@ public static class InstaladorAtualizacao
             .AppendLine("(goto) 2>nul & del \"%~f0\"")
             .ToString();
 
-    /// <summary>Deixa a troca agendada; o app deve fechar logo depois.</summary>
-    public static void Agendar(string pastaNova)
+    /// <summary>
+    /// Pasta de trabalho da atualização. Instalado, fica dentro de Arquivos de Programas: o .exe novo e o script que roda
+    /// como administrador não podem ficar numa pasta onde um programa comum mexe entre a conferência e a troca.
+    /// </summary>
+    public static string PastaTrabalho(string pastaDados) =>
+        Instalacao.RodandoInstalado(Environment.ProcessPath) ? Path.Combine(Instalacao.Pasta, "atualizacao") : Path.Combine(pastaDados, "atualizacao");
+
+    /// <summary>Deixa a troca agendada; o app deve fechar logo depois. O script fica em <paramref name="pastaScript"/>.</summary>
+    public static void Agendar(string pastaNova, string pastaScript)
     {
         var exe = Path.GetFileName(Environment.ProcessPath) ?? "CataCarnica.exe";
-        var cmd = Path.Combine(Path.GetTempPath(), $"cc-atualizar-{Environment.ProcessId}.cmd");
+        Directory.CreateDirectory(pastaScript);
+        var cmd = Path.Combine(pastaScript, $"cc-atualizar-{Environment.ProcessId}.cmd");
         File.WriteAllText(cmd, Script(pastaNova, PastaDoApp, Environment.ProcessId, exe), new UTF8Encoding(false));
         using var _ = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"), $"/c \"{cmd}\"")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
-            WorkingDirectory = Path.GetTempPath(),
+            WorkingDirectory = pastaScript,
         });
     }
 }

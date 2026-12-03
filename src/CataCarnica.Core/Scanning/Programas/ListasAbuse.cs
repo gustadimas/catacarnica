@@ -338,7 +338,7 @@ public sealed class AtualizadorListas : IDisposable
         {
             var zip = Path.Combine(tmp, arquivo);
             await _repo.BaixarAsync(pacote.Url, zip, pacote.Tamanho, null, ct).ConfigureAwait(false);
-            ZipFile.ExtractToDirectory(zip, tmp);
+            ZipSeguro.Extrair(zip, tmp, ArquivosDoPacote, LimitePacote);
             progresso?.Report("Instalando a lista de vírus…");
             if (completa)
             {
@@ -383,6 +383,14 @@ public sealed class AtualizadorListas : IDisposable
             }
         }
     }
+
+    /// <summary>O que o pacote de listas pode trazer; o resto é ignorado.</summary>
+    private static readonly string[] ArquivosDoPacote =
+    [
+        "mb-sha256.ccb", "tf-sha256.ccb", "mb-novos.txt", "tf-novos.txt", "tf-servidores.txt", "mb-certificados.txt", "datas.txt", "manifesto.json",
+    ];
+
+    private const long LimitePacote = 2L * 1024 * 1024 * 1024;
 
     private void Mesclar(string fonte, string arquivo, DateTimeOffset dataFonte, DateTimeOffset agora)
     {

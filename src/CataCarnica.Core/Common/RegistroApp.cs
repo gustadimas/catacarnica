@@ -21,6 +21,7 @@ public static class RegistroApp
     private static string? _pasta;
     private static string _perfil = string.Empty;
     private static string _usuario = string.Empty;
+    private static string[] _segredos = [];
 
     public static string? Pasta => _pasta;
 
@@ -45,6 +46,10 @@ public static class RegistroApp
         }
     }
 
+    /// <summary>Valores que nunca podem aparecer no registro (chaves embutidas e a do usuário): viram "[segredo]".</summary>
+    public static void Esconder(params string?[] segredos) =>
+        _segredos = [.. _segredos.Concat(segredos.Where(x => x is { Length: >= 8 })!).Distinct(StringComparer.Ordinal)!];
+
     public static void Info(string texto) => Escrever(NivelRegistro.Info, texto, null);
 
     public static void Aviso(string texto) => Escrever(NivelRegistro.Aviso, texto, null);
@@ -59,7 +64,14 @@ public static class RegistroApp
             return texto;
         }
 
-        var t = _perfil.Length > 3 ? texto.Replace(_perfil, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase) : texto;
+        var t = texto;
+        foreach (var segredo in _segredos)
+        {
+            t = t.Replace(segredo, "[segredo]", StringComparison.Ordinal);
+        }
+
+        t = System.Text.RegularExpressions.Regex.Replace(t, @"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", "[segredo]");
+        t = _perfil.Length > 3 ? t.Replace(_perfil, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase) : t;
         if (_usuario.Length >= 3)
         {
             t = t.Replace("\\" + _usuario + "\\", "\\%USERNAME%\\", StringComparison.OrdinalIgnoreCase);

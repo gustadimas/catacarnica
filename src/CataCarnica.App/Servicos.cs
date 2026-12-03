@@ -49,6 +49,7 @@ public sealed class Servicos : IDisposable
         ProblemasBases = Bases.Recarregar();
         ChaveMalwareBazaar = new ArmazenamentoChaveDpapi(Path.Combine(caminhos.Raiz, "malwarebazaar.key.dpapi"), "CataCarnica.MalwareBazaar.v1");
         Quarentena = new Quarentena(Path.Combine(caminhos.Raiz, "quarentena"), new ProtetorDpapi());
+        RegistroApp.Esconder(Embutidos.VirusTotal, Embutidos.LeituraVersoes, Chave.Ler());
         Versoes = new CataCarnica.Core.Atualizacao.RepositorioVersoes(Http, CataCarnica.Core.Atualizacao.ServicoAtualizacao.RepositorioPadrao, () => Embutidos.LeituraVersoes);
         Listas = new AtualizadorListas(Path.Combine(caminhos.Raiz, "bases"), Bases, Versoes);
         Ignorados = new ListaIgnorados(Path.Combine(caminhos.Raiz, "ignorados.json"));

@@ -144,4 +144,65 @@ public sealed class AtualizacaoTests
         using var http = new HttpClient(new Servidor([]));
         Assert.Null(await new ServicoAtualizacao(http, Repo).ProcurarAsync(new Version(0, 1, 1), TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task Com_chave_so_aceita_versao_assinada_por_ela()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var chave = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var outra = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publica = chave.ExportSubjectPublicKeyInfo();
+        var zip = ZipComExe();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(zip));
+        var json = $$"""
+            { "tag_name": "v0.1.30", "draft": false, "prerelease": false, "assets": [
+              { "name": "CataCarnica-0.1.30-win-x64.zip", "size": {{zip.Length}}, "url": "https://api.github.com/repos/{{Repo}}/releases/assets/201" },
+              { "name": "CataCarnica-0.1.30-win-x64.zip.sha256", "size": 90, "url": "https://api.github.com/repos/{{Repo}}/releases/assets/202" },
+              { "name": "CataCarnica-0.1.30-win-x64.zip.sig", "size": 90, "url": "https://api.github.com/repos/{{Repo}}/releases/assets/203" } ] }
+            """;
+        var respostas = new Dictionary<string, byte[]>
+        {
+            [$"/repos/{Repo}/releases/latest"] = System.Text.Encoding.UTF8.GetBytes(json),
+            [$"/repos/{Repo}/releases/assets/201"] = zip,
+            [$"/repos/{Repo}/releases/assets/202"] = System.Text.Encoding.ASCII.GetBytes(hash + "  x.zip"),
+            [$"/repos/{Repo}/releases/assets/203"] = System.Text.Encoding.ASCII.GetBytes(Convert.ToBase64String(chave.SignData(zip, HashAlgorithmName.SHA256))),
+        };
+        using var http = new HttpClient(new Servidor(respostas));
+        var s = new ServicoAtualizacao(http, Repo, chavePublica: publica);
+        var v = await s.ProcurarAsync(new Version(0, 1, 29), ct);
+        Assert.NotNull(v?.Assinatura);
+        using var pasta = new PastaTemporaria();
+        Assert.True(File.Exists(Path.Combine(await s.BaixarAsync(v, pasta.Caminho, null, ct), "CataCarnica.exe")));
+
+        // Assinada por outra chave (ex.: alguém com acesso à conta publicou): recusa.
+        respostas[$"/repos/{Repo}/releases/assets/203"] = System.Text.Encoding.ASCII.GetBytes(Convert.ToBase64String(outra.SignData(zip, HashAlgorithmName.SHA256)));
+        var e = await Assert.ThrowsAsync<InvalidDataException>(() => s.BaixarAsync(v, pasta.Caminho, null, ct));
+        Assert.Contains("não confere", e.Message, StringComparison.Ordinal);
+
+        // Sem assinatura: recusa.
+        var semSig = v with { Assinatura = null };
+        Assert.Contains("não tem assinatura", (await Assert.ThrowsAsync<InvalidDataException>(() => s.BaixarAsync(semSig, pasta.Caminho, null, ct))).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Zip_seguro_ignora_caminhos_e_nomes_estranhos_e_limita_o_tamanho()
+    {
+        using var pasta = new PastaTemporaria();
+        var zip = Path.Combine(pasta.Caminho, "p.zip");
+        using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+        {
+            foreach (var nome in new[] { "CataCarnica.exe", "../fora.exe", "sub/CataCarnica.exe", "extra.dll" })
+            {
+                using var w = new StreamWriter(z.CreateEntry(nome).Open());
+                w.Write(new string('x', 1000));
+            }
+        }
+
+        var destino = Path.Combine(pasta.Caminho, "d");
+        var feitos = CataCarnica.Core.Common.ZipSeguro.Extrair(zip, destino, ["CataCarnica.exe"], 10_000);
+        Assert.Equal([Path.Combine(destino, "CataCarnica.exe")], feitos);
+        Assert.False(File.Exists(Path.Combine(pasta.Caminho, "fora.exe")));
+        Assert.Single(Directory.GetFiles(destino));
+        Assert.Throws<InvalidDataException>(() => CataCarnica.Core.Common.ZipSeguro.Extrair(zip, destino, ["CataCarnica.exe"], 2_000));
+    }
 }

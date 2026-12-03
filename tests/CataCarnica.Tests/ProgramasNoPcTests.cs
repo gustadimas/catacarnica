@@ -189,6 +189,8 @@ public class ProgramasNoPcTests
             Assert.Equal(@"%USERPROFILE%\Downloads\a.exe", RegistroApp.Sanitizar(@"C:\Users\Fulano\Downloads\a.exe"));
             Assert.Equal(@"D:\Users\%USERNAME%\x", RegistroApp.Sanitizar(@"D:\Users\Fulano\x"));
             RegistroApp.Info(@"Abriu C:\Users\Fulano\Desktop");
+            RegistroApp.Esconder("chave-secreta-123");
+            RegistroApp.Info("erro com chave-secreta-123 e ghp_abcdefghijklmnopqrstuvwxyz0123456789");
             try
             {
                 throw new InvalidOperationException("falhou em C:\\Users\\Fulano\\x");
@@ -201,6 +203,8 @@ public class ProgramasNoPcTests
             var linhas = RegistroApp.Ler();
             Assert.Contains(linhas, l => l.Contains(@"%USERPROFILE%\Desktop", StringComparison.Ordinal));
             Assert.DoesNotContain(linhas, l => l.Contains("Fulano", StringComparison.Ordinal));
+            Assert.DoesNotContain(linhas, l => l.Contains("chave-secreta", StringComparison.Ordinal) || l.Contains("ghp_", StringComparison.Ordinal));
+            Assert.Contains(linhas, l => l.Contains("[segredo] e [segredo]", StringComparison.Ordinal));
             Assert.Equal(1, RegistroFiltro.ContarErros(linhas));
             var erros = RegistroFiltro.SoErros(linhas);
             Assert.True(erros.Count >= 2); // a linha do erro e a pilha
