@@ -41,6 +41,12 @@ public sealed record Configuracoes
     /// <summary>Executáveis adicionados à mão em "Adicionar jogo…".</summary>
     public List<string> JogosAdicionados { get; set; } = [];
 
+    /// <summary>Abre escondido perto do relógio quando o Windows liga (decisão do Dev, 02/12).</summary>
+    public bool IniciarComWindows { get; set; } = true;
+
+    /// <summary>Já mostrou o balão "continua aqui" na primeira vez que a janela foi fechada no X.</summary>
+    public bool AvisouBandeja { get; set; }
+
     /// <summary>Correções de arquivo já aplicadas (1 = 02/12: religa os padrões perdidos pelo erro de init).</summary>
     public int Migracao { get; set; }
 }

@@ -204,50 +204,119 @@ public class ProtecaoProgramasTests
         Assert.Empty(outra.Itens);
     }
 
+    private const string RepoListas = "gustadimas/catacarnica-releases";
+
+    private static byte[] PacoteCompleto(Hash256[] mb, Hash256[] tf, string servidores, string certs, string gerado)
+    {
+        using var t = new PastaTemporaria();
+        FormatoCcb.Gravar(Path.Combine(t.Caminho, "mb.ccb"), MesclaHashes.OrdenarUnicos(mb), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        FormatoCcb.Gravar(Path.Combine(t.Caminho, "tf.ccb"), MesclaHashes.OrdenarUnicos(tf), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        using var ms = new MemoryStream();
+        using (var z = new ZipArchive(ms, ZipArchiveMode.Create, true))
+        {
+            z.CreateEntryFromFile(Path.Combine(t.Caminho, "mb.ccb"), "mb-sha256.ccb");
+            z.CreateEntryFromFile(Path.Combine(t.Caminho, "tf.ccb"), "tf-sha256.ccb");
+            Escrever(z, "tf-servidores.txt", servidores);
+            Escrever(z, "mb-certificados.txt", certs);
+            Escrever(z, "manifesto.json", $$"""{ "gerado": "{{gerado}}" }""");
+        }
+
+        return ms.ToArray();
+    }
+
+    private static void Escrever(ZipArchive z, string nome, string texto)
+    {
+        using var w = new StreamWriter(z.CreateEntry(nome).Open());
+        w.Write(texto);
+    }
+
+    private static Hash256 H(string hex) => Hash256.TentarHex(hex, out var h) ? h : default;
+
+    private static string ReleaseListas() => $$"""
+        { "tag_name": "listas", "prerelease": true, "assets": [
+          { "name": "manifesto.json", "size": 10, "url": "https://api.github.com/repos/{{RepoListas}}/releases/assets/1" },
+          { "name": "listas.zip", "size": 0, "url": "https://api.github.com/repos/{{RepoListas}}/releases/assets/2" },
+          { "name": "novidades.zip", "size": 0, "url": "https://api.github.com/repos/{{RepoListas}}/releases/assets/3" } ] }
+        """;
+
     [Fact]
-    public async Task Atualiza_as_tres_listas_e_guarda_o_estado()
+    public async Task Baixa_a_lista_pronta_completa_e_depois_so_as_novidades()
     {
         using var t = new PastaTemporaria();
         var pasta = Path.Combine(t.Caminho, "bases");
-        Directory.CreateDirectory(pasta);
         using var bases = new ColecaoBasesHashes(pasta);
-        var srv = new Servidor(new()
+        var hashC = new string('c', 64);
+        var respostas = new Dictionary<string, byte[]>
         {
-            ["/v2/files/exports/CHAVE/full.csv.zip"] = Zip("full.csv", $"\"2026-11-30\",\"{HashA}\"\n\"2026-11-30\",\"{HashB}\"\n"),
-            ["/v2/files/exports/CHAVE/cscb.csv"] = Encoding.UTF8.GetBytes("\"serial_number\",\"thumbprint\"\n\"0a1b2c3d4e5f\",\"" + new string('e', 40) + "\"\n"),
-        }, threatFox: Zip("full.csv", CsvThreatFox));
+            [$"/repos/{RepoListas}/releases/tags/listas"] = Encoding.UTF8.GetBytes(ReleaseListas()),
+            [$"/repos/{RepoListas}/releases/assets/1"] = Encoding.UTF8.GetBytes("""{ "gerado": "2026-12-02T05:20:00Z" }"""),
+            [$"/repos/{RepoListas}/releases/assets/2"] = PacoteCompleto([H(HashA)], [H(HashB)], "203.0.113.10:4782\tXWorm\n", new string('e', 40) + "\n", "2026-12-02T05:20:00Z"),
+            [$"/repos/{RepoListas}/releases/assets/3"] = Zip("mb-novos.txt", hashC + "\n"),
+        };
+        var srv = new Servidor(respostas);
+        using var http = new HttpClient(srv);
+        var repo = new CataCarnica.Core.Atualizacao.RepositorioVersoes(http, RepoListas, () => "leitura");
         var relogio = new RelogioFixo(new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero));
-        using (var a = new AtualizadorListas(pasta, bases, srv, relogio))
+        using (var a = new AtualizadorListas(pasta, bases, repo, relogio))
         {
             await a.CarregarAsync();
             Assert.True(a.Vencida(relogio.Agora));
-            var r = await a.AtualizarAsync("CHAVE", forcar: false, null, CancellationToken.None);
+            var r = await a.AtualizarAsync(false, null, CancellationToken.None);
             Assert.True(r.Sucesso, r.Mensagem);
-            Assert.Equal(1, a.Servidores.Quantidade);
-            Assert.Equal(2, a.Certificados.Quantidade);
-            Assert.False(a.Vencida(relogio.Agora.AddHours(1)));
+            Assert.NotNull(bases.Procurar(H(HashA)));
+            Assert.Equal(ColecaoBasesHashes.FonteThreatFox, bases.Procurar(H(HashB))?.Fonte);
+            Assert.Equal("XWorm", a.Servidores.Procurar("203.0.113.10:4782"));
+            Assert.True(a.Certificados.Contem([new string('e', 40)]));
+            Assert.Contains("/assets/2", string.Join(" ", srv.Caminhos));
+
+            // Mesma lista no GitHub: nada é baixado de novo.
+            srv.Caminhos.Clear();
+            Assert.True((await a.AtualizarAsync(false, null, CancellationToken.None)).Sucesso);
+            Assert.DoesNotContain(srv.Caminhos, c => c.EndsWith("/assets/2", StringComparison.Ordinal) || c.EndsWith("/assets/3", StringComparison.Ordinal));
         }
 
-        Assert.NotNull(bases.Procurar(Hash256.TentarHex(HashA, out var h) ? h : default));
-        using var b = new AtualizadorListas(pasta, bases, srv, relogio);
+        // Dia seguinte: lista nova no GitHub, base local recente -> só as novidades.
+        respostas[$"/repos/{RepoListas}/releases/assets/1"] = Encoding.UTF8.GetBytes("""{ "gerado": "2026-12-03T05:20:00Z" }""");
+        relogio.Agora = relogio.Agora.AddDays(1);
+        srv.Caminhos.Clear();
+        using var b = new AtualizadorListas(pasta, bases, repo, relogio);
         await b.CarregarAsync();
+        Assert.True((await b.AtualizarAsync(false, null, CancellationToken.None)).Sucesso);
+        Assert.Contains(srv.Caminhos, c => c.EndsWith("/assets/3", StringComparison.Ordinal));
+        Assert.NotNull(bases.Procurar(H(hashC)));
+        Assert.NotNull(bases.Procurar(H(HashA)));
         Assert.Equal("XWorm", b.Servidores.Procurar("203.0.113.10:4782"));
-        Assert.NotNull(b.Estado.MbCompleta);
-        Assert.True(b.Certificados.Contem([new string('e', 40)]));
     }
 
     [Fact]
-    public async Task Chave_recusada_nao_apaga_nada()
+    public async Task Sem_internet_ou_acesso_recusado_nao_apaga_nada()
     {
         using var t = new PastaTemporaria();
         using var bases = new ColecaoBasesHashes(t.Caminho);
-        using var a = new AtualizadorListas(t.Caminho, bases, new Servidor([], codigo: HttpStatusCode.Unauthorized), new RelogioFixo(DateTimeOffset.Now));
+        using var http = new HttpClient(new Servidor([], codigo: HttpStatusCode.Unauthorized));
+        using var a = new AtualizadorListas(t.Caminho, bases, new CataCarnica.Core.Atualizacao.RepositorioVersoes(http, RepoListas, () => "x"), new RelogioFixo(DateTimeOffset.Now));
         await a.CarregarAsync();
-        var r = await a.AtualizarAsync("CHAVE-ERRADA", false, null, CancellationToken.None);
+        var r = await a.AtualizarAsync(false, null, CancellationToken.None);
         Assert.False(r.Sucesso);
-        Assert.True(r.ChaveRecusada);
-        Assert.True(a.Estado.ChaveRecusada);
-        Assert.DoesNotContain("CHAVE-ERRADA", r.Mensagem, StringComparison.Ordinal);
+        Assert.Contains("acesso", r.Mensagem, StringComparison.Ordinal);
+        Assert.NotNull(a.Estado.UltimoErro);
+    }
+
+    [Fact]
+    public void Cache_pula_o_que_nao_mudou_e_descarta_com_regras_novas()
+    {
+        using var t = new PastaTemporaria();
+        var arq = Path.Combine(t.Caminho, "cache.bin");
+        var c = new CacheVerificacao("regras-1");
+        c.Guardar(@"C:\Jogos\a.exe", 100, 5, H(HashA));
+        c.Salvar(arq);
+        var lido = CacheVerificacao.Carregar(arq, "regras-1");
+        Assert.True(lido.Inalterado(@"c:\jogos\A.EXE", 100, 5, out var sha));
+        Assert.Equal(H(HashA), sha);
+        Assert.False(lido.Inalterado(@"C:\Jogos\a.exe", 101, 5, out _));
+        Assert.Equal(0, CacheVerificacao.Carregar(arq, "regras-2").Quantidade);
+        Assert.True(TiposQueRodam.PodeRodar(@"C:\x\setup.EXE"));
+        Assert.False(TiposQueRodam.PodeRodar(@"C:\x\foto.jpg"));
     }
 
     private static byte[] Zip(string nome, string conteudo)
@@ -262,8 +331,10 @@ public class ProtecaoProgramasTests
         return ms.ToArray();
     }
 
-    private sealed class Servidor(Dictionary<string, byte[]> respostas, byte[]? threatFox = null, HttpStatusCode codigo = HttpStatusCode.OK) : HttpMessageHandler
+    private sealed class Servidor(Dictionary<string, byte[]> respostas, HttpStatusCode codigo = HttpStatusCode.OK) : HttpMessageHandler
     {
+        public List<string> Caminhos { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             if (codigo != HttpStatusCode.OK)
@@ -272,8 +343,8 @@ public class ProtecaoProgramasTests
             }
 
             var u = request.RequestUri!;
-            byte[]? b = u.Host.StartsWith("threatfox", StringComparison.Ordinal) ? (u.AbsolutePath.EndsWith("full.csv.zip", StringComparison.Ordinal) ? threatFox : null)
-                : respostas.GetValueOrDefault(u.AbsolutePath);
+            Caminhos.Add(u.AbsolutePath);
+            var b = respostas.GetValueOrDefault(u.AbsolutePath);
             return Task.FromResult(b is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(b) });
         }
     }

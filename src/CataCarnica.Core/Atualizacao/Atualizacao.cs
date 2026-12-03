@@ -32,10 +32,41 @@ public static class LeitorVersao
             > new Version(atual.Major, atual.Minor, Math.Max(0, atual.Build));
     }
 
-    /// <summary>Só baixa de https://github.com/&lt;dono&gt;/&lt;repositório de versões&gt;/releases/download/…</summary>
-    public static bool UrlConfiavel(Uri? u, string repositorio) =>
-        u is { Scheme: "https" } && u.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
-        && u.AbsolutePath.StartsWith("/" + repositorio + "/releases/download/", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Só baixa de https://github.com/&lt;repositório de versões&gt;/releases/download/… ou, no repositório privado,
+    /// de https://api.github.com/repos/&lt;repositório de versões&gt;/releases/assets/&lt;número&gt;.
+    /// </summary>
+    public static bool UrlConfiavel(Uri? u, string repositorio)
+    {
+        if (u is not { Scheme: "https" })
+        {
+            return false;
+        }
+
+        if (u.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+        {
+            return u.AbsolutePath.StartsWith("/" + repositorio + "/releases/download/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        var prefixo = "/repos/" + repositorio + "/releases/assets/";
+        return u.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase)
+               && u.AbsolutePath.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase)
+               && u.AbsolutePath.Length > prefixo.Length && u.AbsolutePath[prefixo.Length..].All(char.IsAsciiDigit);
+    }
+
+    /// <summary>Endereço de download de um anexo: o da API (funciona em repositório privado) ou, sem ele, o público.</summary>
+    public static Uri? UrlDoAnexo(JsonElement a, string repositorio)
+    {
+        foreach (var campo in new[] { "url", "browser_download_url" })
+        {
+            if (a.TryGetProperty(campo, out var v) && Uri.TryCreate(v.GetString(), UriKind.Absolute, out var u) && UrlConfiavel(u, repositorio))
+            {
+                return u;
+            }
+        }
+
+        return null;
+    }
 
     public static VersaoDisponivel? Ler(string json, string repositorio)
     {
@@ -58,8 +89,8 @@ public static class LeitorVersao
         foreach (var a in assets.EnumerateArray())
         {
             var nome = a.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
-            var url = a.TryGetProperty("browser_download_url", out var bu) && Uri.TryCreate(bu.GetString(), UriKind.Absolute, out var x) ? x : null;
-            if (!UrlConfiavel(url, repositorio))
+            var url = UrlDoAnexo(a, repositorio);
+            if (url is null)
             {
                 continue;
             }
@@ -88,36 +119,127 @@ public static class LeitorVersao
 }
 
 /// <summary>
-/// Procura e baixa versões novas do repositório público de versões (só ZIPs; o código continua privado).
-/// O ZIP só é usado se o SHA-256 bater com o .sha256 publicado junto.
+/// Acesso ao repositório de versões (privado): lê versões e anexos pela API do GitHub com um acesso só de leitura
+/// embutido no app. Também diz quando esse acesso vence (cabeçalho do GitHub).
 /// </summary>
-public sealed class ServicoAtualizacao
+public sealed class RepositorioVersoes(HttpClient http, string repositorio, Func<string?> acesso)
 {
-    public const string RepositorioPadrao = "gustadimas/catacarnica-releases";
+    public string Repositorio { get; } = repositorio;
 
-    private readonly HttpClient _http;
-    private readonly string _repositorio;
+    /// <summary>Quando o acesso embutido vence (nulo = não vence ou ainda não se sabe).</summary>
+    public DateTimeOffset? AcessoExpiraEm { get; private set; }
 
-    public ServicoAtualizacao(HttpClient http, string repositorio = RepositorioPadrao)
+    /// <summary>"latest" ou "tags/listas". Nulo se não existir.</summary>
+    public async Task<string?> ReleaseAsync(string caminho, CancellationToken ct)
     {
-        _http = http ?? throw new ArgumentNullException(nameof(http));
-        _repositorio = repositorio;
-    }
-
-    public async Task<VersaoDisponivel?> ProcurarAsync(Version atual, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(atual);
-        using var req = new HttpRequestMessage(HttpMethod.Get, new Uri($"https://api.github.com/repos/{_repositorio}/releases/latest"));
-        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-        req.Headers.UserAgent.Add(new ProductInfoHeaderValue("CataCarnica", atual.ToString(3)));
-        using var r = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        using var req = Pedido(new Uri($"https://api.github.com/repos/{Repositorio}/releases/{caminho}"), "application/vnd.github+json");
+        using var r = await http.SendAsync(req, ct).ConfigureAwait(false);
+        LerExpiracao(r);
         if (r.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
         }
 
         r.EnsureSuccessStatusCode();
-        var v = LeitorVersao.Ler(await r.Content.ReadAsStringAsync(ct).ConfigureAwait(false), _repositorio);
+        return await r.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Baixa um anexo (endereço já conferido por <see cref="LeitorVersao.UrlConfiavel"/>) para um arquivo.</summary>
+    public async Task BaixarAsync(Uri anexo, string destino, long tamanhoEsperado, IProgress<double>? progresso, CancellationToken ct)
+    {
+        if (!LeitorVersao.UrlConfiavel(anexo, Repositorio))
+        {
+            throw new InvalidDataException("Endereço de download fora do repositório de versões.");
+        }
+
+        using var req = Pedido(anexo, "application/octet-stream");
+        using var r = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        r.EnsureSuccessStatusCode();
+        var total = r.Content.Headers.ContentLength ?? tamanhoEsperado;
+        await using var origem = await r.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        await using var f = new FileStream(destino, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+        var buffer = new byte[81920];
+        long lidos = 0;
+        int n;
+        while ((n = await origem.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+        {
+            await f.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
+            lidos += n;
+            if (total > 0)
+            {
+                progresso?.Report(Math.Min(1.0, (double)lidos / total));
+            }
+        }
+    }
+
+    public async Task<string> TextoAsync(Uri anexo, CancellationToken ct)
+    {
+        if (!LeitorVersao.UrlConfiavel(anexo, Repositorio))
+        {
+            throw new InvalidDataException("Endereço de download fora do repositório de versões.");
+        }
+
+        using var req = Pedido(anexo, "application/octet-stream");
+        using var r = await http.SendAsync(req, ct).ConfigureAwait(false);
+        r.EnsureSuccessStatusCode();
+        return await r.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+    }
+
+    private HttpRequestMessage Pedido(Uri u, string aceita)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Get, u);
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(aceita));
+        req.Headers.UserAgent.Add(new ProductInfoHeaderValue("CataCarnica", "3"));
+        // O token só vai para a API do GitHub; o redirecionamento para o armazenamento do GitHub não leva o cabeçalho.
+        if (u.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase) && acesso() is { Length: > 0 } t)
+        {
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", t);
+        }
+
+        return req;
+    }
+
+    private void LerExpiracao(HttpResponseMessage r)
+    {
+        if (r.Headers.TryGetValues("github-authentication-token-expiration", out var v)
+            && DateTimeOffset.TryParse(v.FirstOrDefault()?.Replace(" UTC", "Z", StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var d))
+        {
+            AcessoExpiraEm = d;
+        }
+    }
+}
+
+/// <summary>
+/// Procura e baixa versões novas do repositório de versões (só ZIPs; o código continua privado).
+/// O ZIP só é usado se o SHA-256 bater com o .sha256 publicado junto.
+/// </summary>
+public sealed class ServicoAtualizacao
+{
+    public const string RepositorioPadrao = "gustadimas/catacarnica-releases";
+
+    private readonly RepositorioVersoes _repo;
+
+    public ServicoAtualizacao(HttpClient http, string repositorio = RepositorioPadrao, Func<string?>? acesso = null)
+        : this(new RepositorioVersoes(http ?? throw new ArgumentNullException(nameof(http)), repositorio, acesso ?? (() => null)))
+    {
+    }
+
+    public ServicoAtualizacao(RepositorioVersoes repo)
+    {
+        _repo = repo ?? throw new ArgumentNullException(nameof(repo));
+    }
+
+    public async Task<VersaoDisponivel?> ProcurarAsync(Version atual, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(atual);
+        var json = await _repo.ReleaseAsync("latest", ct).ConfigureAwait(false);
+        if (json is null)
+        {
+            return null;
+        }
+
+        var v = LeitorVersao.Ler(json, _repo.Repositorio);
         return v is not null && LeitorVersao.EhMaisNova(v.Versao, atual) ? v : null;
     }
 
@@ -126,29 +248,11 @@ public sealed class ServicoAtualizacao
     {
         ArgumentNullException.ThrowIfNull(v);
         Directory.CreateDirectory(pastaTrabalho);
-        var esperado = LeitorVersao.HashEsperado(await _http.GetStringAsync(v.Sha256, ct).ConfigureAwait(false))
+        var esperado = LeitorVersao.HashEsperado(await _repo.TextoAsync(v.Sha256, ct).ConfigureAwait(false))
             ?? throw new InvalidDataException("O arquivo de conferência (.sha256) da versão nova está ilegível.");
 
         var zip = Path.Combine(pastaTrabalho, $"CataCarnica-{v.Versao.ToString(3)}.zip");
-        using (var r = await _http.GetAsync(v.Zip, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
-        {
-            r.EnsureSuccessStatusCode();
-            var total = r.Content.Headers.ContentLength ?? v.Tamanho;
-            await using var origem = await r.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            await using var destino = new FileStream(zip, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
-            var buffer = new byte[81920];
-            long lidos = 0;
-            int n;
-            while ((n = await origem.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
-            {
-                await destino.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
-                lidos += n;
-                if (total > 0)
-                {
-                    progresso?.Report(Math.Min(1.0, (double)lidos / total));
-                }
-            }
-        }
+        await _repo.BaixarAsync(v.Zip, zip, v.Tamanho, progresso, ct).ConfigureAwait(false);
 
         string hash;
         await using (var f = File.OpenRead(zip))

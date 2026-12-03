@@ -87,7 +87,8 @@ public sealed class VerificacaoProgramas(
         // Passo 3: instalados e inicialização
         progresso?.Report(new(3, "Instalados e o que abre com o Windows"));
         var (instalados, inicio) = await Task.Run(() => (ColetorProgramas.Instalados(), ColetorProgramas.Inicializacao()), ct).ConfigureAwait(false);
-        achados.AddRange(analisador.Inicializacao(inicio, c => Analisar(c, ct)));
+        // O próprio CataCarniça (que abre com o Windows) não entra na conta.
+        achados.AddRange(analisador.Inicializacao([.. inicio.Where(i => !string.Equals(i.Exe, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))], c => Analisar(c, ct)));
         achados.AddRange(analisador.Instalados(instalados));
 
         // Passo 4: VirusTotal, só para o que ficou em dúvida (sem assinatura)
@@ -144,7 +145,7 @@ public sealed class VerificacaoProgramas(
         // Quem ficou só com sinais fracos e sem resposta continua na lista, dizendo isso.
         for (var i = 0; i < achados.Count; i++)
         {
-            if (achados[i].Fraco && !respondidos.Contains(achados[i]))
+            if (virusTotal is not null && achados[i].Fraco && !respondidos.Contains(achados[i]))
             {
                 achados[i] = achados[i] with { Frase = achados[i].Frase + " Ainda não perguntei ao VirusTotal." };
             }

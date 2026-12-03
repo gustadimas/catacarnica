@@ -16,12 +16,23 @@ public partial class MainWindow : Window
                 vm.Servicos.JanelaPrincipal = new WindowInteropHelper(this).Handle;
             }
         };
-        Closing += async (_, _) =>
+        Closing += async (_, e) =>
         {
-            if (DataContext is MainViewModel vm)
+            if (DataContext is not MainViewModel vm)
             {
-                await vm.EncerrarAsync();
+                return;
             }
+
+            // Fechar no X manda para perto do relógio; sair de vez é pelo menu do ícone.
+            if (!vm.Saindo)
+            {
+                e.Cancel = true;
+                Hide();
+                vm.AoEsconderJanela();
+                return;
+            }
+
+            await vm.EncerrarAsync();
         };
         SizeChanged += (_, e) =>
         {

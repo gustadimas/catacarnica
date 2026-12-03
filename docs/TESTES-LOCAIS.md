@@ -104,6 +104,13 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L60 | Tirar da inicialização | Num item de "Instalados e inicialização", "Tirar da inicialização"; depois "Desfazer" | Some do Gerenciador de Tarefas › Inicializar e volta com Desfazer (HKLM e serviços pedem administrador) |
 | L61 | Desinstalar | Num programa indesejado, "Desinstalar…" | Pergunta antes, abre o desinstalador do próprio programa; ao terminar, a linha some ou diz "Ainda está instalado" |
 | L62 | Sem administrador | Verifique sem administrador | Linha "Não deu para ver N programas abertos (precisa de administrador)" com "Abrir como administrador" |
+| L63 | Um .exe só | Atualize pelo app a partir da 0.1.19 | O app reabre sozinho uma vez e a pasta fica só com CataCarnica.exe (as DLLs antigas e o createdump somem) |
+| L64 | Lista pronta | Proteção, sem colar chave nenhuma | Linha "Lista de vírus de hoje…" com números; sem cartão de chaves |
+| L65 | Bandeja | Feche no X | Ícone perto do relógio, balão "continua aqui" só na primeira vez; clique abre; Sair fecha de vez |
+| L66 | Começar com o Windows | Reinicie o PC | O CataCarniça abre escondido perto do relógio |
+| L67 | Tempo real | Com o app escondido, baixe um arquivo de teste EICAR (eicar.org) em Downloads | Balão "Vírus no download…"; clique abre a Proteção no item |
+| L68 | Segunda verificação | "Verificar agora" duas vezes | Na segunda, "N sem mudança, pulados" e bem mais rápido |
+| L69 | Prioridade baixa | Jogue enquanto verifica o PC inteiro | Sem queda perceptível de FPS |
 
 ## 3. O que mandar de volta
 

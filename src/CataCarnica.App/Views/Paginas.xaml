@@ -184,40 +184,6 @@
     </StackPanel>
   </DataTemplate>
 
-  <DataTemplate x:Key="ChavesTpl" DataType="{x:Type vm:ProtecaoVM}">
-<Border Style="{StaticResource Cartao}">
-          <StackPanel>
-            <TextBlock Style="{StaticResource TituloCartao}" Text="Ligue as listas de vírus" />
-            <TextBlock Style="{StaticResource Nota}" Text="Sem elas, só acho vírus pelo jeito que o arquivo se comporta. As duas chaves são grátis e você cola uma vez só." />
-            <Grid Margin="0,10,0,0">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="14" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <StackPanel Grid.Column="0">
-                <TextBlock FontWeight="SemiBold" FontSize="13" Text="Chave do abuse.ch" Margin="0,0,0,4" />
-                <TextBox Text="{Binding ChaveAbuse, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Chave do abuse.ch" ToolTip="{Binding DicaChaveAbuse}" />
-                <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" FontSize="12.5" Text="{Binding DicaChaveAbuse}" />
-                <TextBlock Style="{StaticResource Nota}" FontSize="12.5" Text="Liga a lista de vírus, os servidores de vírus e os certificados usados por vírus." />
-                <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Criar chave grátis" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaChaveAbuse}" />
-              </StackPanel>
-              <StackPanel Grid.Column="2">
-                <TextBlock FontWeight="SemiBold" FontSize="13" Text="Chave do VirusTotal" Margin="0,0,0,4" />
-                <TextBox Text="{Binding ChaveVirusTotal, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Chave do VirusTotal" ToolTip="{Binding DicaChaveVirusTotal}" />
-                <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" FontSize="12.5" Text="{Binding DicaChaveVirusTotal}" />
-                <TextBlock Style="{StaticResource Nota}" FontSize="12.5" Text="Pergunta a dezenas de antivírus sobre programas sem assinatura." />
-                <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Criar chave grátis" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaChaveVirusTotal}" />
-              </StackPanel>
-            </Grid>
-            <WrapPanel Margin="0,10,0,0">
-              <Button Margin="0,0,10,0" Content="Salvar chaves" Command="{Binding SalvarChavesCommand}" />
-              <TextBlock VerticalAlignment="Center" Style="{StaticResource Nota}" Margin="0" Text="Ficam guardadas protegidas pelo Windows, só nesta conta." />
-            </WrapPanel>
-          </StackPanel>
-        </Border>
-  </DataTemplate>
-
   <DataTemplate DataType="{x:Type vm:ProtecaoVM}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
       <StackPanel MaxWidth="980" HorizontalAlignment="Left">
@@ -267,7 +233,7 @@
             <Button HorizontalAlignment="Left" Margin="0,10,0,0" Content="Parar" Command="{Binding PararCommand}" />
           </StackPanel>
         </Border>
-        <TextBlock Style="{StaticResource Nota}" Text="Pode continuar usando o PC. Nada é fechado, movido ou desinstalado durante a verificação."
+        <TextBlock Style="{StaticResource Nota}" Text="Roda com prioridade baixa: jogos e programas abertos têm a preferência. Nada é fechado, movido ou desinstalado durante a verificação."
                    Visibility="{Binding EmVerificando, Converter={StaticResource BoolVisivel}}" />
 
         <!-- Parada por você -->
@@ -314,17 +280,26 @@
           <DockPanel Margin="0,0,0,10" Visibility="{Binding MostrarSemLista, Converter={StaticResource BoolVisivel}}">
             <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
             <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
-                    Content="{Binding SemListaAcaoTexto}" Command="{Binding SemListaAcaoCommand}" Visibility="{Binding TemSemListaAcao, Converter={StaticResource BoolVisivel}}" />
-            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding SemListaTexto}" />
+                    Content="Tentar de novo" Command="{Binding ListaAcaoCommand}" />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Ainda não baixei a lista de vírus. Esta verificação achou vírus só pelo comportamento." />
           </DockPanel>
-          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChavesTpl}" Focusable="False"
-                          Visibility="{Binding MostrarChavesNoTopo, Converter={StaticResource BoolVisivel}}" />
 
           <ContentControl Content="{Binding GrupoVirus}" ContentTemplate="{StaticResource GrupoProtecaoTpl}" Focusable="False" />
           <ContentControl Content="{Binding GrupoAbertos}" ContentTemplate="{StaticResource GrupoProtecaoTpl}" Focusable="False" />
           <ContentControl Content="{Binding GrupoInstalados}" ContentTemplate="{StaticResource GrupoProtecaoTpl}" Focusable="False" />
           <ContentControl Content="{Binding GrupoArquivos}" ContentTemplate="{StaticResource GrupoProtecaoTpl}" Focusable="False" />
 
+          <Border Style="{StaticResource Cartao}" Visibility="{Binding TemLiberados, Converter={StaticResource BoolVisivel}}">
+            <StackPanel>
+              <DockPanel>
+                <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Verde}" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                        Content="Ver quais" Command="{Binding AlternarLiberadosCommand}" />
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding LiberadosTexto}" />
+              </DockPanel>
+              <ItemsControl Margin="20,8,0,0" ItemsSource="{Binding Liberados}" Visibility="{Binding LiberadosAbertos, Converter={StaticResource BoolVisivel}}" />
+            </StackPanel>
+          </Border>
           <Border Style="{StaticResource Cartao}" Visibility="{Binding TemProgramasNaoVistos, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
               <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="Gray" VerticalAlignment="Center" />
@@ -364,20 +339,24 @@
           </WrapPanel>
         </StackPanel>
 
-        <!-- Chaves das listas (primeira vez, ou aberto por "Chaves e listas") -->
-        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChavesTpl}" Focusable="False"
-                        Visibility="{Binding MostrarChaves, Converter={StaticResource BoolVisivel}}" />
-
-        <!-- Vigiar novos downloads -->
+        <!-- Proteção em tempo real e começar com o Windows -->
         <Border Style="{StaticResource Cartao}" Visibility="{Binding MostrarVigia, Converter={StaticResource BoolVisivel}}">
-          <DockPanel>
-            <CheckBox DockPanel.Dock="Left" IsChecked="{Binding VigiarDownloads}" VerticalAlignment="Top" Margin="0,2,10,0"
-                      AutomationProperties.Name="Vigiar novos downloads" />
-            <StackPanel>
-              <TextBlock FontWeight="SemiBold" Text="Vigiar novos downloads" />
-              <TextBlock Style="{StaticResource Nota}" Text="{Binding VigiarTexto}" />
-            </StackPanel>
-          </DockPanel>
+          <StackPanel>
+            <DockPanel>
+              <CheckBox DockPanel.Dock="Left" IsChecked="{Binding TempoReal}" VerticalAlignment="Top" Margin="0,2,10,0" AutomationProperties.Name="Proteção em tempo real" />
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" Text="Proteção em tempo real" />
+                <TextBlock Style="{StaticResource Nota}" Text="{Binding TempoRealTexto}" />
+              </StackPanel>
+            </DockPanel>
+            <DockPanel Margin="0,10,0,0">
+              <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IniciarComWindows}" VerticalAlignment="Top" Margin="0,2,10,0" AutomationProperties.Name="Começar com o Windows" />
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" Text="Começar com o Windows" />
+                <TextBlock Style="{StaticResource Nota}" Text="O CataCarniça abre escondido perto do relógio quando o PC liga." />
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
         </Border>
 
         <!-- Postos de lado -->
@@ -453,15 +432,20 @@
                     Visibility="{Binding TemListaAcao, Converter={StaticResource BoolVisivel}}" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Opacity="0.85" Text="{Binding ListaTexto}" />
           </DockPanel>
-          <DockPanel Margin="2,0,0,6" Visibility="{Binding TemSemAntivirus, Converter={StaticResource BoolVisivel}}">
-            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="Gray" VerticalAlignment="Center" />
-            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Opacity="0.85" Text="{Binding SemAntivirusTexto}" />
+          <DockPanel Margin="2,0,0,6" Visibility="{Binding SemTempoReal, Converter={StaticResource BoolVisivel}}">
+            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                    Content="Ligar" Command="{Binding LigarTempoRealCommand}" />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Seu PC está sem antivírus em tempo real." />
+          </DockPanel>
+          <DockPanel Margin="2,0,0,6" Visibility="{Binding TemAcesso, Converter={StaticResource BoolVisivel}}">
+            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding AcessoTexto}" />
           </DockPanel>
           <TextBlock Opacity="0.7" Margin="2,0,0,6" Text="{Binding UltimaVerificacaoTexto}" Visibility="{Binding UltimaVerificacaoTexto, Converter={StaticResource NaoNuloVisivel}}" />
           <WrapPanel>
             <Button Margin="0,0,4,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="{Binding TextoPostosDeLado}" Command="{Binding AbrirPostosDeLadoCommand}" />
             <Button Margin="0,0,4,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="{Binding TextoIgnorados}" Command="{Binding AbrirIgnoradosCommand}" />
-            <Button Margin="0,0,4,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Chaves e listas" Command="{Binding AlternarChavesCommand}" />
             <Button Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Opções avançadas" Command="{Binding OpcoesAvancadasCommand}" />
           </WrapPanel>
         </StackPanel>

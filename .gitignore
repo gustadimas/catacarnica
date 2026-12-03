@@ -13,3 +13,6 @@ TestResults/
 local-data/
 *.etl
 *.dmp
+
+# Segredos embutidos no build (gerado pelo CI)
+src/CataCarnica.App/Embutidos.g.cs

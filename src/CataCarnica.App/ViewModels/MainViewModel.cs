@@ -127,9 +127,87 @@ public sealed partial class MainViewModel : ObservableObject
 
     public Task EncerrarAsync() => PaginaAtual?.AoSairAsync() ?? Task.CompletedTask;
 
+    // ───────── Bandeja (DESIGN.md 2026-12-02) ─────────
+
+    private Bandeja? _bandeja;
+    private System.Windows.Window? _janela;
+
+    /// <summary>Verdadeiro quando a pessoa escolheu "Sair" (ou o app vai se atualizar): aí o X fecha de verdade.</summary>
+    public bool Saindo { get; private set; }
+
+    public void IniciarBandeja(System.Windows.Window janela)
+    {
+        _janela = janela;
+        if (!Servicos.Demo && Environment.ProcessPath is { } exe)
+        {
+            CataCarnica.Windows.Sistema.InicioComWindows.Aplicar(Servicos.Configuracoes.IniciarComWindows, exe);
+        }
+
+        _bandeja = new Bandeja(MostrarJanela, () =>
+        {
+            MostrarJanela();
+            IrPara(Protecao);
+            _ = Protecao.VerificarAgoraCommand.ExecuteAsync(null);
+        }, ligar => Protecao.TempoReal = ligar, Sair);
+        AtualizarBandeja();
+    }
+
+    public void AtualizarBandeja()
+    {
+        if (_bandeja is not null)
+        {
+            _bandeja.TempoReal = Servicos.Configuracoes.VigiarDownloads;
+        }
+    }
+
+    public void MostrarJanela()
+    {
+        if (_janela is null)
+        {
+            return;
+        }
+
+        _janela.Show();
+        if (_janela.WindowState == System.Windows.WindowState.Minimized)
+        {
+            _janela.WindowState = System.Windows.WindowState.Normal;
+        }
+
+        _janela.Activate();
+    }
+
+    /// <summary>Aviso perto do relógio; o clique leva ao item.</summary>
+    public void Alertar(string titulo, string texto, Action aoClicar)
+    {
+        _bandeja?.Avisar(titulo, texto, alerta: true, () =>
+        {
+            MostrarJanela();
+            aoClicar();
+        });
+    }
+
+    public async void AoEsconderJanela()
+    {
+        if (Servicos.Configuracoes.AvisouBandeja)
+        {
+            return;
+        }
+
+        _bandeja?.Avisar("CataCarniça continua aqui", "Ele segue protegendo perto do relógio. Para sair de vez: clique com o direito no ícone › Sair.", alerta: false, null);
+        await Servicos.SalvarConfiguracoesAsync(Servicos.Configuracoes with { AvisouBandeja = true });
+    }
+
+    public void Sair()
+    {
+        Saindo = true;
+        _bandeja?.Dispose();
+        _bandeja = null;
+        _janela?.Close();
+        System.Windows.Application.Current.Shutdown();
+    }
+
     // ───────── Atualização dentro do app (DESIGN.md 2026-12-02) ─────────
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(10) };
     private CataCarnica.Core.Atualizacao.VersaoDisponivel? _novaVersao;
 
     public static Version VersaoAtual { get; } = typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0, 0);
@@ -159,9 +237,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Http);
+            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes);
             _novaVersao = await s.ProcurarAsync(VersaoAtual, CancellationToken.None);
             AtualizacaoTexto = _novaVersao is { } v ? $"Versão {v.Versao.ToString(3)} disponível." : null;
+            Protecao.AvisarAcesso();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
@@ -189,11 +268,11 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             var pasta = Path.Combine(Servicos.Caminhos.Raiz, "atualizacao");
-            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Http);
+            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes);
             var nova = await s.BaixarAsync(v, pasta, new Progress<double>(p => PercentualAtualizacao = (int)(p * 100)), CancellationToken.None);
             await EncerrarAsync();
             CataCarnica.Windows.Sistema.InstaladorAtualizacao.Agendar(nova);
-            System.Windows.Application.Current.Shutdown();
+            Sair();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or UnauthorizedAccessException)
         {

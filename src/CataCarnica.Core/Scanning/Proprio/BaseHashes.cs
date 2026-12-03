@@ -624,6 +624,24 @@ public sealed class ColecaoBasesHashes : IDisposable
         return $"{fonte}: {final.Length:N0} hashes na base ({novos.Length:N0} lidos, {lista.LinhasInvalidas} linhas inválidas ignoradas).";
     }
 
+    /// <summary>Troca a base de uma fonte por um arquivo .ccb já pronto (confere a soma antes; se falhar, nada muda).</summary>
+    public void Substituir(string fonte, string arquivoCcb)
+    {
+        _ = FormatoCcb.LerTudo(arquivoCcb, out _); // lança se estiver corrompido
+        lock (_trava)
+        {
+            var aberta = _abertas.FirstOrDefault(b => b.Fonte == fonte);
+            if (aberta is not null)
+            {
+                _abertas.Remove(aberta);
+                aberta.Dispose();
+            }
+        }
+
+        File.Move(arquivoCcb, Caminho(fonte), overwrite: true);
+        Recarregar();
+    }
+
     public void Dispose()
     {
         lock (_trava)

@@ -75,7 +75,15 @@ public abstract partial class PaginaVM : ObservableObject
                 Verb = "runas",
                 Arguments = argumentos ?? string.Empty,
             });
-            Application.Current.Shutdown();
+            if (Application.Current.MainWindow?.DataContext is MainViewModel main)
+            {
+                main.Sair();
+            }
+            else
+            {
+                Application.Current.Shutdown();
+            }
+
             return true;
         }
         catch (System.ComponentModel.Win32Exception)

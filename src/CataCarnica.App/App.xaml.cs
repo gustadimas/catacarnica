@@ -7,18 +7,50 @@ namespace CataCarnica.App;
 public partial class App : Application
 {
     private Servicos? _servicos;
+    private InstanciaUnica? _instancia;
+
+#if EXE_UNICO
+    private const bool ExeUnico = true;
+#else
+    private const bool ExeUnico = false;
+#endif
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnStartup(e);
         DispatcherUnhandledException += AoErroNaoTratado;
+
+        // Versão antiga em pasta (até 0.1.19): limpa os arquivos soltos que ela deixou e reabre o .exe único.
+        if (CataCarnica.Windows.Sistema.LimpezaVersaoAntiga.AgendarSePreciso(ExeUnico, e.Args))
+        {
+            Shutdown();
+            return;
+        }
+
+        // Uma instância só; ao reabrir (administrador, atualização) espera a anterior fechar.
+        _instancia = new InstanciaUnica(e.Args.Length > 0 && !e.Args.Contains(CataCarnica.Windows.Sistema.InicioComWindows.Argumento) ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
+        if (!_instancia.Primeira)
+        {
+            _instancia.AvisarPrimeira();
+            Shutdown();
+            return;
+        }
+
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
         var demo = e.Args.Any(a => string.Equals(a, "--demo", StringComparison.OrdinalIgnoreCase));
+        var escondido = e.Args.Any(a => string.Equals(a, CataCarnica.Windows.Sistema.InicioComWindows.Argumento, StringComparison.OrdinalIgnoreCase));
         _servicos = await Servicos.CriarAsync(demo);
         var main = new MainViewModel(_servicos);
         var janela = new MainWindow { DataContext = main };
         MainWindow = janela;
-        janela.Show();
+        main.IniciarBandeja(janela);
+        _instancia.AoPedirParaMostrar(main.MostrarJanela);
+        if (!escondido)
+        {
+            janela.Show();
+        }
+
         _ = main.ProcurarAtualizacaoAsync();
         if (e.Args.Any(a => string.Equals(a, ProtecaoVM.ArgumentoVerificarPc, StringComparison.OrdinalIgnoreCase)))
         {
@@ -60,6 +92,7 @@ public partial class App : Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        _instancia?.Dispose();
         if (_servicos is not null)
         {
             await _servicos.SalvarEstadoAsync();

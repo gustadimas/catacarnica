@@ -1,3 +1,4 @@
+using System.Net.Http;
 using CataCarnica.Core.Actions;
 using CataCarnica.Core.Common;
 using CataCarnica.Core.Diagnostics;
@@ -33,7 +34,8 @@ public sealed class Servicos : IDisposable
         Repositorio = new RepositorioLocal(caminhos);
         Executor = new ExecutorProcesso();
         Chave = new ArmazenamentoChaveDpapi(caminhos.ChaveVirusTotal);
-        _vt = new ClienteVirusTotal(() => Configuracoes.ReputacaoAtivada && Configuracoes.ConsentimentoReputacao ? Chave.Ler() : null,
+        // Chave do VirusTotal: a que a pessoa colou (se colou) ou a embutida no build.
+        _vt = new ClienteVirusTotal(() => Chave.Ler() is { Length: > 0 } k && Configuracoes.ReputacaoAtivada && Configuracoes.ConsentimentoReputacao ? k : Embutidos.VirusTotal,
             versaoApp: typeof(Servicos).Assembly.GetName().Version?.ToString(3) ?? "0.1.0");
         Reputacao = new ServicoReputacao(_vt, estado: reputacao);
         Hardware = new ColetorHardware();
@@ -47,7 +49,8 @@ public sealed class Servicos : IDisposable
         ProblemasBases = Bases.Recarregar();
         ChaveMalwareBazaar = new ArmazenamentoChaveDpapi(Path.Combine(caminhos.Raiz, "malwarebazaar.key.dpapi"), "CataCarnica.MalwareBazaar.v1");
         Quarentena = new Quarentena(Path.Combine(caminhos.Raiz, "quarentena"), new ProtetorDpapi());
-        Listas = new AtualizadorListas(Path.Combine(caminhos.Raiz, "bases"), Bases);
+        Versoes = new CataCarnica.Core.Atualizacao.RepositorioVersoes(Http, CataCarnica.Core.Atualizacao.ServicoAtualizacao.RepositorioPadrao, () => Embutidos.LeituraVersoes);
+        Listas = new AtualizadorListas(Path.Combine(caminhos.Raiz, "bases"), Bases, Versoes);
         Ignorados = new ListaIgnorados(Path.Combine(caminhos.Raiz, "ignorados.json"));
         DiarioInicializacao = new DiarioInicializacao(Path.Combine(caminhos.Raiz, "inicializacao-desligada.json"));
         RecarregarMotor();
@@ -118,8 +121,16 @@ public sealed class Servicos : IDisposable
 
     public Quarentena Quarentena { get; }
 
-    /// <summary>Listas do abuse.ch (vírus, servidores de vírus, certificados) baixadas com a chave do usuário.</summary>
+    public static HttpClient Http { get; } = new() { Timeout = TimeSpan.FromMinutes(15) };
+
+    /// <summary>Repositório privado de versões (atualizações do app e lista de vírus), com o acesso embutido.</summary>
+    public CataCarnica.Core.Atualizacao.RepositorioVersoes Versoes { get; }
+
+    /// <summary>Lista de vírus pronta (MalwareBazaar, ThreatFox, certificados) montada todo dia no GitHub.</summary>
     public AtualizadorListas Listas { get; }
+
+    /// <summary>Há chave do VirusTotal (colada ou embutida)?</summary>
+    public bool TemVirusTotal => Embutidos.VirusTotal is not null || (Chave.Existe && Configuracoes.ReputacaoAtivada && Configuracoes.ConsentimentoReputacao);
 
     public ListaIgnorados Ignorados { get; }
 
@@ -140,6 +151,9 @@ public sealed class Servicos : IDisposable
 
     /// <summary>Monitor de pastas (só enquanto o app está aberto); encerrado no Dispose.</summary>
     public MonitorPastas? Monitor { get; set; }
+
+    /// <summary>Proteção em tempo real dos programas (novos processos e conexões); encerrada no Dispose.</summary>
+    public VigiaTempoReal? Vigia { get; set; }
 
     /// <summary>Modo partida (só enquanto o app está aberto); encerrado no Dispose.</summary>
     public CataCarnica.Windows.Jogos.VigiaPartida? Partida { get; set; }
@@ -215,6 +229,8 @@ public sealed class Servicos : IDisposable
     {
         Monitor?.Dispose();
         Monitor = null;
+        Vigia?.Dispose();
+        Vigia = null;
         Partida?.Dispose();
         Partida = null;
         _amsi?.Dispose();

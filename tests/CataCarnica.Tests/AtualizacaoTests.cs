@@ -57,8 +57,11 @@ public sealed class AtualizacaoTests
 
     private sealed class Servidor(Dictionary<string, byte[]> respostas) : HttpMessageHandler
     {
+        public List<string?> Pedidos { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Pedidos.Add(request.Headers.Authorization?.ToString());
             var chave = request.RequestUri!.AbsolutePath;
             return Task.FromResult(respostas.TryGetValue(chave, out var b)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(b) }
@@ -104,6 +107,35 @@ public sealed class AtualizacaoTests
 
         respostas[baseUrl + ".sha256"] = System.Text.Encoding.ASCII.GetBytes(new string('0', 64) + "  x.zip");
         await Assert.ThrowsAsync<InvalidDataException>(() => s.BaixarAsync(v, pasta.Caminho, null, ct));
+    }
+
+    [Fact]
+    public async Task Repositorio_privado_usa_endereco_da_api_e_manda_o_acesso_so_para_a_api()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var zip = ZipComExe();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(zip));
+        var json = $$"""
+            { "tag_name": "v0.1.21", "draft": false, "prerelease": false, "assets": [
+              { "name": "CataCarnica-0.1.21-win-x64.zip", "size": {{zip.Length}}, "url": "https://api.github.com/repos/{{Repo}}/releases/assets/111", "browser_download_url": "https://github.com/{{Repo}}/releases/download/v0.1.21/CataCarnica-0.1.21-win-x64.zip" },
+              { "name": "CataCarnica-0.1.21-win-x64.zip.sha256", "size": 90, "url": "https://api.github.com/repos/{{Repo}}/releases/assets/112" } ] }
+            """;
+        var srv = new Servidor(new()
+        {
+            [$"/repos/{Repo}/releases/latest"] = System.Text.Encoding.UTF8.GetBytes(json),
+            [$"/repos/{Repo}/releases/assets/111"] = zip,
+            [$"/repos/{Repo}/releases/assets/112"] = System.Text.Encoding.ASCII.GetBytes(hash + "  x.zip"),
+        });
+        using var http = new HttpClient(srv);
+        var s = new ServicoAtualizacao(http, Repo, () => "segredo-de-leitura");
+        var v = await s.ProcurarAsync(new Version(0, 1, 19), ct);
+        Assert.NotNull(v);
+        Assert.Equal("api.github.com", v.Zip.Host);
+        using var pasta = new PastaTemporaria();
+        Assert.True(File.Exists(Path.Combine(await s.BaixarAsync(v, pasta.Caminho, null, ct), "CataCarnica.exe")));
+        Assert.All(srv.Pedidos, p => Assert.Equal("Bearer segredo-de-leitura", p));
+        Assert.False(LeitorVersao.UrlConfiavel(new Uri($"https://api.github.com/repos/{Repo}/releases/assets/1/../../x"), Repo));
+        Assert.False(LeitorVersao.UrlConfiavel(new Uri("https://api.github.com/repos/outro/repo/releases/assets/1"), Repo));
     }
 
     [Fact]

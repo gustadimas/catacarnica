@@ -47,8 +47,23 @@ jobs:
           $out = dotnet list package --vulnerable --include-transitive 2>&1 | Out-String
           Write-Output $out
           if ($out -match 'has the following vulnerable packages') { exit 1 }
-      - name: Publish self-contained win-x64
-        run: dotnet publish src/CataCarnica.App -c Release --self-contained -p:RestoreLockedMode=true -p:Version=0.1.${{ github.run_number }} -o out/CataCarnica
+      - name: Segredos embutidos (VirusTotal e acesso de leitura às versões)
+        if: github.event_name != 'pull_request'
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+          RELEASES_READ_TOKEN: ${{ secrets.RELEASES_READ_TOKEN }}
+        run: ./scripts/Gerar-Embutidos.ps1
+      - name: Publish .exe único win-x64
+        run: >
+          dotnet publish src/CataCarnica.App -c Release --self-contained -p:RestoreLockedMode=true -p:Version=0.1.${{ github.run_number }}
+          -p:PublishSingleFile=true -p:CcExeUnico=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none -p:DebugSymbols=false -p:SatelliteResourceLanguages=pt-BR -o out/CataCarnica
+      - name: Só o .exe no pacote
+        run: |
+          Get-ChildItem out/CataCarnica | ForEach-Object { Write-Output ("{0}  {1:N0} bytes" -f $_.Name, $_.Length) }
+          $extras = Get-ChildItem out/CataCarnica -Recurse -File | Where-Object { $_.Name -ne 'CataCarnica.exe' }
+          if ($extras) { Write-Output "Arquivos além do .exe:"; $extras | ForEach-Object { $_.FullName }; exit 1 }
+          Remove-Item src/CataCarnica.App/Embutidos.g.cs -ErrorAction SilentlyContinue
       - name: ZIP + SHA-256
         run: |
           $ver = "0.1.${{ github.run_number }}"

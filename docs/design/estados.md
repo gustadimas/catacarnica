@@ -103,3 +103,14 @@ Normal, passar o mouse, pressionado, foco do teclado, desligado: vêm do WPF Flu
 - Ignorados — aplica: lista com tipo, data e "Voltar a avisar"; arquivo ignorado volta a avisar se mudar (hash); vazio "Nada ignorado."
 - Sem administrador — aplica: "Não deu para ver N programas abertos (precisa de administrador)" + "Abrir como administrador".
 - Outra pessoa, papéis, expiração — não aplica: um usuário, tudo local.
+
+## 2c · Proteção 3 — lista pronta, tempo real e bandeja (aprovado em 02/12)
+- Pronta — aplica: "Verificar agora"; cartão com "Proteção em tempo real" e "Começar com o Windows" (ligados); linha "Lista de vírus de hoje, 06h12 · N vírus · M servidores de vírus"; sem cartão de chaves.
+- Verificando — aplica: passos Arquivos (com "N sem mudança, pulados") → Programas abertos → Instalados → Confirmar no VirusTotal; nota "prioridade baixa".
+- Resultado — aplica: grupos como §2b; linha "N pareciam suspeitos, mas o VirusTotal disse que estão limpos" + "Ver quais".
+- Sem internet — aplica: "Lista de vírus de 27/11 (sem internet agora)"; suspeitos sem confirmação dizem "Não deu para confirmar no VirusTotal".
+- Lista nunca baixou — aplica: âmbar "Ainda não baixei a lista de vírus…" + "Tentar de novo".
+- Limite do VirusTotal — aplica: "O resto fica para amanhã".
+- Acesso perto de vencer — aplica: âmbar 30 dias antes.
+- Tempo real desligado — aplica: âmbar "Seu PC está sem antivírus em tempo real" + "Ligar".
+- Bandeja — aplica: menu Abrir · Verificar agora · Proteção em tempo real ✓ · Sair; X esconde (balão na 1ª vez); "Começar com o Windows" abre escondido; balões de vírus aberto, download suspeito e conexão com servidor de vírus; clique abre a Proteção no item. Nada é fechado sem clique.

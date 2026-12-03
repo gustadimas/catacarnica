@@ -1,29 +1,26 @@
 using System.IO.Compression;
-using System.Net;
-using System.Net.Http.Headers;
+using CataCarnica.Core.Atualizacao;
 using CataCarnica.Core.Common;
 using CataCarnica.Core.Scanning.Proprio;
 
 namespace CataCarnica.Core.Scanning.Programas;
 
-/// <summary>Quando cada lista foi baixada por último (listas.json). Propriedades com set: o JSON gerado não zera o que falta.</summary>
+/// <summary>Quando a lista foi baixada por último (listas.json). Propriedades com set: o JSON gerado não zera o que falta.</summary>
 public sealed class EstadoListas
 {
-    public DateTimeOffset? MbCompleta { get; set; }
+    /// <summary>Data em que o GitHub montou a lista que está no PC.</summary>
+    public DateTimeOffset? ListaGerada { get; set; }
 
-    public DateTimeOffset? MbRecente { get; set; }
-
-    public DateTimeOffset? TfCompleta { get; set; }
-
-    public DateTimeOffset? TfRecente { get; set; }
-
-    public DateTimeOffset? Certificados { get; set; }
+    /// <summary>Quando a lista completa foi baixada (as novidades só completam por 30 dias).</summary>
+    public DateTimeOffset? CompletaEm { get; set; }
 
     public DateTimeOffset? UltimaTentativa { get; set; }
 
     public DateTimeOffset? UltimoSucesso { get; set; }
 
     public string? UltimoErro { get; set; }
+
+    public bool SemInternet { get; set; }
 
     public bool ChaveRecusada { get; set; }
 }
@@ -187,31 +184,28 @@ public static class LeitoresAbuse
 }
 
 /// <summary>
-/// Baixa as listas do abuse.ch com a chave do usuário (uso pessoal, termos da abuse.ch): MalwareBazaar (hashes de vírus),
-/// ThreatFox (servidores de vírus e hashes) e os certificados usados por vírus. Lista completa só quando precisa (limite diário
-/// da fonte), novidades a cada atualização. Falha nunca apaga a lista anterior.
+/// Baixa a lista de vírus pronta que o GitHub monta todo dia a partir do abuse.ch (MalwareBazaar, ThreatFox e certificados).
+/// A chave do abuse.ch fica só no GitHub. Lista completa na primeira vez (e a cada 25 dias); nos outros dias, só as novidades.
+/// Falha nunca apaga a lista anterior.
 /// </summary>
 public sealed class AtualizadorListas : IDisposable
 {
     public const string FonteThreatFox = ColecaoBasesHashes.FonteThreatFox;
-    public static readonly TimeSpan IntervaloAutomatico = TimeSpan.FromHours(24);
-    private static readonly TimeSpan IdadeCompleta = TimeSpan.FromDays(7);
-    private static readonly TimeSpan JanelaRecente = TimeSpan.FromHours(44); // as "recentes" cobrem 48 h
+    public const string Tag = "listas";
+    private static readonly TimeSpan IdadeCompleta = TimeSpan.FromDays(25);
 
     private readonly string _pasta;
     private readonly ColecaoBasesHashes _bases;
-    private readonly HttpClient _http;
+    private readonly RepositorioVersoes _repo;
     private readonly IRelogio _relogio;
     private readonly SemaphoreSlim _uma = new(1, 1);
 
-    public AtualizadorListas(string pastaBases, ColecaoBasesHashes bases, HttpMessageHandler? handler = null, IRelogio? relogio = null)
+    public AtualizadorListas(string pastaBases, ColecaoBasesHashes bases, RepositorioVersoes repo, IRelogio? relogio = null)
     {
         _pasta = pastaBases;
         _bases = bases;
+        _repo = repo;
         _relogio = relogio ?? RelogioSistema.Instancia;
-        _http = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
-        _http.Timeout = TimeSpan.FromMinutes(20);
-        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("CataCarnica", "3"));
     }
 
     public ListaServidores Servidores { get; private set; } = ListaServidores.Vazia;
@@ -222,17 +216,13 @@ public sealed class AtualizadorListas : IDisposable
 
     public bool Atualizando { get; private set; }
 
+    public DateTimeOffset? AcessoExpiraEm => _repo.AcessoExpiraEm;
+
     private string ArquivoEstado => Path.Combine(_pasta, "listas.json");
 
     private string ArquivoServidores => Path.Combine(_pasta, "tf-servidores.txt");
 
     private string ArquivoCertificados => Path.Combine(_pasta, "mb-certificados.txt");
-
-    public static Uri UrlMalwareBazaar(string chave, string arquivo) => new($"https://mb-api.abuse.ch/v2/files/exports/{Uri.EscapeDataString(chave)}/{arquivo}");
-
-    public static Uri UrlThreatFox(string chave, string arquivo) => new($"https://threatfox-api.abuse.ch/v2/files/exports/{Uri.EscapeDataString(chave)}/{arquivo}");
-
-    public static string Mascarar(string texto, string chave) => string.IsNullOrEmpty(chave) ? texto : texto.Replace(chave, "****", StringComparison.Ordinal);
 
     public async Task CarregarAsync(CancellationToken ct = default)
     {
@@ -242,293 +232,182 @@ public sealed class AtualizadorListas : IDisposable
         Certificados = File.Exists(ArquivoCertificados) ? new ListaCertificados(await File.ReadAllLinesAsync(ArquivoCertificados, ct).ConfigureAwait(false)) : ListaCertificados.Vazia;
     }
 
-    /// <summary>Precisa atualizar sozinho? (uma vez por dia, ou nunca atualizou).</summary>
-    public bool Vencida(DateTimeOffset agora) => Estado.UltimaTentativa is not { } u || agora - u >= IntervaloAutomatico;
+    /// <summary>Hora de procurar lista nova? (a do GitHub muda uma vez por dia; depois de erro, tenta de hora em hora).</summary>
+    public bool Vencida(DateTimeOffset agora) =>
+        (Estado.UltimoSucesso is not { } s || agora - s >= TimeSpan.FromHours(12))
+        && (Estado.UltimaTentativa is not { } t || agora - t >= TimeSpan.FromMinutes(55) || Estado.UltimoErro is null);
 
-    public async Task<ResultadoAtualizacaoListas> AtualizarAsync(string chave, bool forcar, IProgress<string>? progresso, CancellationToken ct)
+    private bool TemBase(DateTimeOffset agora) =>
+        _bases.Estados(agora).Any(e => e.Fonte == ColecaoBasesHashes.FonteMalwareBazaar && e.Existe);
+
+    public async Task<ResultadoAtualizacaoListas> AtualizarAsync(bool forcar, IProgress<string>? progresso, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(chave))
-        {
-            return new(false, "Sem a chave do abuse.ch.");
-        }
-
-        chave = chave.Trim();
         if (!await _uma.WaitAsync(0, ct).ConfigureAwait(false))
         {
             return new(false, "Já estou atualizando a lista.");
         }
 
         Atualizando = true;
+        var agora = _relogio.Agora;
+        Estado.UltimaTentativa = agora;
+        ResultadoAtualizacaoListas r;
         try
         {
-            var agora = _relogio.Agora;
-            Estado.UltimaTentativa = agora;
-            var erros = new List<ResultadoAtualizacaoListas>();
-            var feitos = new List<string>();
-
-            // 1. MalwareBazaar
-            var mbExiste = _bases.Estados(agora).Any(e => e.Fonte == ColecaoBasesHashes.FonteMalwareBazaar && e.Existe);
-            var mbCompleta = !mbExiste || Estado.MbCompleta is not { } mc || agora - mc > IdadeCompleta || agora - (Estado.MbRecente ?? mc) > JanelaRecente;
-            if (mbCompleta && Estado.MbCompleta is { } jaHoje && jaHoje.UtcDateTime.Date == agora.UtcDateTime.Date)
-            {
-                mbCompleta = false; // a fonte limita a lista completa por dia
-            }
-
-            if (mbCompleta || forcar || Estado.MbRecente is not { } mr || agora - mr > TimeSpan.FromHours(1))
-            {
-                progresso?.Report("Atualizando a lista de vírus…");
-                var r = await BaixarAsync(UrlMalwareBazaar(chave, mbCompleta ? "full.csv.zip" : "recent.csv"), chave, ct).ConfigureAwait(false);
-                if (mbCompleta && r.Erro is { NaoAchou: true })
-                {
-                    mbCompleta = false; // sem a lista completa, pelo menos as novidades
-                    r = await BaixarAsync(UrlMalwareBazaar(chave, "recent.csv"), chave, ct).ConfigureAwait(false);
-                }
-
-                if (r.Arquivo is { } arq)
-                {
-                    try
-                    {
-                        var lista = LeitorListaHashes.LerArquivo(arq);
-                        _bases.Importar(ColecaoBasesHashes.FonteMalwareBazaar, lista, r.Data ?? agora, agora, substituir: mbCompleta && mbExiste);
-                        if (mbCompleta)
-                        {
-                            Estado.MbCompleta = agora;
-                        }
-
-                        Estado.MbRecente = agora;
-                        feitos.Add("vírus");
-                    }
-                    catch (FormatoBaseException ex)
-                    {
-                        erros.Add(new(false, "A lista de vírus veio com problema: " + ex.Message));
-                    }
-                    finally
-                    {
-                        Apagar(arq);
-                    }
-                }
-                else
-                {
-                    erros.Add(r.Erro!);
-                }
-            }
-
-            ct.ThrowIfCancellationRequested();
-            if (erros.Any(e => e.ChaveRecusada))
-            {
-                return Fechar(erros, feitos);
-            }
-
-            // 2. ThreatFox
-            var tfCompleta = Estado.TfCompleta is not { } tc || agora - tc > IdadeCompleta || agora - (Estado.TfRecente ?? tc) > JanelaRecente || Servidores.Quantidade == 0;
-            if (tfCompleta && Estado.TfCompleta is { } tfHoje && tfHoje.UtcDateTime.Date == agora.UtcDateTime.Date)
-            {
-                tfCompleta = false;
-            }
-
-            if (tfCompleta || forcar || Estado.TfRecente is not { } tr || agora - tr > TimeSpan.FromHours(1))
-            {
-                progresso?.Report("Atualizando os servidores de vírus…");
-                var r = await BaixarAsync(UrlThreatFox(chave, tfCompleta ? "full.csv.zip" : "recent.csv"), chave, ct).ConfigureAwait(false);
-                if (tfCompleta && r.Erro is { NaoAchou: true })
-                {
-                    tfCompleta = false;
-                    r = await BaixarAsync(UrlThreatFox(chave, "recent.csv"), chave, ct).ConfigureAwait(false);
-                }
-
-                if (r.Arquivo is { } arq)
-                {
-                    try
-                    {
-                        ListaThreatFox tf;
-                        using (var leitor = LeitoresAbuse.Abrir(arq, out var rec))
-                        {
-                            using (rec)
-                            {
-                                tf = LeitoresAbuse.LerThreatFox(leitor);
-                            }
-                        }
-
-                        if (tf.Hashes.Count > 0)
-                        {
-                            _bases.Importar(FonteThreatFox, new ListaHashesLida(tf.Hashes, tf.Hashes.Count, 0, 0), r.Data ?? agora, agora, substituir: false);
-                        }
-
-                        var servidores = tfCompleta ? tf.Servidores : Servidores.Itens.Concat(tf.Servidores).GroupBy(k => k.Key, StringComparer.OrdinalIgnoreCase).Select(g => g.Last());
-                        Servidores = new ListaServidores(servidores);
-                        await File.WriteAllLinesAsync(ArquivoServidores, Servidores.Itens.Select(k => k.Key + "\t" + k.Value), ct).ConfigureAwait(false);
-                        if (tfCompleta)
-                        {
-                            Estado.TfCompleta = agora;
-                        }
-
-                        Estado.TfRecente = agora;
-                        feitos.Add("servidores");
-                    }
-                    catch (Exception ex) when (ex is FormatoBaseException or InvalidDataException or IOException)
-                    {
-                        erros.Add(new(false, "A lista de servidores veio com problema: " + ex.Message));
-                    }
-                    finally
-                    {
-                        Apagar(arq);
-                    }
-                }
-                else
-                {
-                    erros.Add(r.Erro!);
-                }
-            }
-
-            // 3. Certificados (pequena, uma vez por dia)
-            if (forcar || Estado.Certificados is not { } cc || agora - cc > TimeSpan.FromHours(20))
-            {
-                progresso?.Report("Atualizando os certificados usados por vírus…");
-                var r = await BaixarAsync(UrlMalwareBazaar(chave, "cscb.csv"), chave, ct).ConfigureAwait(false);
-                if (r.Arquivo is { } arq)
-                {
-                    try
-                    {
-                        IReadOnlyList<string> certs;
-                        using (var leitor = LeitoresAbuse.Abrir(arq, out var rec))
-                        {
-                            using (rec)
-                            {
-                                certs = LeitoresAbuse.LerCertificados(leitor);
-                            }
-                        }
-
-                        if (certs.Count > 0)
-                        {
-                            Certificados = new ListaCertificados(certs);
-                            await File.WriteAllLinesAsync(ArquivoCertificados, Certificados.Valores, ct).ConfigureAwait(false);
-                            Estado.Certificados = agora;
-                            feitos.Add("certificados");
-                        }
-                    }
-                    catch (Exception ex) when (ex is FormatoBaseException or InvalidDataException or IOException)
-                    {
-                        erros.Add(new(false, "A lista de certificados veio com problema: " + ex.Message));
-                    }
-                    finally
-                    {
-                        Apagar(arq);
-                    }
-                }
-                else
-                {
-                    erros.Add(r.Erro!);
-                }
-            }
-
-            return Fechar(erros, feitos);
+            r = await AtualizarInternoAsync(forcar, agora, progresso, ct).ConfigureAwait(false);
         }
-        finally
+        catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.NotFound)
         {
-            await ArquivoAtomico.SalvarJsonAsync(ArquivoEstado, Estado, ProtecaoJsonContext.Default.EstadoListas, CancellationToken.None).ConfigureAwait(false);
-            Atualizando = false;
-            _uma.Release();
+            r = new(false, "O GitHub recusou o acesso do app à lista. Uma versão nova do app resolve.");
         }
-    }
-
-    private ResultadoAtualizacaoListas Fechar(List<ResultadoAtualizacaoListas> erros, List<string> feitos)
-    {
-        var recusada = erros.Any(e => e.ChaveRecusada);
-        Estado.ChaveRecusada = recusada;
-        if (erros.Count == 0)
+        catch (HttpRequestException)
         {
-            Estado.UltimoErro = null;
-            Estado.UltimoSucesso = _relogio.Agora;
-            return new(true, feitos.Count == 0 ? "As listas já estavam em dia." : "Listas atualizadas.");
-        }
-
-        var principal = erros.FirstOrDefault(e => e.ChaveRecusada) ?? erros.FirstOrDefault(e => e.SemInternet) ?? erros[0];
-        Estado.UltimoErro = principal.Mensagem;
-        if (feitos.Count > 0)
-        {
-            Estado.UltimoSucesso = _relogio.Agora;
-        }
-
-        return principal;
-    }
-
-    private sealed record Baixado(string? Arquivo, DateTimeOffset? Data, ResultadoAtualizacaoListas? Erro);
-
-    private async Task<Baixado> BaixarAsync(Uri url, string chave, CancellationToken ct)
-    {
-        var tmp = Path.Combine(_pasta, $"baixando-{Guid.NewGuid():N}.tmp");
-        try
-        {
-            using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            switch (resp.StatusCode)
-            {
-                case HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden:
-                    return new(null, null, new(false, "O abuse.ch recusou a chave.", ChaveRecusada: true));
-                case HttpStatusCode.TooManyRequests:
-                    return new(null, null, new(false, "O abuse.ch limitou os downloads de hoje. Tento de novo amanhã."));
-                case HttpStatusCode.NotFound:
-                    return new(null, null, new(false, "O abuse.ch não achou o arquivo da lista (o endereço pode ter mudado).", NaoAchou: true));
-            }
-
-            if (!resp.IsSuccessStatusCode)
-            {
-                return new(null, null, new(false, $"O abuse.ch respondeu {(int)resp.StatusCode}. Usando a lista anterior."));
-            }
-
-            var esperado = resp.Content.Headers.ContentLength;
-            long gravados;
-            await using (var origem = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-            await using (var destino = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.Asynchronous))
-            {
-                await origem.CopyToAsync(destino, 1 << 16, ct).ConfigureAwait(false);
-                gravados = destino.Length;
-            }
-
-            if (esperado is { } e && e != gravados)
-            {
-                Apagar(tmp);
-                return new(null, null, new(false, "O download da lista veio pela metade. Usando a lista anterior."));
-            }
-
-            return new(tmp, resp.Content.Headers.LastModified, null);
-        }
-        catch (HttpRequestException ex)
-        {
-            Apagar(tmp);
-            return new(null, null, new(false, "Sem internet: " + Mascarar(ex.Message, chave), SemInternet: true));
+            r = new(false, "Sem internet.", SemInternet: true);
         }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
-            Apagar(tmp);
-            return new(null, null, new(false, "O download da lista demorou demais.", SemInternet: true));
+            r = new(false, "O download da lista demorou demais.", SemInternet: true);
         }
-        catch
+        catch (Exception ex) when (ex is FormatoBaseException or InvalidDataException or IOException or System.Text.Json.JsonException)
         {
-            Apagar(tmp);
-            throw;
+            r = new(false, "A lista veio com problema: " + ex.Message);
         }
+        finally
+        {
+            Atualizando = false;
+            _uma.Release();
+        }
+
+        Estado.SemInternet = r.SemInternet;
+        Estado.UltimoErro = r.Sucesso ? null : r.Mensagem;
+        if (r.Sucesso)
+        {
+            Estado.UltimoSucesso = agora;
+        }
+
+        await ArquivoAtomico.SalvarJsonAsync(ArquivoEstado, Estado, ProtecaoJsonContext.Default.EstadoListas, CancellationToken.None).ConfigureAwait(false);
+        return r;
+    }
+
+    private async Task<ResultadoAtualizacaoListas> AtualizarInternoAsync(bool forcar, DateTimeOffset agora, IProgress<string>? progresso, CancellationToken ct)
+    {
+        var json = await _repo.ReleaseAsync("tags/" + Tag, ct).ConfigureAwait(false);
+        if (json is null)
+        {
+            return new(false, "A lista de vírus ainda não foi publicada.");
+        }
+
+        var anexos = new Dictionary<string, (Uri Url, long Tamanho)>(StringComparer.OrdinalIgnoreCase);
+        using (var doc = System.Text.Json.JsonDocument.Parse(json))
+        {
+            if (doc.RootElement.TryGetProperty("assets", out var a) && a.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var x in a.EnumerateArray())
+                {
+                    if (x.TryGetProperty("name", out var n) && n.GetString() is { } nome && LeitorVersao.UrlDoAnexo(x, _repo.Repositorio) is { } u)
+                    {
+                        anexos[nome] = (u, x.TryGetProperty("size", out var t) && t.TryGetInt64(out var tam) ? tam : 0);
+                    }
+                }
+            }
+        }
+
+        if (!anexos.TryGetValue("manifesto.json", out var man))
+        {
+            return new(false, "A lista de vírus publicada está incompleta.");
+        }
+
+        var (gerado, mbPublicados) = LerManifesto(await _repo.TextoAsync(man.Url, ct).ConfigureAwait(false));
+        var mbLocal = _bases.Estados(agora).FirstOrDefault(e => e.Fonte == ColecaoBasesHashes.FonteMalwareBazaar)?.Quantidade ?? 0;
+        // Completa: na primeira vez, a cada 25 dias, ou quando a lista do GitHub cresceu muito (ex.: ganhou a lista completa do abuse.ch).
+        var completa = !TemBase(agora) || Estado.CompletaEm is not { } c || agora - c > IdadeCompleta || mbPublicados > (mbLocal * 1.1) + 1000;
+        if (!forcar && !completa && gerado is not null && Estado.ListaGerada == gerado)
+        {
+            return new(true, "A lista já estava em dia.");
+        }
+
+        var arquivo = completa ? "listas.zip" : "novidades.zip";
+        if (!anexos.TryGetValue(arquivo, out var pacote))
+        {
+            return new(false, "A lista de vírus publicada está incompleta.");
+        }
+
+        progresso?.Report(completa ? "Baixando a lista de vírus completa…" : "Baixando as novidades da lista de vírus…");
+        var tmp = Path.Combine(_pasta, $"baixando-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            var zip = Path.Combine(tmp, arquivo);
+            await _repo.BaixarAsync(pacote.Url, zip, pacote.Tamanho, null, ct).ConfigureAwait(false);
+            ZipFile.ExtractToDirectory(zip, tmp);
+            progresso?.Report("Instalando a lista de vírus…");
+            if (completa)
+            {
+                _bases.Substituir(ColecaoBasesHashes.FonteMalwareBazaar, Path.Combine(tmp, "mb-sha256.ccb"));
+                _bases.Substituir(FonteThreatFox, Path.Combine(tmp, "tf-sha256.ccb"));
+                Estado.CompletaEm = agora;
+            }
+            else
+            {
+                Mesclar(ColecaoBasesHashes.FonteMalwareBazaar, Path.Combine(tmp, "mb-novos.txt"), gerado ?? agora, agora);
+                Mesclar(FonteThreatFox, Path.Combine(tmp, "tf-novos.txt"), gerado ?? agora, agora);
+            }
+
+            var serv = Path.Combine(tmp, "tf-servidores.txt");
+            if (File.Exists(serv))
+            {
+                Servidores = LerServidores(await File.ReadAllLinesAsync(serv, ct).ConfigureAwait(false));
+                File.Copy(serv, ArquivoServidores, overwrite: true);
+            }
+
+            var certs = Path.Combine(tmp, "mb-certificados.txt");
+            if (File.Exists(certs))
+            {
+                Certificados = new ListaCertificados(await File.ReadAllLinesAsync(certs, ct).ConfigureAwait(false));
+                File.Copy(certs, ArquivoCertificados, overwrite: true);
+            }
+
+            Estado.ListaGerada = gerado;
+            return new(true, "Lista atualizada.");
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(tmp, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    private void Mesclar(string fonte, string arquivo, DateTimeOffset dataFonte, DateTimeOffset agora)
+    {
+        if (!File.Exists(arquivo))
+        {
+            return;
+        }
+
+        var lista = LeitorListaHashes.LerArquivo(arquivo);
+        if (lista.LinhasValidas > 0)
+        {
+            _bases.Importar(fonte, lista, dataFonte, agora, substituir: false);
+        }
+    }
+
+    private static (DateTimeOffset? Gerado, long Mb) LerManifesto(string manifesto)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(manifesto);
+        var r = doc.RootElement;
+        return (r.TryGetProperty("gerado", out var g) && g.TryGetDateTimeOffset(out var d) ? d : null,
+                r.TryGetProperty("mb", out var m) && m.TryGetInt64(out var n) ? n : 0);
     }
 
     private static ListaServidores LerServidores(IEnumerable<string> linhas) =>
         new(linhas.Select(l => l.Split('\t')).Where(p => p[0].Length > 0).Select(p => new KeyValuePair<string, string>(p[0], p.Length > 1 ? p[1] : string.Empty)));
 
-    private static void Apagar(string caminho)
-    {
-        try
-        {
-            File.Delete(caminho);
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
-    }
-
-    public void Dispose()
-    {
-        _http.Dispose();
-        _uma.Dispose();
-    }
+    public void Dispose() => _uma.Dispose();
 }

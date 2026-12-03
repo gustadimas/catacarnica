@@ -9,7 +9,16 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SelfContained>false</SelfContained>
+    <!-- Ícone perto do relógio (NotifyIcon); os usings globais do Windows Forms ficam de fora para não brigar com o WPF. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- O DPI é do WPF (app.manifest); o aviso do Windows Forms não se aplica. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <DefineConstants Condition="'$(PublishSingleFile)' == 'true' And '$(CcExeUnico)' == 'true'">$(DefineConstants);EXE_UNICO</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CataCarnica.Core\CataCarnica.Core.csproj" />
     <ProjectReference Include="..\CataCarnica.Windows\CataCarnica.Windows.csproj" />
