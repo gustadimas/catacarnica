@@ -42,9 +42,10 @@ public sealed partial class LinhaProgramaVM(LinhaPrograma l, bool aberto) : Obse
     public bool EhBom => Linha.Selo is SeloPrograma.Confiavel or SeloPrograma.DoWindows;
 
     /// <summary>Programas do Windows nunca têm "Fechar" (fechar um deles pode travar o PC).</summary>
-    public bool PodeFechar => Aberto && Linha.Selo is not (SeloPrograma.DoWindows or SeloPrograma.Confiavel);
+    public bool PodeFechar => Aberto && !Linha.Protegido && Linha.Selo is not (SeloPrograma.DoWindows or SeloPrograma.Confiavel);
 
-    public bool PodeTirar => !Aberto && Linha.Selo != SeloPrograma.DoWindows;
+    /// <summary>Antitrapaça nunca sai da inicialização por aqui (pedido do Dev, 03/12: o app não mexe neles).</summary>
+    public bool PodeTirar => !Aberto && !Linha.Protegido && Linha.Selo != SeloPrograma.DoWindows;
 
     public bool PodeIgnorar => Linha.Selo is SeloPrograma.Suspeito or SeloPrograma.Desconhecido;
 

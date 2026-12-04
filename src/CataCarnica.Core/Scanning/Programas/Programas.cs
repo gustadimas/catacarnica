@@ -486,7 +486,7 @@ public sealed class AnalisadorProgramas(AmbientePastas pastas, ListaServidores s
             var caminho = g.Key;
             var a = analisar(caminho);
             var chave = ChavePrograma(a?.Sha256, caminho);
-            if (ignorado(chave))
+            if (ignorado(chave) || EhAntitrapaca(caminho, a))
             {
                 continue;
             }
@@ -566,6 +566,11 @@ public sealed class AnalisadorProgramas(AmbientePastas pastas, ListaServidores s
 
             var alvo = i.Exe;
             var a = alvo is null ? null : analisar(alvo);
+            if (alvo is not null && EhAntitrapaca(alvo, a))
+            {
+                continue;
+            }
+
             if (a?.Sha256 is { } sha)
             {
                 detalhes.Add("SHA-256: " + sha);
@@ -601,6 +606,10 @@ public sealed class AnalisadorProgramas(AmbientePastas pastas, ListaServidores s
 
         return saida;
     }
+
+    /// <summary>Antitrapaça assinado pela empresa dele: nunca vira aviso (docs/research/antitrapacas.md).</summary>
+    public static bool EhAntitrapaca(string caminho, AnaliseExe? a) =>
+        a is { Assinatura: EstadoAssinatura.Valida } && Antitrapacas.De(caminho, true, a.Signatario) is not null;
 
     public IReadOnlyList<AchadoPrograma> Instalados(IReadOnlyList<ProgramaInstalado> programas)
     {

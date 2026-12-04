@@ -160,6 +160,58 @@ public class ProgramasNoPcTests
     [InlineData("steam.exe", null)]
     public void Antitrapacas_conhecidos(string nome, string? jogo) => Assert.Equal(jogo, InventarioProgramas.AntiTrapaca(nome));
 
+    // ---------------- Antitrapaças: o app não mexe ----------------
+    [Theory]
+    [InlineData(@"C:\Program Files\Riot Vanguard\vgc.exe", "Riot Games, Inc.", "Riot Vanguard")]
+    [InlineData(@"C:\Program Files\FACEIT AC\faceitservice.exe", "FACEIT LIMITED", "FACEIT")]
+    [InlineData(@"C:\Program Files (x86)\Gamers Club Anti-Cheat\GCAC.exe", "Gamers Club Ltda", "Gamers Club")]
+    [InlineData(@"C:\Program Files (x86)\EasyAntiCheat\EasyAntiCheat.exe", "Epic Games Inc.", "Easy Anti-Cheat")]
+    [InlineData(@"C:\Program Files (x86)\Common Files\BattlEye\BEService.exe", "BattlEye Innovations e.K.", "BattlEye")]
+    public void Antitrapaca_assinado_pela_empresa_e_reconhecido(string caminho, string quem, string nome) =>
+        Assert.Equal(nome, Antitrapacas.De(caminho, true, quem)?.Nome);
+
+    [Fact]
+    public void Mesmo_nome_sem_a_assinatura_certa_continua_sendo_verificado()
+    {
+        Assert.Null(Antitrapacas.De(@"C:\Users\Dev\AppData\Roaming\vgc.exe", true, "Empresa Qualquer Ltda"));
+        Assert.Null(Antitrapacas.De(@"C:\Program Files\Riot Vanguard\vgc.exe", false, null));
+        Assert.Null(Antitrapacas.De(@"C:\Program Files\Steam\steam.exe", true, "Valve Corp."));
+    }
+
+    [Theory]
+    [InlineData("vgc", true)]
+    [InlineData("FACEIT.exe", true)]
+    [InlineData("GCAC", true)]
+    [InlineData("steamwebhelper", true)]
+    [InlineData("RiotClientServices", true)]
+    [InlineData("EpicGamesLauncher", true)]
+    [InlineData("chrome", false)]
+    [InlineData("obs64", false)]
+    public void Modo_partida_nunca_fecha_antitrapaca_nem_quem_abre_os_jogos(string processo, bool nunca) =>
+        Assert.Equal(nunca, Antitrapacas.NuncaFechar(processo));
+
+    [Fact]
+    public void Antitrapaca_nao_vira_achado_e_fica_protegido_na_tela()
+    {
+        const string vgc = @"C:\Program Files\Riot Vanguard\vgc.exe";
+        const string gc = @"C:\Users\Dev\AppData\Local\Programs\gamers-club-anti-cheat\GCAC.exe";
+        var analises = new Dictionary<string, AnaliseExe>
+        {
+            [vgc] = Exe(vgc, EstadoAssinatura.Valida, "Riot Games, Inc.", EstadoItem.DeteccaoLocal), // mesmo se uma lista acusar
+            [gc] = Exe(gc, EstadoAssinatura.Valida, "Gamers Club Ltda"),
+        };
+        var processos = new List<ProcessoAberto> { new(1, "vgc", vgc, false, 0, []), new(2, "GCAC", gc, false, 40, []) };
+        Assert.Empty(Analisador().Processos(processos, c => analises.GetValueOrDefault(c)));
+        var itens = new List<ItemInicializacao> { new("servico|vgc", TipoInicializacao.Servico, "vgc", vgc, vgc, "vgc", null, true) };
+        Assert.Empty(Analisador().Inicializacao(itens, c => analises.GetValueOrDefault(c)));
+
+        var linhas = InventarioProgramas.Abertos(processos, Analisador(), c => analises.GetValueOrDefault(c), _ => null, Pastas, _ => false);
+        Assert.All(linhas, l => Assert.True(l.Protegido));
+        Assert.All(linhas, l => Assert.Equal(SeloPrograma.Confiavel, l.Selo));
+        Assert.Contains("Antitrapaça (Gamers Club)", Assert.Single(linhas, l => l.Caminho == gc).Frase, StringComparison.Ordinal);
+        Assert.True(InventarioProgramas.Inicializacao(itens, Analisador(), c => analises.GetValueOrDefault(c), _ => null, Pastas, _ => false)[0].Protegido);
+    }
+
     // ---------------- Travamentos (Início) ----------------
     [Fact]
     public void Uma_tela_azul_com_varios_eventos_conta_uma_vez()

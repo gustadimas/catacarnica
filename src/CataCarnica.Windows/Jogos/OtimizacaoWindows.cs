@@ -277,7 +277,7 @@ public static class ColetorJogo
             {
                 try
                 {
-                    if (p.SessionId == 0 || Ignorar.Contains(p.ProcessName))
+                    if (p.SessionId == 0 || Ignorar.Contains(p.ProcessName) || CataCarnica.Core.Scanning.Programas.Antitrapacas.NuncaFechar(p.ProcessName))
                     {
                         continue;
                     }

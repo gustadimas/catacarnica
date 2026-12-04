@@ -128,6 +128,11 @@ public sealed class VigiaTempoReal : IDisposable
                 continue;
             }
 
+            if (AnalisadorProgramas.EhAntitrapaca(caminho, _verificacao.Analisar(caminho, CancellationToken.None)))
+            {
+                continue;
+            }
+
             var familia = servidores.Procurar(remoto);
             var nome = Path.GetFileName(caminho);
             var achado = new AchadoPrograma(TipoAlvo.ProgramaAberto, AnalisadorProgramas.ChavePrograma(null, caminho), nome, AmbientePastas.DoSistema().Onde(caminho),

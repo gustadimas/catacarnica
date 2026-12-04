@@ -229,9 +229,7 @@ button.texto { white-space: nowrap; }
 button.aba-sel { background: var(--sel); border-color: var(--acento); color: var(--texto); }
 #programas ~ .quadro .lista, #programas .lista { container-type: inline-size; }
 @container (max-width: 600px) { .item { grid-template-columns: 1fr; } .item .botoes { justify-content: flex-start; } }
-/* --- v5: antitrapaças (03/12) --- */
-#antitrapacas + .quadro .item:not(.marcavel) .linha-jogo { flex-wrap: wrap; }
-#antitrapacas + .quadro .item:not(.marcavel) .linha-jogo .t { white-space: normal; }
+
 </style>
 </head>
 <body>
@@ -242,7 +240,6 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
   <p>Desenho feito com as skills craft, humanizer e revenue-centric-design, a partir do brief aprovado. São 4 áreas, com um botão principal em cada tela. Cada tela aparece com os estados que você aprovou. Nada foi mudado no app ainda.</p>
   <ul class="indice">
     <li><a href="#inicio">1 · Início</a></li>
-    <li><a href="#antitrapacas">Novo · Antitrapaças (FACEIT, Gamers Club…)</a></li>
     <li><a href="#programas">Programas no PC, Início, registro</a></li>
     <li><a href="#protecao3">Novo · Proteção 3 (lista pronta, bandeja)</a></li>
     <li><a href="#protecao2">Proteção com programas (antes)</a></li>
@@ -301,71 +298,6 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
   <div class="folha">
     <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto atencao"></span>O antivírus do Windows está desligado.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Antivírus do Windows desligado</figcaption></figure>
     <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto neutro"></span>Não deu para ver o estado do antivírus do Windows.<button class="texto">Abrir Segurança do Windows</button></div></div><figcaption>Não deu para ler (nunca mostrado como "desligado")</figcaption></figure>
-  </div>
-</section>
-
-<!-- ================= NOVO · 03/12: antitrapaças (FACEIT, Gamers Club, Vanguard…) ================= -->
-<section class="quadro" id="antitrapacas">
-  <div class="legenda"><b>Otimizar PC · Antitrapaças dos seus jogos</b><span>O app só lê e explica; nunca desliga o que um jogo exige. Fica antes de "No PC todo"</span></div>
-  <div class="janela" data-ativo="pc">
-    <main class="tela">
-      <h2>Otimizar o PC</h2>
-      <div class="grupo-titulo"><h3>Antitrapaças dos seus jogos</h3><span class="mudo">O CataCarniça nunca desliga nada disto</span></div>
-      <div class="lista">
-        <div class="item"><div><span class="linha-jogo"><span class="t">FACEIT</span><span class="chip neutro-c">Counter-Strike 2</span></span></div><span class="linha-estado"><span class="ponto atencao"></span>falta 1 coisa</span></div>
-        <div class="item"><div><span class="linha-jogo"><span class="t">Gamers Club</span><span class="chip neutro-c">Counter-Strike 2</span></span></div><span class="linha-estado"><span class="ponto atencao"></span>falta 1 coisa</span></div>
-        <div class="item"><div><span class="linha-jogo"><span class="t">Riot Vanguard</span><span class="chip neutro-c">VALORANT, League of Legends</span></span></div><span class="linha-estado"><span class="ponto ok"></span>tudo certo</span></div>
-        <div class="item"><div><span class="linha-jogo"><span class="t">EA Javelin</span><span class="chip neutro-c">Battlefield 6</span></span></div><span class="linha-estado"><span class="ponto ok"></span>tudo certo</span></div>
-        <div class="item"><div><span class="linha-jogo"><span class="t">ACE</span><span class="chip neutro-c">Delta Force</span></span></div><span class="linha-estado"><span class="ponto atencao"></span>pede o contrário da FACEIT</span></div>
-        <div class="recolhido"><span class="linha-estado"><span class="ponto neutro"></span>Easy Anti-Cheat (Fortnite) e BattlEye (Rainbow Six Siege X): sem exigência do Windows</span></div>
-      </div>
-      <div class="lista">
-        <div class="subcat">Você faz</div>
-        <div class="item">
-          <div><span class="linha-jogo"><span class="t">Integridade de Memória</span><span class="chip atencao">desligada</span></span>
-            <span class="frase">A FACEIT e a Gamers Club podem exigir para entrar na partida. Como você joga nas duas, deixe ligada (vale depois de reiniciar). Foi o CataCarniça que desligou em 01/12; o "Desfazer tudo" também religa.</span>
-            <span class="onde">Pedem: FACEIT, Gamers Club, Vanguard (algumas contas)</span></div>
-          <div class="botoes"><button>Abrir Isolamento de núcleo</button><button class="texto">Por quê?</button></div>
-        </div>
-        <div class="item">
-          <div><span class="linha-jogo"><span class="t">Delta Force pede o contrário</span><span class="chip atencao">escolha antes de jogar</span></span>
-            <span class="frase">O ACE do Delta Force às vezes pede a Integridade de Memória desligada; a FACEIT e a Gamers Club pedem ligada. Não dá para ter os dois ao mesmo tempo, e o app não troca sozinho.</span></div>
-          <div class="botoes"><button class="texto">Por quê?</button></div>
-        </div>
-        <div class="recolhido"><span><b>Já está certo (5)</b><br><span class="mudo">TPM 2.0, Secure Boot, isolamento de núcleo, proteção de memória e Windows 11.</span></span><button class="texto">Mostrar</button></div>
-      </div>
-      <div class="grupo-titulo"><h3>No PC todo</h3></div>
-      <p class="mudo">(itens de otimização como hoje; a Integridade de Memória saiu de "Dá para corrigir")</p>
-    </main>
-  </div>
-</section>
-
-<section class="quadro">
-  <div class="legenda"><b>Antitrapaças · folha de estados</b><span>Só a parte que muda</span></div>
-  <div class="folha">
-    <h4>Grupo "Antitrapaças dos seus jogos"</h4>
-    <figure><div class="lista"><div class="item"><div><span class="linha-estado"><span class="ponto ok"></span>Seus antitrapaças têm tudo o que pedem.</span></div></div></div><figcaption>Tudo certo: uma linha verde; as exigências ficam em "Já está certo" (fechado)</figcaption></figure>
-    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">Secure Boot</span><span class="chip atencao">desligado</span></span><span class="frase">Pedem: FACEIT, Gamers Club, Vanguard. O disco do Windows está em MBR: ligar direto na BIOS pode impedir o Windows de abrir. Primeiro converta o disco.</span><span class="onde">É na BIOS; o app não mexe nela, só explica</span></div><div class="botoes"><button>Ver passo a passo</button></div></div></div><figcaption>Falta algo da BIOS, com o cuidado do disco em MBR</figcaption></figure>
-    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">Proteção de memória (IOMMU)</span><span class="chip neutro-c">pode ser pedida</span></span><span class="frase">Desligada. A FACEIT e a Gamers Club pedem em fases; como você joga nas duas, vale ligar SVM e AMD-Vi na BIOS.</span></div><div class="botoes"><button>Ver passo a passo</button></div></div></div><figcaption>"Pode exigir" (em fases ou em algumas contas): recomendado ligar</figcaption></figure>
-    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">Windows 11</span><span class="chip neutro-c">a partir de 14/10/2026</span></span><span class="frase">Este PC está no Windows 10. A FACEIT exige Windows 11 a partir de 14/10/2026.</span></div><div class="botoes"><button class="texto">Por quê?</button></div></div></div><figcaption>Exigência com data: antes dela, aviso cinza; depois, "falta"</figcaption></figure>
-    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">Integridade de Memória</span><span class="chip atencao">não liga</span></span><span class="frase">O driver xhunter1.sys (XIGNCODE3, de um jogo antigo) não deixa o Windows ligar. Desinstalar esse jogo costuma resolver.</span></div><div class="botoes"><button>Abrir Isolamento de núcleo</button></div></div></div><figcaption>Um driver antigo impede ligar</figcaption></figure>
-    <figure><div class="lista"><div class="item"><div><span class="nome">Proteção de memória (IOMMU)</span><span class="frase">Não deu para ver.</span></div><span class="chip neutro-c">não deu para ver</span></div></div><figcaption>Não deu para ler uma exigência: cinza, só naquela linha</figcaption></figure>
-    <figure><div class="lista">
-        <div class="item"><div><span class="nome">TPM 2.0</span><span class="frase">Ligado (fTPM do processador AMD).</span><span class="onde">Pedem: FACEIT, Gamers Club, Vanguard, Battlefield 6</span></div><span class="chip ok-c">ok</span></div>
-        <div class="item"><div><span class="nome">Windows 11</span><span class="frase">Windows 11 24H2.</span><span class="onde">A FACEIT exige a partir de 14/10/2026</span></div><span class="chip ok-c">ok</span></div>
-      </div><figcaption>"Já está certo" aberto (Mostrar): cada exigência diz quem pede</figcaption></figure>
-    <figure><div class="cartao"><ul class="passos"><li><span class="m feito">✓</span>Monitor, placa de vídeo e energia</li><li><span class="m agora">⟳</span>Antitrapaças dos seus jogos</li><li><span class="m depois">○</span>Sistema</li></ul></div><figcaption>Verificando: um passo novo na lista que já existe</figcaption></figure>
-    <figure><div class="lista"><div class="item"><div><span class="nome">Integridade de Memória</span><span class="frase">Ligada. Protege o Windows contra drivers maliciosos; alguns jogos rodam um pouco mais lentos com ela. O app não desliga.</span></div><span class="chip neutro-c">só mostra</span></div></div><figcaption>Nenhum antitrapaça achado: o grupo some, e a Integridade de Memória vira só informação em "No PC todo"</figcaption></figure>
-
-    <h4>Outras telas</h4>
-    <figure><div class="lista">
-      <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Counter-Strike 2</span><span class="chip neutro-c">Steam</span><span class="chip atencao">FACEIT, Gamers Club · falta 1</span></span></div><span></span></div>
-      <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">VALORANT</span><span class="chip neutro-c">Riot</span><span class="chip ok-c">Vanguard · tudo certo</span></span></div><span></span></div>
-      <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Tom Clancy's Rainbow Six® Siege X — Year 10 Season 4 Edition</span><span class="chip neutro-c">Ubisoft</span></span></div><span></span></div>
-    </div><figcaption>Otimizar jogos: etiqueta do antitrapaça na linha do jogo; o clique leva ao grupo. Sem exigência (BattlEye): sem etiqueta</figcaption></figure>
-    <figure><div class="cartao estado"><div class="linha-estado"><span class="ponto atencao"></span>A FACEIT e a Gamers Club pedem a Integridade de Memória ligada.<button class="texto">Ver</button></div></div><figcaption>Início: só aparece quando falta algo exigido (o "pode ser pedido" não aparece aqui)</figcaption></figure>
-    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">FACEIT Anti-Cheat</span><span class="chip ok-c">Antitrapaça · Confiável</span></span><span class="frase">Antitrapaça da FACEIT (CS2) · FACEIT Ltd · assinado. Tirar da inicialização impede as partidas da FACEIT.</span><span class="onde">Serviço do Windows</span></div><div class="botoes"><button class="texto">Por quê?</button></div></div></div><figcaption>Programas no PC e Proteção: antitrapaça nunca vira suspeito nem "pôr de lado"; sem "Fechar"</figcaption></figure>
-    <figure><div class="cartao"><div class="chave"><span class="trilho"></span><b>Modo partida</b></div><p class="mudo" style="margin-top:6px">Fecho os programas pesados pelo X quando um jogo marcado abre. Nunca fecho antitrapaças nem o que abre os jogos (Riot Client, FACEIT, Gamers Club, Steam, EA app, Battle.net, Epic, Ubisoft).</p></div><figcaption>Modo partida: a regra escrita no próprio cartão</figcaption></figure>
   </div>
 </section>
 

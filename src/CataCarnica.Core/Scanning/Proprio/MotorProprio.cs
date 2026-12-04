@@ -286,6 +286,12 @@ public sealed class MotorProprio : IMotorVarredura
             {
                 return Item(caminho, EstadoItem.SemDeteccaoLocal, "Arquivo da Microsoft com assinatura válida.", null, hex, achados);
             }
+
+            // Antitrapaça de jogo (Vanguard, FACEIT, Gamers Club…) assinado pela própria empresa: o app não mexe (pedido do Dev, 03/12).
+            if (assinatura.Estado == EstadoAssinatura.Valida && Programas.Antitrapacas.De(caminho, true, assinatura.Signatario) is { } ac)
+            {
+                return Item(caminho, EstadoItem.SemDeteccaoLocal, $"Antitrapaça ({ac.Nome}) com assinatura válida: o app não mexe nele.", null, hex, achados);
+            }
         }
 
         // 3. Regras (passagem bruta) + conteúdos derivados

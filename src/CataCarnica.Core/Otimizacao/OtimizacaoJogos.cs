@@ -284,6 +284,7 @@ public sealed class OtimizadorJogos
     internal const string NomeGlobalDx = "DirectXUserGlobalSettings";
     internal const string ChaveGameDvr = @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
     internal const string ChaveHags = @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
+    /// <summary>Só para desfazer o que versões antigas mudaram; o app não desliga mais a Integridade de Memória.</summary>
     internal const string ChaveHvci = @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
     internal const string ChaveVersao = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
     internal const string ChaveEfeitos = @"Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects";
@@ -336,7 +337,7 @@ public sealed class OtimizadorJogos
         Seguro(itens, "visual", "Efeitos visuais do Windows", Efeitos);
         itens.Add(Cabo(foto));
         itens.Add(Ram(foto));
-        Seguro(itens, "hvci", "Integridade de Memória", Hvci);
+        // Integridade de Memória: o app não mexe mais (FACEIT, Gamers Club e Vanguard podem exigir; pedido do Dev, 03/12).
         itens.Add(Driver(foto));
         itens.Add(Pesados(foto));
         itens.RemoveAll(i => i.Id.Length == 0);
@@ -507,22 +508,6 @@ public sealed class OtimizadorJogos
                 "Escolha o Perfil 1, salve com F10 e confirme.",
                 "Volte aqui e verifique de novo.",
             ]);
-    }
-
-    private ItemJogo Hvci()
-    {
-        const string titulo = "Integridade de Memória";
-        if (_reg.Ler(Colmeia.Maquina, ChaveHvci, "Enabled")?.ComoDword != 1)
-        {
-            return new("hvci", GrupoItem.Certo, titulo, "Desligada: melhor para jogos, com menos proteção.");
-        }
-
-        return _reg.Ler(Colmeia.Maquina, ChaveHvci, "Locked")?.ComoDword == 1
-            ? new("hvci", GrupoItem.VoceFaz, titulo, "Ligada e travada pela BIOS (UEFI); o Windows não deixa programas desligarem. A Microsoft diz que pode pesar em alguns jogos.",
-                RotasWindows.IsolamentoNucleo, "Abrir Isolamento de núcleo")
-            : new("hvci", GrupoItem.Corrigir, titulo,
-                "Ligada. A Microsoft diz que pode pesar em alguns jogos. Desligar deixa o PC menos protegido contra ataques ao Windows; dá para religar no Desfazer.",
-                PedeReiniciar: true, PedeAdmin: true, ReduzProtecao: true);
     }
 
     private ItemJogo Driver(FotoJogo foto)
@@ -783,8 +768,6 @@ public sealed class OtimizadorJogos
                 return [GravarRegistro(item.Id, Colmeia.Usuario, ChaveGameDvr, "HistoricalCaptureEnabled", ValorRegistro.DeDword(0))];
             case "hags":
                 return [GravarRegistro(item.Id, Colmeia.Maquina, ChaveHags, "HwSchMode", ValorRegistro.DeDword(2))];
-            case "hvci":
-                return [GravarRegistro(item.Id, Colmeia.Maquina, ChaveHvci, "Enabled", ValorRegistro.DeDword(0))];
             case "pesados" when _programas is not null:
             {
                 var processos = foto.Pesados.Select(p => p.Processo).Where(p => p.Length > 0).ToList();

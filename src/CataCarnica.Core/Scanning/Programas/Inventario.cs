@@ -43,6 +43,9 @@ public sealed record LinhaPrograma(string Chave, string Nome, SeloPrograma Selo,
     public bool Fraco { get; init; }
 
     public bool NomeDoWindows { get; init; }
+
+    /// <summary>Antitrapaça ou programa que abre os jogos: a tela não oferece Fechar nem Tirar da inicialização.</summary>
+    public bool Protegido { get; init; }
 }
 
 /// <summary>
@@ -160,6 +163,7 @@ public static class InventarioProgramas
                 Ignorado = ign,
                 Fraco = fraco,
                 NomeDoWindows = NomesDoWindows.EhNomeDoWindows(exe),
+                Protegido = AnalisadorProgramas.EhAntitrapaca(caminho, a) || Antitrapacas.NuncaFechar(exe),
             });
         }
 
@@ -231,6 +235,7 @@ public static class InventarioProgramas
                 AntiTrapacaDe = jogo,
                 Ignorado = ign,
                 Fraco = fraco,
+                Protegido = i.Exe is not null && AnalisadorProgramas.EhAntitrapaca(i.Exe, a),
             });
         }
 
@@ -262,6 +267,11 @@ public static class InventarioProgramas
         if (a is null)
         {
             return (SeloPrograma.Desconhecido, "Não deu para ler o arquivo.", false);
+        }
+
+        if (AnalisadorProgramas.EhAntitrapaca(caminho, a))
+        {
+            return (SeloPrograma.Confiavel, Juntar($"Antitrapaça ({Antitrapacas.De(caminho, true, a.Signatario)!.Nome})", a.Signatario, "assinado") + " O app não mexe nele.", false);
         }
 
         if (DoWindows(caminho, a, pastas))

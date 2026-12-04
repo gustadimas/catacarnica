@@ -374,25 +374,23 @@ public sealed class OtimizacaoJogosTests
     }
 
     [Fact]
-    public async Task IntegridadeDeMemoria_VemDesmarcada_DesligaEReligaNoDesfazer_TravadaViraVoceFaz()
+    public async Task IntegridadeDeMemoria_NaoApareceNemDesliga_MasODesfazerAntigoReliga()
     {
+        // FACEIT, Gamers Club e Vanguard podem exigir: o app não mexe mais (03/12).
         _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled", ValorRegistro.DeDword(1));
         var o = Novo();
         var ct = TestContext.Current.CancellationToken;
         var v = await o.VerificarAsync(Foto(), ct);
-        var hvci = Item(v, "hvci");
-        Assert.Equal(GrupoItem.Corrigir, hvci.Grupo);
-        Assert.False(hvci.MarcadoPorPadrao);
-        Assert.True(hvci.PedeReiniciar);
-
-        var diario = new DiarioOtimizacao([]);
-        await o.AplicarAsync(["hvci"], Foto(), diario, null, ct);
-        Assert.Equal(0, _reg.Ler(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled")!.ComoDword);
-        await o.DesfazerTudoAsync(diario, ct);
+        Assert.DoesNotContain(v.Itens, i => i.Id == "hvci");
+        await o.AplicarAsync(["hvci"], Foto(), new DiarioOtimizacao([]), null, ct);
         Assert.Equal(1, _reg.Ler(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled")!.ComoDword);
 
-        _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Locked", ValorRegistro.DeDword(1));
-        Assert.Equal(GrupoItem.VoceFaz, Item(await o.VerificarAsync(Foto(), ct), "hvci").Grupo);
+        // Diário de uma versão antiga que desligou: o "Desfazer tudo" ainda religa.
+        _reg.Por(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled", ValorRegistro.DeDword(0));
+        var antigo = new DiarioOtimizacao([new MudancaFeita("hvci", TipoMudanca.Registro, OtimizadorJogos.AlvoRegistro(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled"),
+            ValorRegistro.DeDword(1).Serializar(), ValorRegistro.DeDword(0).Serializar(), DateTimeOffset.Now)]);
+        await o.DesfazerTudoAsync(antigo, ct);
+        Assert.Equal(1, _reg.Ler(Colmeia.Maquina, OtimizadorJogos.ChaveHvci, "Enabled")!.ComoDword);
     }
 
     [Fact]

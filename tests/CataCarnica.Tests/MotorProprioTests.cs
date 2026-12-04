@@ -376,6 +376,11 @@ public sealed class MotorProprioTests : IDisposable
         public ResultadoAssinatura Verificar(string caminho) => new(EstadoAssinatura.Valida, "Microsoft Windows", "Válida");
     }
 
+    private sealed class AssinaturaRiot : IVerificadorAssinatura
+    {
+        public ResultadoAssinatura Verificar(string caminho) => new(EstadoAssinatura.Valida, "Riot Games, Inc.", "Válida");
+    }
+
     private sealed class AssinaturaFixa(EstadoAssinatura e) : IVerificadorAssinatura
     {
         public ResultadoAssinatura Verificar(string caminho) => new(e, e == EstadoAssinatura.Valida ? "Fornecedor Teste" : null, e.ToString());
@@ -439,6 +444,16 @@ public sealed class MotorProprioTests : IDisposable
         Assert.True(CataCarnica.Core.Simples.VerificacaoCompleta.Ignorar(@"C:\Windows\WinSxS\amd64_x\cmstp.exe", null));
         Assert.True(CataCarnica.Core.Simples.VerificacaoCompleta.Ignorar(@"C:\Windows\System32\config\SAM", null));
         Assert.False(CataCarnica.Core.Simples.VerificacaoCompleta.Ignorar(@"C:\Windows\System32\cmstp.exe", null));
+
+        // Antitrapaça assinado pela empresa dele (aqui, na lista e com cara de suspeito): o app não mexe (03/12)
+        var pastaVanguard = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(tranquilo)!, "Riot Vanguard")).FullName;
+        var vgcListado = Path.Combine(pastaVanguard, "vgc.exe");
+        File.Copy(tranquilo, vgcListado, true);
+        var vgcSuspeito = Path.Combine(pastaVanguard, "vgk.sys");
+        File.Copy(suspeito, vgcSuspeito, true);
+        var riot = new MotorProprio(PacoteRegras.Embutido(), bases, new AssinaturaRiot(), null);
+        Assert.Equal(EstadoItem.SemDeteccaoLocal, riot.Analisar(vgcListado, CancellationToken.None).Estado);
+        Assert.Contains("Antitrapaça (Riot Vanguard)", riot.Analisar(vgcSuspeito, CancellationToken.None).Motivo, StringComparison.Ordinal);
 
         // Catálogo do Windows dispensa a heurística
         var cat = new MotorProprio(PacoteRegras.Embutido(), null, new AssinaturaFixa(EstadoAssinatura.CatalogoWindows), null).Analisar(suspeito, CancellationToken.None);

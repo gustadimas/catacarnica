@@ -127,14 +127,11 @@ Mockup: `docs/mockup/index.html#programas` (commit c99b9ed).
 - **Otimizar PC** — pé com duas seções fechadas: Erros e travamentos recentes (resumo da semana; Ver roda o diagnóstico) e Atalhos do Windows.
 - **Registro do app** — Tudo / Só erros (N) · Copiar registro (aviso "Copiado. É só colar onde quiser") · Abrir pasta · Atualizar · vazio: "Nada registrado ainda." / "Nenhum erro nos últimos 14 dias." · a linha mais nova fica à vista.
 
-## 2e · Antitrapaças dos seus jogos (estados aprovados em 03/12; mockup `#antitrapacas`)
+## 2e · Antitrapaças: sem tela, só a regra (decisão do Dev, 03/12)
 
-Pesquisa em `docs/research/antitrapacas.md`. Regra: o app nunca desliga nem muda recursos de segurança do Windows nem fecha/põe de lado antitrapaças ou os programas que abrem os jogos; só lê e explica.
+Os estados e o mockup do grupo "Antitrapaças dos seus jogos" foram desenhados (commit bb6aa69) e o Dev decidiu não ter tela: "só de ele não mexer já tá ótimo". Fica só a regra, sem nada novo na interface:
 
-- Otimizar PC › grupo "Antitrapaças dos seus jogos" antes de "No PC todo": uma linha por antitrapaça achado (jogos na etiqueta, estado à direita); EAC/BattlEye juntos numa linha cinza "sem exigência do Windows"; "Você faz" com o que falta (Integridade de Memória com "Abrir Isolamento de núcleo"; BIOS com "Ver passo a passo" e "o app não mexe na BIOS"); conflito ACE × FACEIT/Gamers Club como item próprio ("escolha antes de jogar"); "Já está certo (N)" fechado, cada exigência diz quem pede.
-- Estados: tudo certo (linha verde) · falta da BIOS com disco MBR · "pode ser pedida" (recomendado ligar, decisão do Dev) · exigência com data (Windows 11 em 14/10/2026) · driver antigo impede ligar · não deu para ver (cinza na linha) · verificando (passo novo) · nenhum antitrapaça (grupo some; Integridade de Memória vira só informação).
-- Otimizar jogos: etiqueta "FACEIT, Gamers Club · falta 1" / "Vanguard · tudo certo" na linha do jogo; sem etiqueta quando não há exigência; nome longo continua em uma linha.
-- Início: linha âmbar só quando falta algo exigido.
-- Programas no PC / Proteção: "Antitrapaça · Confiável", sem Fechar, nunca suspeito.
-- Modo partida: a regra escrita no cartão.
-- Regras atualizadas junto com as versões do app (decisão do Dev).
+- Otimizar PC não mostra nem desliga a Integridade de Memória (o "Desfazer tudo" ainda religa o que versões antigas desligaram).
+- Antitrapaça assinado pela empresa dele (Vanguard, FACEIT, Gamers Club, EAC, BattlEye, Javelin, Ricochet, ACE, Denuvo, GameGuard, XIGNCODE3, mhyprot) nunca vira suspeito, nunca é posto de lado, não gera alerta do tempo real; em "Programas no PC" aparece como Confiável, sem Fechar nem Tirar da inicialização.
+- Modo partida e "Programas pesados" nunca fecham antitrapaças nem os programas que abrem os jogos.
+- Lista em `src/CataCarnica.Core/Scanning/Programas/Antitrapacas.cs`; pesquisa em `docs/research/antitrapacas.md`; atualizada junto com as versões.
