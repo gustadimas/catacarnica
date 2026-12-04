@@ -126,3 +126,15 @@ Mockup: `docs/mockup/index.html#programas` (commit c99b9ed).
 - **Início** — linha da proteção (ligada + lista de hoje / desatualizada → Atualizar / desligada → Ligar / sem lista) · última procura (automática) · travamentos da semana → Ver (abre o pé de Otimizar PC) · disco · cartões Verificar agora / Otimizar PC / Espaço em disco.
 - **Otimizar PC** — pé com duas seções fechadas: Erros e travamentos recentes (resumo da semana; Ver roda o diagnóstico) e Atalhos do Windows.
 - **Registro do app** — Tudo / Só erros (N) · Copiar registro (aviso "Copiado. É só colar onde quiser") · Abrir pasta · Atualizar · vazio: "Nada registrado ainda." / "Nenhum erro nos últimos 14 dias." · a linha mais nova fica à vista.
+
+## 2e · Antitrapaças dos seus jogos (estados aprovados em 03/12; mockup `#antitrapacas`)
+
+Pesquisa em `docs/research/antitrapacas.md`. Regra: o app nunca desliga nem muda recursos de segurança do Windows nem fecha/põe de lado antitrapaças ou os programas que abrem os jogos; só lê e explica.
+
+- Otimizar PC › grupo "Antitrapaças dos seus jogos" antes de "No PC todo": uma linha por antitrapaça achado (jogos na etiqueta, estado à direita); EAC/BattlEye juntos numa linha cinza "sem exigência do Windows"; "Você faz" com o que falta (Integridade de Memória com "Abrir Isolamento de núcleo"; BIOS com "Ver passo a passo" e "o app não mexe na BIOS"); conflito ACE × FACEIT/Gamers Club como item próprio ("escolha antes de jogar"); "Já está certo (N)" fechado, cada exigência diz quem pede.
+- Estados: tudo certo (linha verde) · falta da BIOS com disco MBR · "pode ser pedida" (recomendado ligar, decisão do Dev) · exigência com data (Windows 11 em 14/10/2026) · driver antigo impede ligar · não deu para ver (cinza na linha) · verificando (passo novo) · nenhum antitrapaça (grupo some; Integridade de Memória vira só informação).
+- Otimizar jogos: etiqueta "FACEIT, Gamers Club · falta 1" / "Vanguard · tudo certo" na linha do jogo; sem etiqueta quando não há exigência; nome longo continua em uma linha.
+- Início: linha âmbar só quando falta algo exigido.
+- Programas no PC / Proteção: "Antitrapaça · Confiável", sem Fechar, nunca suspeito.
+- Modo partida: a regra escrita no cartão.
+- Regras atualizadas junto com as versões do app (decisão do Dev).
