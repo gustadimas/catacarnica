@@ -1148,7 +1148,7 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
     pausa: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'
   };
   function svg(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>'; }
-  var itens = [['inicio', 'inicio', 'Início'], ['protecao', 'escudo', 'Proteção'], ['pc', 'pc', 'Otimizar PC'], ['jogos', 'jogo', 'Otimizar jogos'], ['desempenho', 'medidor', 'Desempenho'], ['espaco', 'disco', 'Espaço em disco']];
+  var itens = [['inicio', 'inicio', 'Início'], ['protecao', 'escudo', 'Proteção'], ['pc', 'pc', 'Otimizar PC'], ['jogos', 'jogo', 'Otimizar jogos'], ['espaco', 'disco', 'Espaço em disco']];
   document.querySelectorAll('.janela[data-ativo]').forEach(function (j) {
     var a = j.getAttribute('data-ativo'), h = '<nav class="lateral nav" aria-label="Menu"><div class="marca"><i></i>CataCarniça</div>';
     itens.forEach(function (it) { h += '<a href="#' + (it[0] === 'inicio' ? 'inicio' : it[0]) + '"' + (a === it[0] ? ' class="ativo"' : '') + '>' + svg(it[1]) + it[2] + '</a>'; });

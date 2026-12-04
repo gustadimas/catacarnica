@@ -29,14 +29,13 @@ public sealed partial class MainViewModel : ObservableObject
         Protecao = new ProtecaoVM(s, this);
         Otimizar = new OtimizarVM(s, this);
         OtimizarJogos = new OtimizarJogosVM(s, this);
-        Desempenho = new DesempenhoVM(s, this);
         Espaco = new EspacoVM(s, this);
         ProgramasNoPc = new ProgramasNoPcVM(s, this);
         Registro = new RegistroVM(s);
         MaisFerramentas = new MaisFerramentasVM(s, this) { Separador = true };
         // "Problemas do Windows" e "Ajustes rápidos" foram para o pé de Otimizar PC (03/12).
         Ferramentas = [Hardware, Sensores, Registro, Configuracoes, Varredura, Armazenamento];
-        Paginas = [Inicio, Protecao, Otimizar, OtimizarJogos, Desempenho, Espaco, MaisFerramentas];
+        Paginas = [Inicio, Protecao, Otimizar, OtimizarJogos, Espaco, MaisFerramentas]; // Desempenho saiu do app (pedido do Dev, 04/12)
         PaginaAtual = Inicio;
         Protecao.AplicarVigia();
         Protecao.IniciarListas();
@@ -58,7 +57,6 @@ public sealed partial class MainViewModel : ObservableObject
     public ProtecaoVM Protecao { get; }
     public OtimizarVM Otimizar { get; }
     public OtimizarJogosVM OtimizarJogos { get; }
-    public DesempenhoVM Desempenho { get; }
     public EspacoVM Espaco { get; }
     public ProgramasNoPcVM ProgramasNoPc { get; }
     public RegistroVM Registro { get; }
