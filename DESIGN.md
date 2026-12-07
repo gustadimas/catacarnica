@@ -77,6 +77,7 @@ WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste r
 - 2026-12-07 — Conexão vira quatro medidores, com um ping por jogo: CS2 até a Valve (ICMP), Valorant até a AWS São Paulo por UDP, como o jogo mede — o Dev pediu precisão; calibrado com os números dele (Valorant 49–50, CS2 30). Mediana de 30 medidas sem a primeira.
 - 2026-12-07 — Aviso do Windows toda vez que a janela é fechada no X (antes só na primeira vez) e busca de atualização a cada 6 h e ao voltar da bandeja — o Dev não via a versão nova com o app sempre na bandeja.
 - 2026-12-07 — Conexão com uma linha de ping por jogo instalado (Valve, AWS, Epic) e oscilação/perda em dois blocos ao lado; jogos sem servidor público (LoL, R6, CoD…) aparecem com "sem servidor para medir", sem número inventado — escolhas do Dev ("e o resto dos jogos?").
+- 2026-12-07 — Instalador só para a primeira vez (PC novo); quem já tem o app atualiza por dentro, e o app se registra sozinho em "Aplicativos instalados". Instalador próprio em C# (nada de Inno/WiX/NSIS/MSIX). Botão "Verificar atualizações" em Configurações e no menu do ícone. Desinstalar mantém histórico e quarentena por padrão — pedidos e aprovação do Dev.
 
 ## Open questions
 - "Pôr de lado" é um nome claro para a quarentena? (assumido)

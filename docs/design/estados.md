@@ -102,6 +102,16 @@ Pesquisa: os relays da Valve em São Paulo (GetSDRConfig do CS2) respondem ping;
 - **Memória (Otimizar PC):** o pente diz que aguenta mais → aviso firme; DDR4 abaixo de 3000 sem essa informação → "provavelmente… confira na BIOS"; passos terminam com "Se o PC travar ou o FACEIT reclamar, volte o XMP para o padrão (Auto)".
 - **Saíram:** importar relatório CPU-Z/HWMonitor (Ficha do PC); atalhos para telas do Windows no pé do Otimizar PC; achado do Defender no diagnóstico (o Dev não usa o Defender).
 
+## 7 · Instalador, desinstalar e atualizações (aprovado em 07/12; mockup `#instalador`, `#atualizacoes`)
+
+Decisão do Dev: quem já tem o app atualiza por dentro dele, sem instalador; o instalador é só para a primeira vez (PC novo). Instalador próprio em C# (sem Inno/WiX/NSIS, regra de não ter código de terceiros no produto; sem MSIX, que isolaria o app).
+
+- **Instalador:** boas-vindas (pasta fixa `C:\Program Files\CataCarniça`; "Iniciar com o Windows" e "Atalho na Área de Trabalho" marcados; aviso do pedido de administrador; Instalar) → instalando (barra; botão do mesmo tamanho, sem Cancelar no meio) → pronto ("Abrir agora" marcado). Estados: administrador negado (Tentar de novo); mesma versão já instalada (Abrir, não reinstala); versão mais nova já instalada; sem espaço; falha no meio (desfaz o que copiou).
+- **Atualizar (quem já tem):** igual a hoje, pela faixa; na primeira atualização o app se registra sozinho em "Aplicativos instalados" do Windows, sem tela.
+- **Cópia antiga:** se existir uma cópia do app fora de Arquivos de Programas, Configurações mostra "Cópia antiga do app … não é mais usada" com "Apagar cópia antiga" (só com o clique do Dev).
+- **Verificar atualizações (pedido do Dev):** em Configurações ("Versão 0.1.33" + botão) e no menu do ícone. Estados: verificando (botão do mesmo tamanho); já na última; versão nova (Atualizar agora + faixa do topo); sem internet.
+- **Desinstalar (Windows ou Configurações):** pergunta com "Manter meu histórico e os arquivos postos de lado" marcado; desmarcado com quarentena → aviso de que N arquivos serão apagados de vez; desinstalando (fecha o app antes); pronto; aberto em outra conta.
+
 ## 2b · Proteção com programas abertos e instalados (aprovado em 02/12)
 - Sem Defender (o Dev não usa): o motor é só o do CataCarniça. Fontes com chave do Dev: MalwareBazaar (lista completa na 1ª vez, novidades todo dia, sozinho), ThreatFox (servidores de vírus → conexões dos programas abertos; hashes), certificados usados por vírus (CSCB) — uma chave do abuse.ch; VirusTotal automático para programas sem assinatura abertos ou na inicialização (4/min, 500/dia).
 - "Verificar agora" olha tudo: arquivos (Downloads + Área de Trabalho), programas abertos, instalados e o que abre com o Windows (Run, pasta Inicializar, tarefas agendadas, serviços que não são da Microsoft).
