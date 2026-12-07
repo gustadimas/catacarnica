@@ -182,6 +182,12 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _janela.Activate();
+
+        // Voltou da bandeja: aproveita para ver se saiu versão nova (no máximo uma vez por hora).
+        if (DateTime.UtcNow - _procurouAtualizacaoEm > TimeSpan.FromHours(1))
+        {
+            _ = ProcurarAtualizacaoAsync();
+        }
     }
 
     /// <summary>Aviso perto do relógio; o clique leva ao item.</summary>
@@ -195,16 +201,9 @@ public sealed partial class MainViewModel : ObservableObject
         });
     }
 
-    public async void AoEsconderJanela()
-    {
-        if (Servicos.Configuracoes.AvisouBandeja)
-        {
-            return;
-        }
-
-        _bandeja?.Avisar("CataCarniça continua aqui", "Ele segue protegendo perto do relógio. Para sair de vez: clique com o direito no ícone › Sair.", alerta: false, null);
-        await Servicos.SalvarConfiguracoesAsync(Servicos.Configuracoes with { AvisouBandeja = true });
-    }
+    /// <summary>Fechou no X: o app fica perto do relógio. Avisa toda vez (pedido do Dev, 07/12).</summary>
+    public void AoEsconderJanela() =>
+        _bandeja?.Avisar("O CataCarniça ficou minimizado", "Ele continua perto do relógio, protegendo. Para sair de vez: botão direito no ícone › Sair.", alerta: false, null);
 
     public void Sair()
     {
@@ -236,12 +235,23 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string TextoBotaoAtualizar => Atualizando ? $"Baixando… {PercentualAtualizacao}%" : "Atualizar agora";
 
-    /// <summary>Procura em silêncio ao abrir: sem internet ou sem versão nova, nada aparece.</summary>
+    private DateTime _procurouAtualizacaoEm = DateTime.MinValue;
+    private System.Windows.Threading.DispatcherTimer? _relogioAtualizacao;
+
+    /// <summary>Procura em silêncio ao abrir, a cada 6 horas e ao voltar da bandeja: sem internet ou sem versão nova, nada aparece.</summary>
     public async Task ProcurarAtualizacaoAsync()
     {
-        if (Servicos.Demo)
+        if (Servicos.Demo || Atualizando)
         {
             return;
+        }
+
+        _procurouAtualizacaoEm = DateTime.UtcNow;
+        if (_relogioAtualizacao is null)
+        {
+            _relogioAtualizacao = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _relogioAtualizacao.Tick += async (_, _) => await ProcurarAtualizacaoAsync();
+            _relogioAtualizacao.Start();
         }
 
         try

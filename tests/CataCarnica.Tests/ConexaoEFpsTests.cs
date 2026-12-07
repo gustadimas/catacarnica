@@ -10,70 +10,90 @@ public sealed class ConexaoTests
 {
     private static SeriePing S(params double?[] a) => new(a);
 
-    private static SeriePing Boa(double ms, int n = 20) => new([.. Enumerable.Range(0, n).Select(i => (double?)(ms + (i % 2)))]);
+    /// <summary>Primeira medida lenta (descartada) e depois valores alternando entre ms e ms+1.</summary>
+    private static SeriePing Boa(double ms, int n = 30) => new([200, .. Enumerable.Range(0, n - 1).Select(i => (double?)(ms + (i % 2)))]);
+
+    private static PingJogo Cs(SeriePing s) => new("CS2", DestinoPing.ValveSaoPaulo, s);
+
+    private static PingJogo Val(SeriePing s) => new("Valorant", DestinoPing.AwsSaoPaulo, s);
 
     [Fact]
-    public void Serie_calcula_media_oscilacao_e_perda()
+    public void Serie_calcula_media_mediana_oscilacao_e_perda()
     {
         var s = S(30, 34, null, 32, null);
         Assert.Equal(40, s.Perda);
         Assert.Equal(32, s.Media);
-        Assert.Equal(3, s.Oscilacao); // |34-30| e |32-34| → (4+2)/2
+        Assert.Equal(32, s.Mediana);
+        Assert.Equal(3, s.Oscilacao);
+        Assert.Equal(33, S(30, 34, 32, 90).Mediana); // um pico não puxa
         Assert.True(S(null, null).NadaVoltou);
+        Assert.Equal(3, S(500, 1, 2, 3).SemAPrimeira().Enviados);
     }
 
     [Fact]
-    public void Cabo_bom()
+    public void Cabo_bom_com_um_ping_por_jogo()
     {
-        var r = AvaliadorConexao.Avaliar(Boa(1), Boa(34), wifi: false, temRede: true);
-        Assert.Equal(Tom.Bom, r.Tom);
-        Assert.Equal("Até São Paulo 35 ms · oscilação 1 ms · sem perda · cabo", r.Linha);
-        Assert.Equal(AvaliadorConexao.NotaRota, r.Nota);
+        var r = AvaliadorConexao.Avaliar(Boa(1), [Cs(Boa(33)), Val(Boa(49))], wifi: false, temRede: true, hora: "21h40");
+        Assert.Equal(["Ping CS2", "Ping Valorant", "Oscilação", "Perda"], r.Medidores.Select(m => m.Titulo));
+        Assert.Equal("33 ms", r.Medidores[0].Valor);
+        Assert.Equal(Tom.Bom, r.Medidores[0].Tom);
+        Assert.Equal("49 ms", r.Medidores[1].Valor);
+        Assert.Equal(Tom.Atencao, r.Medidores[1].Tom);
+        Assert.Equal("dá para jogar", r.Medidores[1].Frase);
+        Assert.Equal("1 ms", r.Medidores[2].Valor);
+        Assert.Equal("0%", r.Medidores[3].Valor);
+        Assert.Equal("Cabo · roteador 1 ms · medido às 21h40", r.Rodape);
+        Assert.Contains("AWS São Paulo", r.Nota, StringComparison.Ordinal);
     }
 
     [Fact]
     public void WiFi_sugere_cabo()
     {
-        var sp = S(30, 52, 31, 49, 33, 50);
-        var r = AvaliadorConexao.Avaliar(Boa(2), sp, wifi: true, temRede: true);
-        Assert.Equal(Tom.Atencao, r.Tom);
-        Assert.EndsWith("Wi-Fi", r.Linha, StringComparison.Ordinal);
-        Assert.Contains("use cabo", r.Nota, StringComparison.Ordinal);
+        var sp = S(99, 30, 52, 31, 49, 33, 50);
+        var r = AvaliadorConexao.Avaliar(Boa(2), [Cs(sp)], wifi: true, temRede: true, hora: "10h00");
+        Assert.Equal(Tom.Ruim, r.Medidores.Single(m => m.Titulo == "Oscilação").Tom);
+        Assert.StartsWith("Wi-Fi", r.Rodape, StringComparison.Ordinal);
+        Assert.Contains("Use cabo", r.Nota, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Perda_no_roteador_e_na_casa()
     {
-        var roteador = new SeriePing([.. Enumerable.Range(0, 20).Select(i => i < 2 ? null : (double?)2)]);
-        var r = AvaliadorConexao.Avaliar(roteador, Boa(34), wifi: true, temRede: true);
+        var roteador = new SeriePing([1, .. Enumerable.Range(0, 20).Select(i => i < 2 ? null : (double?)2)]);
+        var r = AvaliadorConexao.Avaliar(roteador, [Cs(Boa(34))], wifi: true, temRede: true, hora: "10h00");
         Assert.Equal(Tom.Ruim, r.Tom);
-        Assert.Equal("Perda de 10% já no seu roteador · Wi-Fi", r.Linha);
+        Assert.Contains("roteador com 10% de perda", r.Rodape, StringComparison.Ordinal);
         Assert.Contains("rede da sua casa", r.Nota, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Perda_so_ate_Sao_Paulo_e_da_operadora()
+    public void Perda_so_no_jogo_e_da_operadora()
     {
-        var sp = new SeriePing([.. Enumerable.Range(0, 20).Select(i => i == 5 ? null : (double?)38)]);
-        var r = AvaliadorConexao.Avaliar(Boa(1), sp, wifi: false, temRede: true);
-        Assert.Equal(Tom.Ruim, r.Tom);
-        Assert.Equal("Até São Paulo 38 ms · 5% de perda · cabo", r.Linha);
+        var sp = new SeriePing([40, .. Enumerable.Range(0, 20).Select(i => i == 5 ? null : (double?)38)]);
+        var r = AvaliadorConexao.Avaliar(Boa(1), [Cs(sp)], wifi: false, temRede: true, hora: "10h00");
+        var perda = r.Medidores.Single(m => m.Titulo == "Perda");
+        Assert.Equal("5%", perda.Valor);
+        Assert.Equal(Tom.Ruim, perda.Tom);
         Assert.Contains("operadora", r.Nota, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Sao_Paulo_nao_respondeu_mostra_a_casa()
+    public void Um_jogo_nao_respondeu_os_outros_seguem()
     {
-        var r = AvaliadorConexao.Avaliar(Boa(2), S(null, null, null), wifi: false, temRede: true);
-        Assert.Equal(Tom.Atencao, r.Tom);
-        Assert.Equal("Não consegui medir até São Paulo agora · roteador 3 ms, sem perda", r.Linha);
+        var r = AvaliadorConexao.Avaliar(Boa(2), [Cs(Boa(33)), Val(S(null, null, null))], wifi: false, temRede: true, hora: "10h00");
+        Assert.Equal("—", r.Medidores[1].Valor);
+        Assert.Equal("não respondeu agora", r.Medidores[1].Frase);
+        Assert.Equal("33 ms", r.Medidores[0].Valor);
+        Assert.Contains("não respondeu", r.Nota, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Sem_internet()
     {
-        Assert.Equal("Sem internet agora", AvaliadorConexao.Avaliar(null, S((double?)null), wifi: false, temRede: false).Linha);
-        Assert.Equal("Sem internet agora", AvaliadorConexao.Avaliar(S(null, null), S(null, null), wifi: false, temRede: true).Linha);
+        var r = AvaliadorConexao.Avaliar(null, [Cs(S((double?)null))], wifi: false, temRede: false, hora: "10h00");
+        Assert.Empty(r.Medidores);
+        Assert.Equal("Sem internet agora", r.Rodape);
+        Assert.Equal("Sem internet agora", AvaliadorConexao.Avaliar(S(null, null), [Cs(S(null, null))], wifi: false, temRede: true, hora: "x").Rodape);
     }
 }
 

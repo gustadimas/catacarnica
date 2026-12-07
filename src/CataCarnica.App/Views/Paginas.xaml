@@ -908,19 +908,35 @@
           <TextBlock TextWrapping="Wrap" Text="{Binding AvisoTexto}" />
         </Border>
 
-        <!-- Sua conexão para jogos (estados.md §6c) -->
-        <Border Style="{StaticResource Cartao}" AutomationProperties.Name="Sua conexão para jogos" MinHeight="96">
+        <!-- Sua conexão para jogos (estados.md §6c): um ping por jogo, oscilação e perda -->
+        <Border Style="{StaticResource Cartao}" AutomationProperties.Name="Sua conexão para jogos">
           <StackPanel>
             <DockPanel>
               <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,2"
                       Content="Medir de novo" Command="{Binding MedirConexaoCommand}" IsEnabled="{Binding PodeMedir}" />
               <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="Sua conexão para jogos" />
             </DockPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-              <Ellipse Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center" Fill="{Binding ConexaoTom, Converter={StaticResource TomPincel}}" />
-              <TextBlock TextWrapping="Wrap" Text="{Binding ConexaoLinha}" />
-            </StackPanel>
-            <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" Text="{Binding ConexaoNota}" Visibility="{Binding ConexaoNota, Converter={StaticResource NaoNuloVisivel}}" />
+            <ItemsControl ItemsSource="{Binding Medidores}" Focusable="False" Margin="0,8,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:MedidorVM}">
+                  <Border Margin="0,0,10,0" Padding="12,10" CornerRadius="8" Background="{StaticResource PetroleoFundo}" MinHeight="96"
+                          AutomationProperties.Name="{Binding Titulo}" AutomationProperties.HelpText="{Binding Frase}">
+                    <StackPanel>
+                      <TextBlock Opacity="0.75" FontSize="13" Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Style="{StaticResource NumeroGrande}" Text="{Binding Valor}" />
+                      <ProgressBar Height="6" Margin="0,4,0,4" Minimum="0" Maximum="1" Value="{Binding Fracao, Mode=OneWay}" IsTabStop="False"
+                                   Foreground="{Binding Tom, Converter={StaticResource TomPincel}}" />
+                      <TextBlock FontSize="12" Opacity="0.8" Text="{Binding Frase}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Frase}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Margin="0,8,0,0" Opacity="0.85" TextWrapping="Wrap" Text="{Binding ConexaoLinha}" />
+            <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="{Binding ConexaoNota}" Visibility="{Binding ConexaoNota, Converter={StaticResource NaoNuloVisivel}}" />
           </StackPanel>
         </Border>
 

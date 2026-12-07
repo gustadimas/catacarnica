@@ -3,7 +3,7 @@ using CataCarnica.Core.Simples;
 
 namespace CataCarnica.Core.Rede;
 
-/// <summary>Média, oscilação e perda de uma série de pings (null = sem resposta).</summary>
+/// <summary>Média, mediana, oscilação e perda de uma série de pings (null = sem resposta).</summary>
 public sealed record SeriePing(IReadOnlyList<double?> Amostras)
 {
     public int Enviados => Amostras.Count;
@@ -14,6 +14,16 @@ public sealed record SeriePing(IReadOnlyList<double?> Amostras)
     public double Perda => Enviados == 0 ? 0 : 100.0 * (Enviados - Respondidos) / Enviados;
 
     public double? Media => Respondidos == 0 ? null : Amostras.Where(a => a is not null).Average(a => a!.Value);
+
+    /// <summary>Mediana: o "ping normal", sem ser puxado por um pico isolado.</summary>
+    public double? Mediana
+    {
+        get
+        {
+            var r = Amostras.Where(a => a is not null).Select(a => a!.Value).Order().ToList();
+            return r.Count == 0 ? null : r.Count % 2 == 1 ? r[r.Count / 2] : (r[(r.Count / 2) - 1] + r[r.Count / 2]) / 2;
+        }
+    }
 
     /// <summary>Oscilação (jitter): média da diferença entre respostas seguidas, como nos medidores de jogo e no RFC 3550.</summary>
     public double? Oscilacao
@@ -37,72 +47,132 @@ public sealed record SeriePing(IReadOnlyList<double?> Amostras)
     }
 
     public bool NadaVoltou => Enviados > 0 && Respondidos == 0;
+
+    /// <summary>Sem a primeira medida (ela sempre sai mais lenta: o caminho ainda está sendo montado).</summary>
+    public SeriePing SemAPrimeira() => Amostras.Count > 1 ? new SeriePing([.. Amostras.Skip(1)]) : this;
 }
 
+/// <summary>Até onde o ping de um jogo é medido.</summary>
+public enum DestinoPing
+{
+    /// <summary>Servidores (relays) da Valve em São Paulo: CS2, Dota 2, Deadlock.</summary>
+    ValveSaoPaulo,
+
+    /// <summary>AWS São Paulo por UDP (a Riot hospeda o Valorant lá; o número bate com o do jogo).</summary>
+    AwsSaoPaulo,
+}
+
+/// <summary>O ping medido para um jogo.</summary>
+public sealed record PingJogo(string Jogo, DestinoPing Destino, SeriePing Serie);
+
+/// <summary>Um bloco do cartão: número grande, barra colorida e o que ele significa.</summary>
+public sealed record Medidor(string Titulo, string Valor, double Fracao, Tom Tom, string Frase);
+
 /// <summary>O que o cartão "Sua conexão para jogos" mostra.</summary>
-public sealed record ResultadoConexao(Tom Tom, string Linha, string? Nota);
+public sealed record PainelConexao(IReadOnlyList<Medidor> Medidores, string Rodape, Tom Tom, string? Nota);
 
 /// <summary>
-/// Regras do cartão de conexão (estados.md §6c, 07/12). O roteador separa "rede da sua casa" de "caminho da operadora";
-/// São Paulo é medido até os servidores da Valve (os da Riot não são públicos).
+/// Regras do cartão de conexão (estados.md §6c, revisado em 07/12). Um ping por jogo, oscilação e perda; o roteador
+/// separa "rede da sua casa" de "caminho da operadora". Calibrado no PC do Dev: Valorant 49–50 ms no jogo e 49 ms na
+/// AWS São Paulo; CS2 30 ms no jogo e 34 ms nos relays da Valve (o jogo mede pelo próprio caminho dele).
 /// </summary>
 public static class AvaliadorConexao
 {
-    /// <summary>Perda a partir da qual é problema (2% já aparece como travadinha).</summary>
+    public const double PingBom = 40;
+    public const double PingAlto = 80;
+    public const double OscilacaoBoa = 5;
+    public const double OscilacaoAlta = 15;
     public const double PerdaRuim = 2;
 
-    /// <summary>Oscilação a partir da qual vale avisar (ms).</summary>
-    public const double OscilacaoAlta = 10;
+    public static string Fonte(DestinoPing d) => d == DestinoPing.ValveSaoPaulo ? "servidores da Valve em São Paulo" : "AWS São Paulo, onde a Riot hospeda o Valorant";
 
-    /// <summary>Ping até São Paulo a partir do qual vale avisar (ms).</summary>
-    public const double PingAlto = 80;
-
-    public const string NotaRota =
-        "Medido até os servidores da Valve em São Paulo (CS2). O Valorant também fica em São Paulo, mas a rota da sua operadora até a Riot pode ser outra.";
-
-    public static ResultadoConexao Avaliar(SeriePing? roteador, SeriePing? saoPaulo, bool wifi, bool temRede)
+    public static PainelConexao Avaliar(SeriePing? roteador, IReadOnlyList<PingJogo> jogos, bool wifi, bool temRede, string hora)
     {
-        saoPaulo ??= new SeriePing([]);
+        ArgumentNullException.ThrowIfNull(jogos);
         var meio = wifi ? "Wi-Fi" : "cabo";
-        if (!temRede || (saoPaulo.Respondidos == 0 && roteador is null or { Respondidos: 0 }))
+        roteador = roteador?.SemAPrimeira();
+        var js = jogos.Select(j => j with { Serie = j.Serie.SemAPrimeira() }).ToList();
+        if (!temRede || (js.All(j => j.Serie.Respondidos == 0) && roteador is null or { Respondidos: 0 }))
         {
-            return new(Tom.Neutro, "Sem internet agora", null);
+            return new([], "Sem internet agora", Tom.Neutro, null);
         }
 
-        if (roteador is { Respondidos: > 0 } r && r.Perda >= PerdaRuim)
+        var medidores = new List<Medidor>();
+        foreach (var j in js)
         {
-            return new(Tom.Ruim, $"Perda de {Pct(r.Perda)} já no seu roteador · {meio}",
-                wifi ? "O problema está na rede da sua casa: aproxime do roteador ou use cabo." : "O problema está na rede da sua casa: confira o cabo e reinicie o roteador.");
+            if (j.Serie.Mediana is not { } ms)
+            {
+                medidores.Add(new($"Ping {j.Jogo}", "—", 0, Tom.Neutro, "não respondeu agora"));
+                continue;
+            }
+
+            var tom = ms <= PingBom ? Tom.Bom : ms <= PingAlto ? Tom.Atencao : Tom.Ruim;
+            var frase = ms <= PingBom ? "ótimo para jogar" : ms <= PingAlto ? "dá para jogar" : "alto";
+            medidores.Add(new($"Ping {j.Jogo}", Ms(ms), Math.Min(1, ms / 120), tom, frase));
         }
 
-        if (saoPaulo.Respondidos == 0)
+        var respondeu = js.Where(j => j.Serie.Respondidos > 0).ToList();
+        var osc = respondeu.Count == 0 ? null : respondeu.Select(j => j.Serie.Oscilacao).Max();
+        if (osc is { } o)
         {
-            var casa = roteador is { Media: { } mr } ? $" · roteador {Ms(mr)}, sem perda" : string.Empty;
-            return new(Tom.Atencao, "Não consegui medir até São Paulo agora" + casa, null);
+            var tom = o <= OscilacaoBoa ? Tom.Bom : o <= OscilacaoAlta ? Tom.Atencao : Tom.Ruim;
+            var frase = o <= OscilacaoBoa ? "estável" : o <= OscilacaoAlta ? "oscila um pouco" : "oscila muito";
+            medidores.Add(new("Oscilação", Ms(o), Math.Min(1, o / 30), tom, frase));
+        }
+        else
+        {
+            medidores.Add(new("Oscilação", "—", 0, Tom.Neutro, "sem medida"));
         }
 
-        var media = saoPaulo.Media!.Value;
-        if (saoPaulo.Perda >= PerdaRuim)
+        var perda = respondeu.Count == 0 ? (double?)null : respondeu.Max(j => j.Serie.Perda);
+        if (perda is { } p)
         {
-            return new(Tom.Ruim, $"Até São Paulo {Ms(media)} · {Pct(saoPaulo.Perda)} de perda · {meio}",
-                "A rede da sua casa está bem (roteador sem perda). A perda está no caminho da operadora: vale reclamar com ela.");
+            var tom = p == 0 ? Tom.Bom : p < PerdaRuim ? Tom.Atencao : Tom.Ruim;
+            var frase = p == 0 ? "nada se perdeu" : p < PerdaRuim ? "perda pequena" : "perda alta";
+            medidores.Add(new("Perda", Pct(p), Math.Min(1, p / 10), tom, frase));
+        }
+        else
+        {
+            medidores.Add(new("Perda", "—", 0, Tom.Neutro, "sem medida"));
         }
 
-        var osc = saoPaulo.Oscilacao ?? 0;
-        var linha = $"Até São Paulo {Ms(media)} · oscilação {Ms(osc)} · sem perda · {meio}";
-        var ruimJogo = osc >= OscilacaoAlta || media >= PingAlto;
-        if (wifi)
+        var casa = roteador switch
         {
-            return new(ruimJogo ? Tom.Atencao : Tom.Bom, linha, "Você faz: use cabo. O Wi-Fi oscila mais e isso aparece como travadinha na partida.");
+            { Respondidos: > 0 } r when r.Perda >= PerdaRuim => $"roteador com {Pct(r.Perda)} de perda",
+            { Mediana: { } mr } => $"roteador {Ms(mr)}",
+            _ => "roteador não respondeu",
+        };
+        var rodape = $"{Primeira(meio)} · {casa} · medido às {hora}";
+
+        // Nota: a coisa mais útil para fazer, uma só.
+        string? nota;
+        var piorTom = medidores.Select(m => m.Tom).DefaultIfEmpty(Tom.Neutro).Max();
+        if (roteador is { Respondidos: > 0 } rr && rr.Perda >= PerdaRuim)
+        {
+            nota = wifi ? "A perda já começa na rede da sua casa: aproxime do roteador ou use cabo." : "A perda já começa na rede da sua casa: confira o cabo e reinicie o roteador.";
+            piorTom = Tom.Ruim;
+        }
+        else if (perda >= PerdaRuim)
+        {
+            nota = "A rede da sua casa está bem; a perda está no caminho da operadora. Vale reclamar com ela.";
+        }
+        else if (wifi)
+        {
+            nota = "Use cabo: o Wi-Fi oscila mais e isso aparece como travadinha na partida.";
+        }
+        else if (respondeu.Count < js.Count)
+        {
+            nota = "Um dos servidores não respondeu agora; tente medir de novo daqui a pouco.";
+        }
+        else
+        {
+            nota = "Cada jogo é medido até onde ele joga: " + string.Join("; ", js.Select(j => $"{j.Jogo}, {Fonte(j.Destino)}")) + ". O número do jogo pode ficar alguns ms diferente.";
         }
 
-        if (media >= PingAlto)
-        {
-            return new(Tom.Atencao, linha, "Ping alto até São Paulo. Se você mora longe, é normal; se não, vale falar com a operadora.");
-        }
-
-        return new(ruimJogo ? Tom.Atencao : Tom.Bom, linha, NotaRota);
+        return new(medidores, rodape, piorTom, nota);
     }
+
+    private static string Primeira(string s) => char.ToUpperInvariant(s[0]) + s[1..];
 
     private static string Ms(double v) => Math.Round(v, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + " ms";
 

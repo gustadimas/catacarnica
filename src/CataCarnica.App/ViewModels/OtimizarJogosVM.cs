@@ -87,6 +87,20 @@ public sealed partial class JogoVM : ObservableObject
     partial void OnExpandidoChanged(bool value) => OnPropertyChanged(nameof(TextoVer));
 }
 
+/// <summary>Um bloco do cartão de conexão.</summary>
+public sealed record MedidorVM(Medidor M)
+{
+    public string Titulo => M.Titulo;
+
+    public string Valor => M.Valor;
+
+    public double Fracao => M.Fracao;
+
+    public CataCarnica.Core.Simples.Tom Tom => M.Tom;
+
+    public string Frase => M.Frase;
+}
+
 /// <summary>
 /// "Otimizar jogos" (DESIGN.md 2026-12-02): por jogo, só o que o PC e o driver fazem por ele
 /// (placa de vídeo, otimizações em janela, perfil NVIDIA). Nunca mexe nos arquivos nem no processo do jogo.
@@ -169,12 +183,11 @@ public sealed partial class OtimizarJogosVM : PaginaVM
         AplicarModoPartida();
     }
 
-    // ---------- Sua conexão para jogos (estados.md §6c) ----------
-    [ObservableProperty]
-    public partial string ConexaoLinha { get; set; } = "Medindo sua conexão…";
+    // ---------- Sua conexão para jogos (estados.md §6c, medidores por jogo) ----------
+    public ObservableCollection<MedidorVM> Medidores { get; } = [];
 
     [ObservableProperty]
-    public partial CataCarnica.Core.Simples.Tom ConexaoTom { get; set; } = CataCarnica.Core.Simples.Tom.Neutro;
+    public partial string ConexaoLinha { get; set; } = "Medindo sua conexão…";
 
     [ObservableProperty]
     public partial string? ConexaoNota { get; set; }
@@ -186,6 +199,39 @@ public sealed partial class OtimizarJogosVM : PaginaVM
     public bool PodeMedir => !MedindoConexao;
 
     private DateTime _conexaoEm;
+
+    /// <summary>Um ping por jogo instalado que dá para medir; sem nenhum, CS2 e Valorant (os dois caminhos até São Paulo).</summary>
+    private List<AlvoPing> AlvosPing()
+    {
+        var exes = new HashSet<string>(Jogos.Select(j => j.Processo).OfType<string>(), StringComparer.OrdinalIgnoreCase);
+        var alvos = new List<AlvoPing>();
+        if (exes.Contains("cs2"))
+        {
+            alvos.Add(new("CS2", DestinoPing.ValveSaoPaulo));
+        }
+
+        if (exes.Contains("VALORANT") || exes.Contains("VALORANT-Win64-Shipping"))
+        {
+            alvos.Add(new("Valorant", DestinoPing.AwsSaoPaulo));
+        }
+
+        if (exes.Contains("dota2"))
+        {
+            alvos.Add(new("Dota 2", DestinoPing.ValveSaoPaulo));
+        }
+
+        return alvos.Count > 0 ? alvos : [new("CS2", DestinoPing.ValveSaoPaulo), new("Valorant", DestinoPing.AwsSaoPaulo)];
+    }
+
+    private void MostrarMedindo()
+    {
+        var alvos = AlvosPing();
+        Medidores.Clear();
+        foreach (var t in alvos.Select(a => "Ping " + a.Jogo).Append("Oscilação").Append("Perda"))
+        {
+            Medidores.Add(new MedidorVM(new Medidor(t, "…", 0, CataCarnica.Core.Simples.Tom.Neutro, "medindo")));
+        }
+    }
 
     [RelayCommand]
     private Task MedirConexao() => MedirConexaoAsync(forcar: true);
@@ -199,27 +245,32 @@ public sealed partial class OtimizarJogosVM : PaginaVM
 
         if (S.VigiaFps?.JogoAberto == true)
         {
-            ConexaoTom = CataCarnica.Core.Simples.Tom.Neutro;
             ConexaoLinha = "Tem um jogo aberto: meço quando ele fechar.";
             ConexaoNota = null;
             return;
         }
 
         MedindoConexao = true;
-        ConexaoTom = CataCarnica.Core.Simples.Tom.Neutro;
-        ConexaoLinha = "Medindo sua conexão…";
+        MostrarMedindo();
+        ConexaoLinha = "Medindo sua conexão… (uns 15 segundos)";
         ConexaoNota = null;
         try
         {
-            var r = await MedidorConexao.MedirAsync(S.Listas.Estado.ServidoresSaoPaulo, CancellationToken.None);
-            ConexaoTom = r.Tom;
-            ConexaoLinha = r.Linha;
+            var r = await MedidorConexao.MedirAsync(AlvosPing(), S.Listas.Estado.ServidoresSaoPaulo, CancellationToken.None);
+            Medidores.Clear();
+            foreach (var m in r.Medidores)
+            {
+                Medidores.Add(new MedidorVM(m));
+            }
+
+            ConexaoLinha = r.Rodape;
             ConexaoNota = r.Nota;
             _conexaoEm = DateTime.UtcNow;
-            RegistroApp.Info($"Conexão: {r.Linha}");
+            RegistroApp.Info("Conexão: " + string.Join(" · ", r.Medidores.Select(m => $"{m.Titulo} {m.Valor}")) + " · " + r.Rodape);
         }
         catch (Exception ex) when (ex is System.Net.NetworkInformation.PingException or InvalidOperationException or System.Net.Sockets.SocketException)
         {
+            Medidores.Clear();
             ConexaoLinha = "Não consegui medir a conexão agora.";
             RegistroApp.Aviso("Conexão: medida falhou (" + ex.Message + ")");
         }
