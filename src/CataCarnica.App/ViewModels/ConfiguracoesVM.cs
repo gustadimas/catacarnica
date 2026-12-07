@@ -1,69 +1,38 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using CataCarnica.Core.Common;
 using CataCarnica.Core.History;
-using CataCarnica.Windows.Seguranca;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 
 namespace CataCarnica.App.ViewModels;
 
-public sealed record LinhaDependencia(string Nome, string Estado, string Detalhe);
-
+/// <summary>
+/// Configurações enxutas (07/12): só o histórico e os dados locais. Saíram a chave do VirusTotal (vem embutida),
+/// o consentimento de reputação, as dependências e as opções da Verificação avançada e do Armazenamento antigo.
+/// </summary>
 public sealed partial class ConfiguracoesVM : PaginaVM
 {
     public ConfiguracoesVM(Servicos s)
-        : base(s, "Configurações", "")
+        : base(s, "Configurações", "")
     {
     }
 
-    public override string Descricao => "Histórico, privacidade e chave do VirusTotal.";
+    public override string Descricao => "Histórico do que o app fez e onde ficam os dados.";
 
     public ObservableCollection<EntradaHistorico> Historico { get; } = [];
-
-    public ObservableCollection<LinhaDependencia> Dependencias { get; } = [];
-
-    [ObservableProperty]
-    public partial bool ReputacaoAtivada { get; set; }
-
-    [ObservableProperty]
-    public partial bool Consentimento { get; set; }
 
     [ObservableProperty]
     public partial int RetencaoDias { get; set; }
 
-    [ObservableProperty]
-    public partial bool PermitirRaizDeVolume { get; set; }
-
-    [ObservableProperty]
-    public partial int DiasTemporario { get; set; }
-
-    [ObservableProperty]
-    public partial string? EstadoChave { get; set; }
-
-    public string PastaDados => S.Caminhos.Raiz;
-
-    public string TextoPrivacidade => S.ProvedorReputacao.DescricaoPrivacidade;
-
     public string PoliticaDados =>
-        "Tudo fica neste PC, em " + S.Caminhos.Raiz + ". O CataCarniça não tem telemetria, backend, serviço residente nem item de inicialização. " +
-        "Arquivos escaneados, listas de disco, histórico de exclusão e relatórios importados nunca saem do PC. Saídas de rede: ao abrir, o app pergunta ao GitHub se há versão nova (só o número da versão vai junto); e, se você pedir, a consulta de reputação por SHA-256 e o download de listas de vírus conhecidos.";
-
-    public string Consumo => $"{S.Reputacao.UsadasHoje} de {S.Reputacao.LimiteDiario} consultas usadas hoje (UTC); limite local de 1 consulta a cada 15 s.";
+        "Tudo fica neste PC, em " + S.Caminhos.Raiz + ". Não há telemetria nem servidor do app. " +
+        "O que sai pela internet: a pergunta ao GitHub se há versão nova e a lista de vírus conhecidos (só downloads); " +
+        "e, para programas que o app não reconhece, o SHA-256 do arquivo vai ao VirusTotal. O arquivo em si nunca sai do PC.";
 
     public override async Task AoEntrarAsync()
     {
-        var c = S.Configuracoes;
-        ReputacaoAtivada = c.ReputacaoAtivada;
-        Consentimento = c.ConsentimentoReputacao;
-        RetencaoDias = c.RetencaoHistoricoDias;
-        PermitirRaizDeVolume = c.PermitirRaizDeVolume;
-        DiasTemporario = c.DiasTemporario;
-        EstadoChave = S.Chave.Existe ? "Chave salva (protegida com DPAPI da sua conta)." : "Nenhuma chave salva.";
-        OnPropertyChanged(nameof(Consumo));
+        RetencaoDias = S.Configuracoes.RetencaoHistoricoDias;
         await RecarregarHistorico();
-        await VerificarDependencias();
     }
 
     private async Task RecarregarHistorico()
@@ -77,58 +46,11 @@ public sealed partial class ConfiguracoesVM : PaginaVM
     }
 
     [RelayCommand]
-    private async Task VerificarDependencias()
-    {
-        Dependencias.Clear();
-        S.RecarregarMotor();
-        var m = await S.MotorProprio.ObterEstadoAsync(CancellationToken.None);
-        Dependencias.Add(new("Motor próprio do CataCarniça", m.Disponivel ? "Disponível" : "Indisponível", m.Mensagem));
-        var mp = LeitorDefender.LocalizarMpCmdRun();
-        Dependencias.Add(new("Microsoft Defender (MpCmdRun)", mp is null ? "Não encontrado" : "Encontrado", mp ?? "Segunda opinião local indisponível."));
-        Dependencias.Add(new("VirusTotal (opcional)", S.Chave.Existe && Consentimento && ReputacaoAtivada ? "Configurado" : "Desligado", Consumo));
-        Dependencias.Add(new("FPS ao vivo", "Próprio", "Leitura dos quadros pelo próprio Windows (ETW), sem programa externo."));
-        Dependencias.Add(new("Sensores ao vivo", "Próprios", "Contadores do Windows e bibliotecas dos drivers de vídeo (NVIDIA, AMD, Intel)."));
-    }
-
-    [RelayCommand]
     private async Task Salvar()
     {
-        if (ReputacaoAtivada && !Consentimento)
-        {
-            Informar("Para ativar a consulta de reputação, marque que leu e aceita o aviso de privacidade.");
-            return;
-        }
-
-        await S.SalvarConfiguracoesAsync(S.Configuracoes with
-        {
-            ReputacaoAtivada = ReputacaoAtivada,
-            ConsentimentoReputacao = Consentimento,
-            RetencaoHistoricoDias = Math.Clamp(RetencaoDias, 1, 3650),
-            PermitirRaizDeVolume = PermitirRaizDeVolume,
-            DiasTemporario = Math.Clamp(DiasTemporario, 1, 365),
-        });
-        S.RecarregarMotor();
+        await S.SalvarConfiguracoesAsync(S.Configuracoes with { RetencaoHistoricoDias = Math.Clamp(RetencaoDias, 1, 3650) });
         Mensagem = "Configurações salvas.";
-        await VerificarDependencias();
-    }
-
-    public void SalvarChave(string chave)
-    {
-        if (string.IsNullOrWhiteSpace(chave))
-        {
-            return;
-        }
-
-        S.Chave.Salvar(chave);
-        S.Reputacao.RedefinirCredencial();
-        EstadoChave = "Chave salva (protegida com DPAPI da sua conta).";
-    }
-
-    [RelayCommand]
-    private void RemoverChave()
-    {
-        S.Chave.Remover();
-        EstadoChave = "Chave removida.";
+        await RecarregarHistorico();
     }
 
     [RelayCommand]

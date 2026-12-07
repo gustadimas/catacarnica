@@ -51,8 +51,9 @@ Cada item: **aplica** (o que a tela mostra), **não aplica** (por quê) ou **per
 - Sem permissão / em uso — aplica: na linha do item, o motivo e o que fazer.
 
 ## 5 · Mais ferramentas
-- Padrão — aplica: 6 cartões, cada um com uma frase.
+- Padrão — aplica: 3 cartões desde 07/12 (Ficha do PC, Registro do app, Configurações), cada um com uma frase.
 - Vazio, erro, carregando — não aplica: é uma lista fixa.
+- Ficha do PC · "Temperatura agora" (07/12): "Lendo…" ao abrir; placas de vídeo e disco mais quente com o máximo desde que a ficha abriu; sem leitura em 5 s → "O Windows não informou nenhuma temperatura."; a do processador não aparece (precisa de driver de sistema) e a nota diz isso. Para de ler ao sair da ficha.
 
 ## Interação
 Normal, passar o mouse, pressionado, foco do teclado, desligado: vêm do WPF Fluent (design system no código), não são redesenhados por tela.

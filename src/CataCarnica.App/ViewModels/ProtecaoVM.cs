@@ -1950,9 +1950,6 @@ public sealed partial class ProtecaoVM : PaginaVM
         AtualizarPostosDeLado();
     }
 
-    [RelayCommand]
-    private void OpcoesAvancadas() => _main.IrPara(_main.Varredura);
-
     // ---------- Proteção em tempo real ----------
     /// <summary>Liga ou desliga o tempo real (downloads, programas que abrem, conexões). Chamado na abertura e ao mudar a chave.</summary>
     public void AplicarVigia()

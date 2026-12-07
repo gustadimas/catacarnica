@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CataCarnica.Core.Common;
 using CataCarnica.Core.Hardware;
+using CataCarnica.Windows.Sensores;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -16,7 +17,7 @@ public sealed partial class HardwareVM : PaginaVM
     {
     }
 
-    public override string Descricao => "Processador, placa de vídeo, memória e discos instalados.";
+    public override string Descricao => "Processador, placa de vídeo, memória, discos e a temperatura agora.";
 
     public ObservableCollection<SecaoHardware> Secoes { get; } = [];
 
@@ -27,12 +28,55 @@ public sealed partial class HardwareVM : PaginaVM
     [ObservableProperty]
     public partial string? AvisoRelatorio { get; set; }
 
+    /// <summary>Linha de temperatura ao vivo (placas de vídeo e disco mais quente), só enquanto a ficha está aberta.</summary>
+    [ObservableProperty]
+    public partial string Temperatura { get; set; } = "Lendo…";
+
+    private Core.Sensors.ServicoSensores? _sensores;
+    private DateTime _inicioSensores;
+
     public override async Task AoEntrarAsync()
     {
+        LigarSensores();
         if (Secoes.Count == 0 && !Ocupado)
         {
             await Coletar();
         }
+    }
+
+    public override Task AoSairAsync()
+    {
+        if (_sensores is not null)
+        {
+            _sensores.Atualizado -= AoAtualizarSensores;
+            _sensores.Parar();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void LigarSensores()
+    {
+        if (S.Demo)
+        {
+            Temperatura = "placa de vídeo 58 °C (máx 66 °C) · disco mais quente 39 °C";
+            return;
+        }
+
+        _sensores ??= new Core.Sensors.ServicoSensores([new ProvedorNvml(), new ProvedorAdlx(), new ProvedorIgcl(), new ProvedorDiscos()]);
+        _sensores.ZerarMinMax();
+        _sensores.Atualizado += AoAtualizarSensores;
+        _sensores.Iniciar();
+        _inicioSensores = DateTime.UtcNow;
+        Temperatura = "Lendo…";
+    }
+
+    private void AoAtualizarSensores(IReadOnlyList<Core.Sensors.LeituraSensor> leituras)
+    {
+        var linha = Core.Sensors.ResumoTemperatura.Linha(leituras);
+        var esperou = (DateTime.UtcNow - _inicioSensores).TotalSeconds > 5;
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+            Temperatura = linha ?? (esperou ? "O Windows não informou nenhuma temperatura." : "Lendo…"));
     }
 
     [RelayCommand]
