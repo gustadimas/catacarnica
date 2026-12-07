@@ -135,3 +135,16 @@ Os estados e o mockup do grupo "Antitrapaças dos seus jogos" foram desenhados (
 - Antitrapaça assinado pela empresa dele (Vanguard, FACEIT, Gamers Club, EAC, BattlEye, Javelin, Ricochet, ACE, Denuvo, GameGuard, XIGNCODE3, mhyprot) nunca vira suspeito, nunca é posto de lado, não gera alerta do tempo real; em "Programas no PC" aparece como Confiável, sem Fechar nem Tirar da inicialização.
 - Modo partida e "Programas pesados" nunca fecham antitrapaças nem os programas que abrem os jogos.
 - Lista em `src/CataCarnica.Core/Scanning/Programas/Antitrapacas.cs`; pesquisa em `docs/research/antitrapacas.md`; atualizada junto com as versões.
+
+## 4b · Espaço em disco 2 (estados aprovados em 07/12; mockup `#espaco2`)
+
+Pesquisa em `docs/research/espaco-em-disco.md`. Decisões do Dev: sugestões com nome e caminho das pastas (Temp, %TEMP%, Prefetch…); acesso total, sem nunca mostrar "sem permissão"; sem visão detalhada (uso casual) e sem a ferramenta "Armazenamento" em Mais ferramentas.
+
+- Antes: barra do disco com usado/livre do Windows + "Ver do que o disco é feito".
+- Analisando: barra se divide em categorias enquanto lê (MFT no NTFS); 2 s → "Ainda lendo…"; Parar → "Parou no meio" + Continuar.
+- Resultado: barra por categorias (Jogos, Programas, Seus arquivos, Windows e sistema, Temporários e cache, Lixeira, Outros); três cartões (Limpar sem risco, Jogos e programas, Repetidos e esquecidos); lista "Limpar sem risco" com caminho, tamanho, caixa e "Por quê?"; marcados: Temp do Windows, %TEMP%, restos do Windows Update, cache de entrega, relatórios de erro/despejos, cache dos navegadores e lançadores, miniaturas e logs; desmarcados: cache de shaders, Prefetch (explica que não acelera), instaladores esquecidos (Lixeira), esvaziar a Lixeira; botão "Limpar N GB" com "N de M marcados".
+- Jogos e programas: do maior para o menor, loja, último uso ("nunca aberto", "não sei quando foi usado"), "Desinstalar…" pelo desinstalador da loja; 5 + "Mostrar todos".
+- Repetidos (você escolhe a cópia que fica, as outras vão para a Lixeira) e esquecidos (> 500 MB, 6 meses); "Pastas que mais ocupam" fechado.
+- Navegador aberto: aviso na linha; o resto limpa. Limpando: "Limpando… 3 de 8" (mesma largura); pausa e religa o Windows Update.
+- Limpou: faixa verde; em uso: apagado no próximo reinício (nunca "sem permissão"); o app nunca reinicia sozinho.
+- Disco quase cheio (≥ 90%): âmbar; disco não NTFS: leitura mais lenta; nada para limpar: o cartão some.

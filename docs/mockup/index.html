@@ -230,6 +230,27 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
 #programas ~ .quadro .lista, #programas .lista { container-type: inline-size; }
 @container (max-width: 600px) { .item { grid-template-columns: 1fr; } .item .botoes { justify-content: flex-start; } }
 
+
+/* --- v6: Espaço em disco 2 (07/12) — só tokens existentes --- */
+.barra-cat { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: var(--linha); }
+.barra-cat i { display: block; height: 100%; }
+.barra-cat i + i { border-left: 2px solid var(--cartao); }
+.c-jogos { background: var(--acento); } .c-prog { background: var(--acento-escuro); } .c-seus { background: var(--verde); }
+.c-sis { background: var(--texto-2); } .c-temp { background: var(--ambar); } .c-lix { background: color-mix(in srgb, var(--texto-2) 45%, var(--cartao)); }
+.legenda-cat { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--texto-2); }
+.legenda-cat span { display: inline-flex; gap: 6px; align-items: center; }
+.legenda-cat b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.legenda-cat .q { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.cartoes-acao { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.cartoes-acao .cartao { display: grid; gap: 4px; align-content: start; }
+.cartoes-acao .num { font: 600 24px/1.1 var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+.cartoes-acao .sel { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+.item .tam { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item.marcavel.com-tam { grid-template-columns: auto 1fr auto auto; }
+.radio { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--texto-2); display: inline-grid; place-items: center; vertical-align: -3px; margin-right: 4px; }
+.radio.sel { border-color: var(--acento-escuro); }
+.radio.sel::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--acento-escuro); }
+@media (max-width: 860px) { .cartoes-acao { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -246,7 +267,8 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
     <li><a href="#protecao">2 · Proteção (antes)</a></li>
     <li><a href="#jogos">Novo · Otimizar para jogos</a></li>
     <li><a href="#desempenho">3 · Desempenho</a></li>
-    <li><a href="#espaco">4 · Espaço em disco</a></li>
+    <li><a href="#espaco2">Novo · Espaço em disco 2</a></li>
+    <li><a href="#espaco">4 · Espaço em disco (antes)</a></li>
     <li><a href="#ferramentas">5 · Mais ferramentas</a></li>
     <li><a href="#revisao">O que as skills mudaram</a></li>
   </ul>
@@ -1032,6 +1054,86 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
 </section>
 
 <!-- ================= 4 · ESPAÇO ================= -->
+<!-- ================= NOVO · 07/12: Espaço em disco 2 ================= -->
+<section class="quadro" id="espaco2">
+  <div class="legenda"><b>Espaço em disco · resultado</b><span>Do que o disco é feito, em categorias; o que dá para fazer, do que libera mais para o que libera menos</span></div>
+  <div class="janela" data-ativo="espaco">
+    <main class="tela">
+      <h2>Espaço em disco</h2>
+      <div class="cartao estado">
+        <div class="botoes" style="justify-content:space-between"><b>Disco C (Windows)</b><span class="mudo">usados 458 GB de 476 GB · sobram 18 GB</span></div>
+        <div class="barra-cat" role="img" aria-label="Disco C: jogos 212 GB, programas 64 GB, seus arquivos 96 GB, Windows e sistema 48 GB, temporários e cache 22 GB, Lixeira 3 GB, outros 13 GB">
+          <i class="c-jogos" style="width:44.5%"></i><i class="c-prog" style="width:13.4%"></i><i class="c-seus" style="width:20.2%"></i><i class="c-sis" style="width:10.1%"></i><i class="c-temp" style="width:4.6%"></i><i class="c-lix" style="width:0.7%"></i>
+        </div>
+        <div class="legenda-cat">
+          <span><i class="q c-jogos"></i>Jogos <b>212 GB</b></span><span><i class="q c-prog"></i>Programas <b>64 GB</b></span><span><i class="q c-seus"></i>Seus arquivos <b>96 GB</b></span>
+          <span><i class="q c-sis"></i>Windows e sistema <b>48 GB</b></span><span><i class="q c-temp"></i>Temporários e cache <b>22 GB</b></span><span><i class="q c-lix"></i>Lixeira <b>3 GB</b></span><span>Outros <b>13 GB</b></span>
+        </div>
+      </div>
+      <div class="cartoes-acao">
+        <div class="cartao"><span class="mudo">Limpar sem risco</span><span class="num">12,9 GB</span><span class="mudo">temporários, restos do Windows e caches</span></div>
+        <div class="cartao"><span class="mudo">Jogos e programas</span><span class="num">103 GB</span><span class="mudo">2 sem abrir há 3 meses ou mais</span></div>
+        <div class="cartao"><span class="mudo">Repetidos e esquecidos</span><span class="num">7,9 GB</span><span class="mudo">41 cópias e 6 arquivos grandes</span></div>
+      </div>
+      <div class="grupo-titulo"><h3>Limpar sem risco</h3><span class="mudo">Seus arquivos vão para a Lixeira; cache é apagado de vez (se recria)</span></div>
+      <div class="lista">
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Temporários do Windows</span><span class="onde">C:\Windows\Temp</span></div><span class="tam">2,1 GB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Seus temporários</span><span class="onde">%TEMP% (C:\Users\Dev\AppData\Local\Temp)</span></div><span class="tam">3,4 GB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Restos do Windows Update</span><span class="onde">Download de atualizações já instaladas e limpeza do próprio Windows</span></div><span class="tam">2,6 GB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Cache de entrega do Windows</span><span class="onde">Otimização de Entrega: atualizações guardadas para outros PCs</span></div><span class="tam">1,2 GB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Relatórios de erro e despejos de memória</span><span class="onde">C:\Windows\Minidump, MEMORY.DMP, relatórios do Windows</span></div><span class="tam">1,6 GB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Cache dos navegadores</span><span class="onde">Chrome, Edge e Opera GX: só o cache; senhas, histórico e abas ficam</span></div><span class="tam">940 MB</span><button class="texto">Por quê?</button><span class="linha-aviso"><span class="ponto atencao"></span>O Chrome está aberto: feche para limpar o cache dele. O resto limpa normalmente.</span></div>
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Cache dos lançadores</span><span class="onde">Steam, Riot Client, Epic, EA app e Battle.net: páginas e registros</span></div><span class="tam">610 MB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Miniaturas e logs do Windows</span><span class="onde">Miniaturas das pastas e registros de instalação</span></div><span class="tam">420 MB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa"></span><div><span class="nome">Cache de shaders</span><span class="frase">O jogo recria; as primeiras partidas podem dar uma travadinha.</span><span class="onde">DirectX, NVIDIA e Steam</span></div><span class="tam">1,8 GB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa"></span><div><span class="nome">Prefetch</span><span class="frase">O Windows recria sozinho. Apagar não deixa o PC mais rápido: o próximo início dos programas fica um pouco mais lento.</span><span class="onde">C:\Windows\Prefetch</span></div><span class="tam">48 MB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa"></span><div><span class="nome">Instaladores esquecidos em Downloads</span><span class="frase">Vão para a Lixeira.</span><span class="onde">17 arquivos .exe, .msi e .zip sem abrir há mais de 30 dias</span></div><span class="tam">6,8 GB</span><button class="texto">Por quê?</button></div>
+        <div class="item marcavel com-tam"><span class="caixa"></span><div><span class="nome">Esvaziar a Lixeira</span><span class="frase">Apaga de vez.</span><span class="onde">312 itens</span></div><span class="tam">3,2 GB</span><button class="texto">Por quê?</button></div>
+      </div>
+      <div class="botoes"><button class="primario" style="min-width:220px">Limpar 12,9 GB</button><span class="mudo">8 de 12 marcados</span></div>
+      <div class="grupo-titulo"><h3>Jogos e programas</h3><span class="mudo">Do maior para o menor</span></div>
+      <div class="lista">
+        <div class="item"><div><span class="linha-jogo"><span class="t">Call of Duty®: Black Ops 6</span><span class="chip neutro-c">Battle.net</span></span><span class="onde">nunca aberto neste PC</span></div><span class="botoes"><span class="tam">72 GB</span><button>Desinstalar…</button></span></div>
+        <div class="item"><div><span class="linha-jogo"><span class="t">Counter-Strike 2</span><span class="chip neutro-c">Steam</span></span><span class="onde">usado hoje</span></div><span class="botoes"><span class="tam">38 GB</span><button>Desinstalar…</button></span></div>
+        <div class="item"><div><span class="linha-jogo"><span class="t">Tom Clancy's Rainbow Six® Siege X — Year 10 Season 4 Edition</span><span class="chip neutro-c">Ubisoft</span></span><span class="onde">usado há 5 meses</span></div><span class="botoes"><span class="tam">31 GB</span><button>Desinstalar…</button></span></div>
+        <div class="item"><div><span class="linha-jogo"><span class="t">VALORANT</span><span class="chip neutro-c">Riot</span></span><span class="onde">usado ontem</span></div><span class="botoes"><span class="tam">29 GB</span><button>Desinstalar…</button></span></div>
+        <div class="item"><div><span class="linha-jogo"><span class="t">Adobe Premiere Pro 2026</span><span class="chip neutro-c">programa</span></span><span class="onde">não sei quando foi usado</span></div><span class="botoes"><span class="tam">9,6 GB</span><button>Desinstalar…</button></span></div>
+        <div class="recolhido"><span class="mudo">e mais 52</span><button class="texto">Mostrar todos (57)</button></div>
+      </div>
+      <div class="grupo-titulo"><h3>Repetidos e esquecidos</h3></div>
+      <div class="lista">
+        <div class="recolhido"><span><b>41 cópias repetidas · 4,1 GB</b><br><span class="mudo">Arquivos iguais em mais de um lugar. Você escolhe qual fica.</span></span><button>Ver</button></div>
+      </div>
+      <div class="lista">
+        <div class="recolhido"><span><b>6 arquivos grandes sem abrir há mais de 6 meses · 3,8 GB</b><br><span class="mudo">Só nas suas pastas e nos outros discos; nunca do Windows, de programas ou de jogos.</span></span><button>Ver</button></div>
+      </div>
+      <div class="lista">
+        <div class="recolhido"><span><b>Pastas que mais ocupam</b><br><span class="mudo">Steam\steamapps\common, Downloads, Vídeos\Capturas…</span></span><button class="texto">Mostrar</button></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Espaço em disco · folha de estados</b><span>Só as partes que mudam</span></div>
+  <div class="folha">
+    <figure><div class="cartao estado"><div class="botoes" style="justify-content:space-between"><b>Disco C (Windows)</b><span class="mudo">sobram 18 GB de 476 GB</span></div><div class="barra-cat"><i class="c-sis" style="width:96%"></i></div><div class="botoes"><button class="primario">Ver do que o disco é feito</button><span class="mudo">Leva poucos segundos</span></div></div><figcaption>Antes: só o que o Windows já sabe (usado/livre)</figcaption></figure>
+    <figure><div class="cartao estado"><div class="botoes" style="justify-content:space-between"><b>Lendo o disco C…</b><span class="mudo">1.284.112 arquivos</span></div><div class="barra-cat"><i class="c-jogos" style="width:40%"></i><i class="c-prog" style="width:11%"></i><i class="c-seus" style="width:12%"></i></div><div class="botoes"><span class="mudo">Ainda lendo…</span><button>Parar</button></div></div><figcaption>Analisando: a barra se divide enquanto lê; depois de 2 s, "Ainda lendo…"</figcaption></figure>
+    <figure><div class="cartao"><div class="linha-estado"><span class="ponto neutro"></span>Parou no meio. O que já li está abaixo.<button class="texto">Continuar</button></div></div><figcaption>Parou (pelo botão Parar)</figcaption></figure>
+    <figure><div class="botoes"><button class="primario" style="min-width:220px">Limpando… 3 de 8</button><span class="mudo">Pausei o Windows Update para limpar os restos dele; volta sozinho</span></div><figcaption>Limpando: mesma largura do botão</figcaption></figure>
+    <figure><div class="faixa boa"><span data-ic="ok"></span><div><p class="grande">Liberei 12,9 GB</p><p>Agora sobram 31 GB no disco C. Era tudo temporário e cache: foi apagado de vez e se recria sozinho.</p></div></div><figcaption>Limpou</figcaption></figure>
+    <figure><div class="faixa boa"><span data-ic="ok"></span><div><p class="grande">Liberei 12,6 GB</p><p>Mais 300 MB estavam em uso e somem quando o PC reiniciar.</p><div class="botoes" style="margin-top:8px"><button class="texto">Ver quais</button></div></div></div><figcaption>Em uso: apagados no próximo reinício. Nunca aparece "sem permissão" (o app tem acesso total; nunca reinicia sozinho)</figcaption></figure>
+    <figure><div class="lista"><div class="item marcavel com-tam"><span class="caixa"></span><div><span class="nome">Prefetch</span><span class="onde">C:\Windows\Prefetch</span></div><span class="tam">48 MB</span><button class="texto">Por quê?</button>
+      <div class="porque">O que é: atalhos que o Windows guarda para abrir os programas mais rápido.<ul><li>Se apagar: o Windows recria; o próximo início de cada programa fica um pouco mais lento.</li><li>Ganho: pequeno. Não deixa o PC mais rápido.</li><li>Fonte: Microsoft (Prefetch é gerenciado pelo próprio Windows).</li></ul></div></div></div><figcaption>"Por quê?" aberto: o que é, o que acontece, de onde vem a regra</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Cópia de "Gameplay final.mp4" · 2 lugares · 1,2 GB cada</span>
+      <span class="frase"><span class="radio sel"></span> Fica: D:\Vídeos\Gameplay final.mp4</span><span class="frase"><span class="radio"></span> Downloads\Gameplay final (1).mp4</span></div><button>Mandar 1 cópia para a Lixeira</button></div></div><figcaption>Repetidos: você escolhe a que fica; as outras vão para a Lixeira</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="linha-jogo"><span class="t">Call of Duty®: Black Ops 6</span><span class="chip neutro-c">Battle.net</span></span><span class="frase">Esperando o desinstalador da Battle.net terminar…</span></div><span class="tam">72 GB</span></div></div><figcaption>Desinstalar: abre o desinstalador da loja e espera; depois "Liberou 72 GB" ou "Ainda instalado"</figcaption></figure>
+    <figure><div class="cartao"><div class="linha-estado"><span class="ponto atencao"></span>O disco C está quase cheio: sobram 18 GB de 476 GB.</div></div><figcaption>90% ou mais: aviso âmbar no topo do disco</figcaption></figure>
+    <figure><div class="cartao"><div class="linha-estado"><span class="ponto neutro"></span>Pendrive (E:) não é NTFS: a leitura é mais lenta.</div></div><figcaption>Disco que não é NTFS (pendrive, rede)</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Nada sobrando para limpar com segurança.</span><span class="frase">Os outros cartões continuam.</span></div></div></div><figcaption>Nada para limpar: o cartão some, a lista diz isso</figcaption></figure>
+  </div>
+</section>
+
 <section class="quadro" id="espaco">
   <div class="legenda"><b>4 · Espaço em disco · antes de analisar</b><span>O que já dá para saber sem esperar</span></div>
   <div class="janela" data-ativo="espaco">
