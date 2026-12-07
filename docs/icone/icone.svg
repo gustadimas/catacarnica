@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3D27A"/><stop offset="1" stop-color="#C9962B"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#121212"/>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="none" stroke="#C9962B" stroke-width="6"/>
+  <!-- colar de penas -->
+  <path d="M46 232 C52 206 66 192 84 190 C92 176 108 172 120 178 C132 170 150 172 158 186 C174 186 188 200 190 232 Z" fill="#A87A22"/>
+  <path d="M60 232 C64 214 76 204 90 204 M100 232 C102 214 112 200 124 198 M142 232 C140 214 150 202 164 204" stroke="#121212" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g fill="#F4ECD8" stroke="#121212" stroke-width="4">
+    <rect x="150" y="156" width="68" height="16" rx="8"/>
+    <circle cx="150" cy="154" r="11"/><circle cx="150" cy="174" r="11"/>
+    <circle cx="218" cy="154" r="11"/><circle cx="218" cy="174" r="11"/>
+  </g>
+  <rect x="152" y="159" width="64" height="10" fill="#F4ECD8"/>
+  <!-- cabeça e pescoço careca, de perfil -->
+  <path d="M96 184 C92 160 86 140 90 118 C94 90 116 72 142 72 C158 72 170 80 176 92 L196 98 C216 104 228 124 224 146 C222 158 214 166 206 164 C210 154 208 144 200 138 L180 136 C172 144 160 148 148 148 C140 160 138 172 140 184 Z" fill="url(#ouro)"/>
+  <!-- olho e narina -->
+  <circle cx="150" cy="100" r="8" fill="#121212"/>
+  <circle cx="152" cy="98" r="2.5" fill="#F3D27A"/>
+  <path d="M184 110 L196 114" stroke="#121212" stroke-width="5" stroke-linecap="round"/>
+</svg>
