@@ -91,9 +91,18 @@ jobs:
           if (-not $v.VerifyData($bytes, $sig, [System.Security.Cryptography.HashAlgorithmName]::SHA256)) { Write-Output "::error::A chave do segredo não é a que está no app."; exit 1 }
           [Convert]::ToBase64String($sig) | Set-Content "$zip.sig" -Encoding ascii
           "- Assinatura da versão (ECDSA P-256): conferida com a chave do app" >> $env:GITHUB_STEP_SUMMARY
+      - name: Instalador (o mesmo .exe; fora de Arquivos de Programas ele mostra o instalador)
+        run: |
+          $ver = "0.1.${{ github.run_number }}"
+          $setup = "out/CataCarnica-Setup-$ver.exe"
+          Copy-Item out/CataCarnica/CataCarnica.exe $setup
+          $h = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$h  $(Split-Path $setup -Leaf)" | Set-Content "$setup.sha256" -Encoding ascii
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: CataCarnica-win-x64
-          path: out/*.zip*
+          path: |
+            out/*.zip*
+            out/CataCarnica-Setup-*
           if-no-files-found: error
           retention-days: 14

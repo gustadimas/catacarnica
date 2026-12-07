@@ -46,6 +46,9 @@ public static class RegistroApp
         }
     }
 
+    /// <summary>Para de gravar (desinstalar apagando os dados: a pasta não pode voltar a existir).</summary>
+    public static void Desligar() => _pasta = null;
+
     /// <summary>Valores que nunca podem aparecer no registro (chaves embutidas e a do usuário): viram "[segredo]".</summary>
     public static void Esconder(params string?[] segredos) =>
         _segredos = [.. _segredos.Concat(segredos.Where(x => x is { Length: >= 8 })!).Distinct(StringComparer.Ordinal)!];

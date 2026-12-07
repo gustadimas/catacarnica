@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using CataCarnica.Core.Common;
 using CataCarnica.Core.History;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,12 +13,53 @@ namespace CataCarnica.App.ViewModels;
 /// </summary>
 public sealed partial class ConfiguracoesVM : PaginaVM
 {
-    public ConfiguracoesVM(Servicos s)
+    public ConfiguracoesVM(Servicos s, MainViewModel main)
         : base(s, "Configurações", "")
     {
+        Main = main;
     }
 
-    public override string Descricao => "Histórico do que o app fez e onde ficam os dados.";
+    public override string Descricao => "Atualizações, histórico do que o app fez e onde ficam os dados.";
+
+    /// <summary>Atualizações (verificar, atualizar) moram no MainViewModel: a faixa do topo e o menu do ícone usam o mesmo estado.</summary>
+    public MainViewModel Main { get; }
+
+    public string VersaoTexto => $"Versão {MainViewModel.VersaoAtual.ToString(3)}";
+
+    /// <summary>Cópias do app fora de Arquivos de Programas (só apagadas com o clique do Dev).</summary>
+    public ObservableCollection<string> CopiasAntigas { get; } = [];
+
+    [RelayCommand]
+    private void ApagarCopia(string? caminho)
+    {
+        if (caminho is null || !Confirmar($"Apagar a cópia antiga do app?\n\n{caminho}\n\nO CataCarniça instalado continua funcionando."))
+        {
+            return;
+        }
+
+        try
+        {
+            File.Delete(caminho);
+            CopiasAntigas.Remove(caminho);
+            RegistroApp.Info("Cópia antiga do app apagada (pedido seu): " + caminho);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Informar("Não deu para apagar agora: " + ex.Message + "\n\nSe ela estiver aberta, feche e tente de novo.");
+        }
+    }
+
+    [RelayCommand]
+    private static void Desinstalar()
+    {
+        var exe = CataCarnica.Windows.Sistema.Instalacao.Exe;
+        if (!File.Exists(exe))
+        {
+            return;
+        }
+
+        using var _ = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, Arguments = CataCarnica.Windows.Sistema.Instalador.ArgumentoDesinstalar });
+    }
 
     public ObservableCollection<EntradaHistorico> Historico { get; } = [];
 
@@ -33,6 +75,15 @@ public sealed partial class ConfiguracoesVM : PaginaVM
     {
         RetencaoDias = S.Configuracoes.RetencaoHistoricoDias;
         await RecarregarHistorico();
+        if (!S.Demo)
+        {
+            var copias = await Task.Run(CataCarnica.Windows.Sistema.Instalador.CopiasAntigas);
+            CopiasAntigas.Clear();
+            foreach (var c in copias)
+            {
+                CopiasAntigas.Add(c);
+            }
+        }
     }
 
     private async Task RecarregarHistorico()

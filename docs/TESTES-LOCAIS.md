@@ -133,6 +133,11 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L88 | FPS antes e depois | Jogue uma partida de Valorant ou CS2 de mais de 1 min com o app aberto (na bandeja); volte em Otimizar jogos | A linha do jogo mostra o FPS da partida; o registro do app tem "FPS: <jogo> …"; o jogo e o FACEIT/Vanguard não reclamam |
 | L89 | Driver NVIDIA | Otimizar PC → Verificar agora (depois do robô diário de 08/12) | "Driver de vídeo" compara a versão (ex.: 621.47) e o botão abre a página da NVIDIA; em dia aparece em "Já está certo" |
 | L90 | Memória | Otimizar PC → Verificar agora (com o XMP ligado) | "Velocidade da memória: 3200 MT/s." em "Já está certo" |
+| L93 | Instalador | Num PC sem o app (ou depois de desinstalar), abra `CataCarnica-Setup-0.1.N.exe` → Instalar | Tela de boas-vindas com a pasta `C:\Program Files\CataCarniça`; barra de progresso; "CataCarniça instalado" → Concluir abre o app; aparece em Configurações do Windows › Aplicativos instalados; atalho no Menu Iniciar e na Área de Trabalho |
+| L94 | Instalador com o app já instalado | Abra o Setup da mesma versão; depois um mais velho | "Você já tem o CataCarniça …" com Abrir; "Você já tem uma versão mais nova" |
+| L95 | Desinstalar | Configurações do Windows › Aplicativos › CataCarniça › Desinstalar (ou Configurações do app › Desinstalar…) | Pergunta com "Manter meu histórico…" marcado; desmarcando com quarentena, aviso de quantos serão apagados; o app fecha; somem atalhos, tarefa e a pasta de Arquivos de Programas |
+| L96 | Verificar atualizações | Mais ferramentas › Configurações › Verificar atualizações; e pelo menu do ícone | "Verificando…" sem mudar de tamanho; "Você está na versão mais nova" ou "Versão … disponível" com Atualizar agora; sem internet: aviso |
+| L97 | Cópia antiga | Configurações do app (com o `CataCarnica.exe` antigo em E:\Misc Projects\catacarnica) | Linha "Cópia antiga do app"; "Apagar cópia antiga" pergunta antes e apaga só esse arquivo |
 | L81 | Registro do app | Mais ferramentas → Registro do app → Só erros → Copiar registro | Linhas de tudo o que foi feito, sem o seu nome de usuário; texto copiado com cabeçalho de versão; Abrir pasta abre %LocalAppData%\CataCarnica\logs |
 
 ## 3. O que mandar de volta

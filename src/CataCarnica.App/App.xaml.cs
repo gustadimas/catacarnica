@@ -37,13 +37,51 @@ public partial class App : Application
             return;
         }
 
-        // Sempre administrador sem perguntar: o .exe precisa morar onde só administrador grava (revisão de segurança, 03/12).
+        // Instalador próprio (estados.md §7): o mesmo .exe, fora de Arquivos de Programas, é o instalador; com
+        // --desinstalar, desinstala. Quem já tem o app atualiza por dentro dele e se registra em "Aplicativos instalados".
 #if EXE_UNICO
-        if (!e.Args.Contains("--demo", StringComparer.OrdinalIgnoreCase) && Environment.ProcessPath is { } exeAtual
-            && CataCarnica.Windows.Sistema.Instalacao.Garantir(exeAtual, MainViewModel.VersaoAtual, e.Args, RegistroApp.Info) == CataCarnica.Windows.Sistema.ResultadoInstalacao.AbriuInstalado)
+        if (!e.Args.Contains("--demo", StringComparer.OrdinalIgnoreCase) && Environment.ProcessPath is { } exeAtual)
         {
-            Shutdown();
-            return;
+            var desinstalar = e.Args.Contains(CataCarnica.Windows.Sistema.Instalador.ArgumentoDesinstalar, StringComparer.OrdinalIgnoreCase);
+            if (desinstalar)
+            {
+                string? copia = null;
+                try
+                {
+                    copia = CataCarnica.Windows.Sistema.Instalador.CopiaParaDesinstalar(exeAtual);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    RegistroApp.Aviso("Desinstalar: não deu para copiar para a pasta temporária; segue daqui · " + ex.Message);
+                }
+
+                if (copia is not null)
+                {
+                    using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(copia)
+                    {
+                        UseShellExecute = false,
+                        Arguments = CataCarnica.Windows.Sistema.Instalador.ArgumentoDesinstalar,
+                        WorkingDirectory = Path.GetTempPath(),
+                    });
+                    Shutdown();
+                    return;
+                }
+            }
+
+            if (desinstalar || !CataCarnica.Windows.Sistema.Instalacao.RodandoInstalado(exeAtual))
+            {
+                ShutdownMode = ShutdownMode.OnMainWindowClose;
+                var janelaInstalador = new Telas.JanelaInstalador(new Telas.InstaladorVM(exeAtual, MainViewModel.VersaoAtual, desinstalar));
+                MainWindow = janelaInstalador;
+                janelaInstalador.Show();
+                return;
+            }
+
+            var novo = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(CataCarnica.Windows.Sistema.Instalador.ChaveDesinstalar) is not { } k || k.GetValue("DisplayVersion") is null;
+            if (CataCarnica.Windows.Sistema.Instalador.Registrar(MainViewModel.VersaoAtual) && novo)
+            {
+                RegistroApp.Info("Registrado em \"Aplicativos instalados\" do Windows");
+            }
         }
 #endif
 

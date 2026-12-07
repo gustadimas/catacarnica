@@ -20,7 +20,7 @@ public sealed partial class MainViewModel : ObservableObject
         Hardware = new HardwareVM(s);
         Diagnostico = new DiagnosticoVM(s, this);
         Acoes = new AcoesVM(s);
-        Configuracoes = new ConfiguracoesVM(s);
+        Configuracoes = new ConfiguracoesVM(s, this);
 
         Inicio = new InicioVM(s, this);
         Protecao = new ProtecaoVM(s, this);
@@ -147,6 +147,11 @@ public sealed partial class MainViewModel : ObservableObject
             MostrarJanela();
             IrPara(Protecao);
             _ = Protecao.VerificarAgoraCommand.ExecuteAsync(null);
+        }, () =>
+        {
+            MostrarJanela();
+            IrPara(Configuracoes);
+            _ = VerificarAtualizacoesCommand.ExecuteAsync(null);
         }, ligar => Protecao.TempoReal = ligar, Sair);
         AtualizarBandeja();
     }
@@ -259,6 +264,7 @@ public sealed partial class MainViewModel : ObservableObject
             var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes, CataCarnica.Core.Atualizacao.AssinaturaVersao.ChavePadrao);
             _novaVersao = await s.ProcurarAsync(VersaoAtual, CancellationToken.None);
             AtualizacaoTexto = _novaVersao is { } v ? $"Versão {v.Versao.ToString(3)} disponível." : null;
+            TemVersaoNova = _novaVersao is not null;
             RegistroApp.Info(_novaVersao is { } n ? $"Atualização: versão {n.Versao.ToString(3)} disponível" : "Atualização: já está na última versão");
             Protecao.AvisarAcesso();
         }
@@ -306,6 +312,66 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void FecharAtualizacao() => AtualizacaoTexto = null;
+
+    // ───────── "Verificar atualizações" (Configurações e menu do ícone, pedido do Dev 07/12) ─────────
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoVerificarAtualizacoes), nameof(PodeVerificarAtualizacoes))]
+    public partial bool VerificandoAtualizacoes { get; set; }
+
+    public string TextoVerificarAtualizacoes => VerificandoAtualizacoes ? "Verificando…" : "Verificar atualizações";
+
+    public bool PodeVerificarAtualizacoes => !VerificandoAtualizacoes && !Atualizando;
+
+    [ObservableProperty]
+    public partial string? ResultadoVerificacao { get; set; }
+
+    [ObservableProperty]
+    public partial CataCarnica.Core.Simples.Tom TomVerificacao { get; set; } = CataCarnica.Core.Simples.Tom.Neutro;
+
+    [ObservableProperty]
+    public partial bool TemVersaoNova { get; set; }
+
+    [RelayCommand]
+    private async Task VerificarAtualizacoes()
+    {
+        if (VerificandoAtualizacoes || Servicos.Demo)
+        {
+            return;
+        }
+
+        VerificandoAtualizacoes = true;
+        ResultadoVerificacao = null;
+        try
+        {
+            var s = new CataCarnica.Core.Atualizacao.ServicoAtualizacao(Servicos.Versoes, CataCarnica.Core.Atualizacao.AssinaturaVersao.ChavePadrao);
+            _novaVersao = await s.ProcurarAsync(VersaoAtual, CancellationToken.None);
+            _procurouAtualizacaoEm = DateTime.UtcNow;
+            TemVersaoNova = _novaVersao is not null;
+            if (_novaVersao is { } v)
+            {
+                ResultadoVerificacao = $"Versão {v.Versao.ToString(3)} disponível.";
+                TomVerificacao = CataCarnica.Core.Simples.Tom.Atencao;
+                AtualizacaoTexto = $"Versão {v.Versao.ToString(3)} disponível.";
+            }
+            else
+            {
+                ResultadoVerificacao = "Você está na versão mais nova.";
+                TomVerificacao = CataCarnica.Core.Simples.Tom.Bom;
+            }
+
+            RegistroApp.Info("Atualização (pedida por você): " + ResultadoVerificacao);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            ResultadoVerificacao = "Sem internet agora. Tento de novo sozinho mais tarde.";
+            TomVerificacao = CataCarnica.Core.Simples.Tom.Neutro;
+            RegistroApp.Aviso("Atualização (pedida por você): não deu · " + ex.Message);
+        }
+        finally
+        {
+            VerificandoAtualizacoes = false;
+        }
+    }
 }
 
 /// <summary>Cartões das ferramentas de uso raro.</summary>

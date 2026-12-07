@@ -135,8 +135,41 @@ public static class InicioComWindows
         }
     }
 
+    /// <summary>Atalho na Área de Trabalho (instalador), igual ao do Menu Iniciar.</summary>
+    public static string AtalhoAreaDeTrabalho => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "CataCarniça.lnk");
+
+    public static void CriarAtalhoAreaDeTrabalho(string exe) => CriarAtalho(exe, AtalhoAreaDeTrabalho);
+
+    /// <summary>Desinstalar: tira as duas tarefas, a chave Run e os dois atalhos.</summary>
+    public static void RemoverTudo()
+    {
+        Run(false, string.Empty);
+        try
+        {
+            Remover(TarefaInicio);
+            Remover(TarefaAbrir);
+        }
+        catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or IOException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            // sem o Agendador: nada para tirar
+        }
+
+        foreach (var a in new[] { Atalho, AtalhoAreaDeTrabalho })
+        {
+            try
+            {
+                File.Delete(a);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
     /// <summary>Atalho no Menu Iniciar que abre pela tarefa (sem a pergunta do Windows).</summary>
-    private static void CriarAtalho(string exe)
+    private static void CriarAtalho(string exe) => CriarAtalho(exe, Atalho);
+
+    private static void CriarAtalho(string exe, string onde)
     {
         var tipo = Type.GetTypeFromProgID("WScript.Shell");
         if (tipo is null)
@@ -145,7 +178,7 @@ public static class InicioComWindows
         }
 
         dynamic shell = Activator.CreateInstance(tipo)!;
-        dynamic a = shell.CreateShortcut(Atalho);
+        dynamic a = shell.CreateShortcut(onde);
         a.TargetPath = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
         a.Arguments = $"/run /tn \"{TarefaAbrir}\"";
         a.IconLocation = exe + ",0";

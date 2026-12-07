@@ -1,0 +1,42 @@
+<Window x:Class="CataCarnica.App.Telas.JanelaInstalador"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CataCarniça"
+        Icon="/Assets/CataCarnica.ico"
+        Width="540" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen">
+  <Border Padding="24,20">
+    <StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+        <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE721;" FontSize="20" Foreground="{StaticResource Petroleo}" VerticalAlignment="Center" />
+        <TextBlock Text="CataCarniça" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Titulo}" />
+      <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Texto}" Visibility="{Binding Texto, Converter={StaticResource NaoNuloVisivel}}" />
+      <Border Margin="0,8,0,0" Padding="10,6" CornerRadius="6" Background="{StaticResource PetroleoFundo}" Visibility="{Binding Pasta, Converter={StaticResource NaoNuloVisivel}}">
+        <TextBlock FontFamily="Consolas" Text="{Binding Pasta}" />
+      </Border>
+      <StackPanel Margin="0,12,0,0" Visibility="{Binding MostrarOpcoesInstalar, Converter={StaticResource BoolVisivel}}">
+        <CheckBox Content="Iniciar com o Windows" IsChecked="{Binding IniciarComWindows}" Margin="0,0,0,8" />
+        <CheckBox Content="Atalho na Área de Trabalho" IsChecked="{Binding AtalhoAreaDeTrabalho}" />
+      </StackPanel>
+      <CheckBox Margin="0,12,0,0" Content="Abrir agora" IsChecked="{Binding AbrirAgora}" Visibility="{Binding MostrarAbrirAgora, Converter={StaticResource BoolVisivel}}" />
+      <CheckBox Margin="0,12,0,0" Content="Manter meu histórico e os arquivos postos de lado" IsChecked="{Binding Manter}" Visibility="{Binding MostrarManter, Converter={StaticResource BoolVisivel}}" />
+      <DockPanel Margin="0,8,0,0" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}">
+        <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+        <TextBlock TextWrapping="Wrap" Text="{Binding Aviso}" />
+      </DockPanel>
+      <ProgressBar Height="6" Margin="0,12,0,0" Minimum="0" Maximum="100" Value="{Binding Progresso, Mode=OneWay}" Visibility="{Binding Trabalhando, Converter={StaticResource BoolVisivel}}"
+                   AutomationProperties.Name="Progresso" />
+      <TextBlock Style="{StaticResource Nota}" Margin="0,10,0,0" Text="{Binding Nota}" Visibility="{Binding Nota, Converter={StaticResource NaoNuloVisivel}}" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+        <Button Margin="0,0,8,0" Padding="16,6" Content="{Binding TextoSecundario}" Command="{Binding SecundarioCommand}" IsCancel="True"
+                Visibility="{Binding TextoSecundario, Converter={StaticResource NaoNuloVisivel}}" />
+        <Button MinWidth="150" Padding="16,6" FontWeight="SemiBold" IsDefault="True"
+                Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                Content="{Binding TextoPrimario}" Command="{Binding PrimarioCommand}" IsEnabled="{Binding PrimarioHabilitado}"
+                Visibility="{Binding TextoPrimario, Converter={StaticResource NaoNuloVisivel}}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

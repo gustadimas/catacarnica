@@ -4,7 +4,7 @@ using Forms = System.Windows.Forms;
 namespace CataCarnica.App;
 
 /// <summary>
-/// Ícone perto do relógio (DESIGN.md 02/12): clique abre a janela; menu com Abrir, Verificar agora, Proteção em tempo real e Sair.
+/// Ícone perto do relógio (DESIGN.md 02/12): clique abre a janela; menu com Abrir, Verificar agora, Verificar atualizações, Proteção em tempo real e Sair.
 /// Avisos da proteção em tempo real saem como balão do Windows; o clique no balão abre a Proteção no item.
 /// </summary>
 public sealed class Bandeja : IDisposable
@@ -13,7 +13,7 @@ public sealed class Bandeja : IDisposable
     private readonly Forms.ToolStripMenuItem _tempoReal;
     private Action? _aoClicarAviso;
 
-    public Bandeja(Action abrir, Action verificar, Action<bool> tempoReal, Action sair)
+    public Bandeja(Action abrir, Action verificar, Action atualizacoes, Action<bool> tempoReal, Action sair)
     {
         _icone = new Forms.NotifyIcon
         {
@@ -26,6 +26,7 @@ public sealed class Bandeja : IDisposable
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add(new Forms.ToolStripMenuItem("Abrir CataCarniça", null, (_, _) => abrir()) { Font = new System.Drawing.Font(menu.Font, System.Drawing.FontStyle.Bold) });
         menu.Items.Add(new Forms.ToolStripMenuItem("Verificar agora", null, (_, _) => verificar()));
+        menu.Items.Add(new Forms.ToolStripMenuItem("Verificar atualizações", null, (_, _) => atualizacoes()));
         menu.Items.Add(_tempoReal);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(new Forms.ToolStripMenuItem("Sair", null, (_, _) => sair()));

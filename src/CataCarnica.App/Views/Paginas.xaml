@@ -1454,6 +1454,48 @@
         <TextBlock Style="{StaticResource TituloPagina}" Text="Configurações" />
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
 
+        <!-- Atualizações (estados.md §7) -->
+        <Border Style="{StaticResource Cartao}">
+          <StackPanel>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" MinWidth="186" Content="{Binding Main.TextoVerificarAtualizacoes}" Command="{Binding Main.VerificarAtualizacoesCommand}"
+                      IsEnabled="{Binding Main.PodeVerificarAtualizacoes}" />
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" Text="{Binding VersaoTexto}" />
+                <TextBlock Style="{StaticResource Nota}" Text="Procura sozinho ao abrir, a cada 6 horas e quando você abre a janela pela bandeja." />
+              </StackPanel>
+            </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding Main.ResultadoVerificacao, Converter={StaticResource NaoNuloVisivel}}">
+              <Ellipse Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center" Fill="{Binding Main.TomVerificacao, Converter={StaticResource TomPincel}}" />
+              <TextBlock Text="{Binding Main.ResultadoVerificacao}" />
+            </StackPanel>
+            <Button HorizontalAlignment="Left" Margin="0,8,0,0" Padding="16,6" FontWeight="SemiBold"
+                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Content="{Binding Main.TextoBotaoAtualizar}" Command="{Binding Main.AtualizarAgoraCommand}"
+                    Visibility="{Binding Main.TemVersaoNova, Converter={StaticResource BoolVisivel}}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Cópias antigas do app (só apaga com o clique) -->
+        <ItemsControl ItemsSource="{Binding CopiasAntigas}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Cartao}">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="Apagar cópia antiga" CommandParameter="{Binding}"
+                          Command="{Binding DataContext.ApagarCopiaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                  <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="Cópia antiga do app" />
+                    <TextBlock Style="{StaticResource Nota}" TextWrapping="Wrap">
+                      <Run Text="{Binding Mode=OneWay}" /><Run Text=" não é mais usada." />
+                    </TextBlock>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
         <TextBlock Style="{StaticResource Subtitulo}" Text="Privacidade e dados locais" />
         <TextBlock Style="{StaticResource Nota}" Text="{Binding PoliticaDados}" />
         <StackPanel Orientation="Horizontal" Margin="0,6">
@@ -1464,6 +1506,7 @@
           <Button Margin="0,0,8,8" Padding="16,6" Content="_Salvar configurações" Command="{Binding SalvarCommand}" />
           <Button Margin="0,0,8,8" Content="Apagar histórico local" Command="{Binding LimparHistoricoCommand}" />
           <Button Margin="0,0,8,8" Content="Abrir pasta de dados" Command="{Binding AbrirPastaDadosCommand}" />
+          <Button Margin="0,0,8,8" Content="Desinstalar o CataCarniça…" Command="{Binding DesinstalarCommand}" />
         </WrapPanel>
 
         <TextBlock Style="{StaticResource Subtitulo}" Text="Histórico" />
