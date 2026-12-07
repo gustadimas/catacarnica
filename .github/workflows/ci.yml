@@ -47,11 +47,10 @@ jobs:
           $out = dotnet list package --vulnerable --include-transitive 2>&1 | Out-String
           Write-Output $out
           if ($out -match 'has the following vulnerable packages') { exit 1 }
-      - name: Segredos embutidos (VirusTotal e acesso de leitura às versões)
+      - name: Segredo embutido (VirusTotal)
         if: github.event_name != 'pull_request'
         env:
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
-          RELEASES_READ_TOKEN: ${{ secrets.RELEASES_READ_TOKEN }}
         run: ./scripts/Gerar-Embutidos.ps1
       - name: Publish .exe único win-x64
         run: >

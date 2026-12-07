@@ -1,9 +1,9 @@
 namespace CataCarnica.App;
 
 /// <summary>
-/// Segredos embutidos na hora do build pelo CI (segredos do GitHub, nunca no repositório): a chave do VirusTotal e o acesso
-/// só de leitura ao repositório privado de versões. Ficam embaralhados no .exe (não aparecem como texto puro); quem tiver o
-/// .exe consegue tirá-los, por isso o repositório de versões é privado. Sem o arquivo gerado (build local), ficam vazios.
+/// Segredo embutido na hora do build pelo CI (segredo do GitHub, nunca no repositório): a chave do VirusTotal (decisão do
+/// Dev, 07/12). Fica embaralhada no .exe (não aparece como texto puro); quem tiver o .exe consegue tirá-la. Desde 07/12 o
+/// repositório de versões é público e o acesso de leitura não vai mais no .exe. Sem o arquivo gerado (build local), fica vazio.
 /// </summary>
 internal static partial class Embutidos
 {
