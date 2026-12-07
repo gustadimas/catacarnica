@@ -107,38 +107,6 @@ public class SensoresTests
     }
 
     [Fact]
-    public void Exportacao_txt_e_csv()
-    {
-        var s = new SensorVivo("x", "GPU 0 — Exemplo", "Temperatura", TipoSensor.Temperatura, "°C", "NVML");
-        s.Registrar(61.5);
-        s.Registrar(62);
-        var txt = ExportacaoSensores.Texto([s.Foto()], DateTimeOffset.Now);
-        Assert.Contains("GPU 0 — Exemplo", txt, StringComparison.Ordinal);
-        Assert.Contains("62,0 °C", txt, StringComparison.Ordinal);
-        var csv = ExportacaoSensores.Csv([s.Foto()]);
-        Assert.Contains("GPU 0 — Exemplo;Temperatura;°C;1;62", csv, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Instancias_pdh_de_gpu_e_nucleo()
-    {
-        var itens = new[]
-        {
-            ("pid_100_luid_0x00000000_0x0000D1B5_phys_0_eng_0_engtype_3D", 30.0),
-            ("pid_200_luid_0x00000000_0x0000D1B5_phys_0_eng_0_engtype_3D", 25.0),
-            ("pid_100_luid_0x00000000_0x0000D1B5_phys_0_eng_3_engtype_VideoDecode", 70.0),
-            ("pid_300_luid_0x00000001_0x00000010_phys_0_eng_0_engtype_3D", 5.0),
-        };
-        var r = InstanciasPdh.UsoGpu(itens);
-        Assert.Equal(70, r[0xD1B5].Total);
-        Assert.Equal(55, r[0xD1B5].PorTipo["3D"]);
-        Assert.Equal(5, r[(1L << 32) | 0x10].Total);
-        Assert.Equal((0, 3), InstanciasPdh.Nucleo("0,3"));
-        Assert.Null(InstanciasPdh.Nucleo("_Total"));
-        Assert.Null(InstanciasPdh.Nucleo("0,_Total"));
-    }
-
-    [Fact]
     public void Cpuid_decodifica_familia_modelo_e_texto()
     {
         // Família 6, modelo estendido 0xB, modelo 7, stepping 1 (ex.: 0x000B0671).

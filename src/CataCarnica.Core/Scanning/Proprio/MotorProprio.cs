@@ -7,22 +7,6 @@ using CataCarnica.Core.Common;
 
 namespace CataCarnica.Core.Scanning.Proprio;
 
-public enum VereditoAmsi
-{
-    NaoDetectado,
-    Detectado,
-    BloqueadoAdmin,
-    Falha,
-}
-
-public sealed record ResultadoAmsi(VereditoAmsi Veredito, int Codigo, string Detalhe);
-
-/// <summary>Antimalware Scan Interface do Windows (provedor instalado, normalmente o Defender). Opcional e desligado por padrão.</summary>
-public interface IScannerAmsi
-{
-    ResultadoAmsi Escanear(ReadOnlySpan<byte> conteudo, string nome);
-}
-
 public sealed record OpcoesMotorProprio
 {
     public long LimiteConteudo { get; init; } = 64L << 20;
@@ -38,7 +22,6 @@ public sealed record OpcoesMotorProprio
     /// <summary>Downloads, Área de Trabalho, %TEMP%, AppData\Roaming (sinal PE14).</summary>
     public IReadOnlyList<string> PastasDeRisco { get; init; } = [];
 
-    public bool AmsiAtivo { get; init; }
 
     /// <summary>Como abrir um arquivo para leitura (no Windows pode usar a leitura de backup como administrador). Nulo: abertura normal.</summary>
     public Func<string, Microsoft.Win32.SafeHandles.SafeFileHandle>? AbrirLeitura { get; init; }
@@ -46,7 +29,7 @@ public sealed record OpcoesMotorProprio
 
 /// <summary>
 /// Motor de varredura próprio do CataCarniça (docs/research/v2/V): hash conhecido, assinatura digital, heurística,
-/// regras próprias e AMSI opcional, com uma linha de resultado por motor. Somente leitura: nunca altera o arquivo.
+/// regras próprias, com uma linha de resultado por motor. Somente leitura: nunca altera o arquivo.
 /// </summary>
 public sealed class MotorProprio : IMotorVarredura
 {
@@ -57,17 +40,15 @@ public sealed class MotorProprio : IMotorVarredura
     private readonly PacoteRegras _regras;
     private readonly ColecaoBasesHashes? _bases;
     private readonly IVerificadorAssinatura? _assinatura;
-    private readonly IScannerAmsi? _amsi;
     private readonly OpcoesMotorProprio _op;
     private readonly IRelogio _relogio;
 
-    public MotorProprio(PacoteRegras regras, ColecaoBasesHashes? bases, IVerificadorAssinatura? assinatura, IScannerAmsi? amsi, OpcoesMotorProprio? opcoes = null, IRelogio? relogio = null)
+    public MotorProprio(PacoteRegras regras, ColecaoBasesHashes? bases, IVerificadorAssinatura? assinatura, OpcoesMotorProprio? opcoes = null, IRelogio? relogio = null)
     {
         ArgumentNullException.ThrowIfNull(regras);
         _regras = regras;
         _bases = bases;
         _assinatura = assinatura;
-        _amsi = amsi;
         _op = opcoes ?? new OpcoesMotorProprio();
         _relogio = relogio ?? RelogioSistema.Instancia;
     }
@@ -93,8 +74,7 @@ public sealed class MotorProprio : IMotorVarredura
         msg.Append(mb is { Existe: true }
             ? $"Lista de malware conhecido (MalwareBazaar): {mb.Mensagem}. "
             : "Lista de malware conhecido ainda não baixada: arquivos idênticos a amostras conhecidas não serão reconhecidos por hash. ");
-        msg.Append(_assinatura is null ? "Verificação de assinatura digital indisponível. " : "Assinatura digital verificada pelo Windows (sem consulta de revogação online). ");
-        msg.Append(_op.AmsiAtivo && _amsi is not null ? "AMSI ligado." : "AMSI desligado.");
+        msg.Append(_assinatura is null ? "Verificação de assinatura digital indisponível." : "Assinatura digital verificada pelo Windows (sem consulta de revogação online).");
         return Task.FromResult(new EstadoMotor(NomeMotor, true, Versao, VersaoBase, mb?.DataFonte, mb?.Estado ?? EstadoBase.Ausente, msg.ToString()));
     }
 
@@ -297,7 +277,6 @@ public sealed class MotorProprio : IMotorVarredura
         // 3. Regras (passagem bruta) + conteúdos derivados
         var acertos = aval!.Concluir(fonte, categorias, inicio).ToDictionary(a => a.Regra.Id);
         var sinais = new List<Sinal>();
-        var payloadsAmsi = new List<(byte[] Dados, string Nome)>();
 
         void Derivado(string texto, string categoria, string nome)
         {
@@ -305,11 +284,6 @@ public sealed class MotorProprio : IMotorVarredura
             foreach (var a in AvaliadorRegras.AvaliarMemoria(_regras, bytes, new HashSet<string>(StringComparer.Ordinal) { categoria }))
             {
                 acertos.TryAdd(a.Regra.Id, a);
-            }
-
-            if (bytes.Length <= _op.LimiteScript)
-            {
-                payloadsAmsi.Add((Encoding.Unicode.GetBytes(texto), nome));
             }
         }
 
@@ -356,7 +330,6 @@ public sealed class MotorProprio : IMotorVarredura
                 acertos.TryAdd(a.Regra.Id, a);
             }
 
-            payloadsAmsi.Add((dados, caminho));
             if (HeuristicaScript.ComandoCodificado(texto) is { } dec)
             {
                 Derivado(HeuristicaScript.Normalizar(dec), "decodificado", caminho + " (comando decodificado)");
@@ -430,40 +403,6 @@ public sealed class MotorProprio : IMotorVarredura
                 heur.Suspeito ? VereditoMotor.Suspeito : heur.Atencao ? VereditoMotor.Atencao : VereditoMotor.SemAchado, heur.Pontos, motivos));
         }
 
-        // 5. AMSI (opcional)
-        string? amsiDet = null;
-        if (_op.AmsiAtivo && _amsi is not null && payloadsAmsi.Count > 0)
-        {
-            var motivos = new List<string>();
-            var veredito = VereditoMotor.SemAchado;
-            foreach (var (dados, nome) in payloadsAmsi)
-            {
-                var r = _amsi.Escanear(dados, nome);
-                switch (r.Veredito)
-                {
-                    case VereditoAmsi.Detectado:
-                        veredito = VereditoMotor.Detectado;
-                        amsiDet ??= "AMSI: o provedor antimalware do Windows sinalizou o conteúdo";
-                        motivos.Add(r.Detalhe);
-                        break;
-                    case VereditoAmsi.Falha when veredito != VereditoMotor.Detectado:
-                        veredito = VereditoMotor.Falha;
-                        motivos.Add(r.Detalhe);
-                        break;
-                    case VereditoAmsi.BloqueadoAdmin:
-                        motivos.Add(r.Detalhe);
-                        break;
-                }
-            }
-
-            achados.Add(new AchadoMotor("AMSI", veredito, 0, motivos));
-        }
-
-        if (amsiDet is not null)
-        {
-            deteccoesRegra.Add(amsiDet);
-        }
-
         return Agregar(caminho, hex, achados, hashLista, assinatura, deteccoesRegra, heur, parcial);
     }
 
@@ -497,7 +436,7 @@ public sealed class MotorProprio : IMotorVarredura
         }
 
         // Falha ao conferir a assinatura não quer dizer que o arquivo não foi lido: ele segue como "sem assinatura confirmada".
-        if (achados.Any(a => a.Veredito == VereditoMotor.Falha && a.Motor is not ("AMSI" or "Assinatura digital")))
+        if (achados.Any(a => a.Veredito == VereditoMotor.Falha && a.Motor is not ("Assinatura digital")))
         {
             return Item(caminho, EstadoItem.Falha, "Um dos motores falhou: " + string.Join(" ", achados.Where(a => a.Veredito == VereditoMotor.Falha).Select(a => a.Motor)) + ".", null, sha, achados);
         }

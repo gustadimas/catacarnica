@@ -14,12 +14,8 @@ public sealed record Configuracoes
     public bool ReputacaoAtivada { get; init; }
     public bool ConsentimentoReputacao { get; init; }
     public int RetencaoHistoricoDias { get; set; } = 90;
-    public bool PermitirRaizDeVolume { get; init; }
-    public int DiasTemporario { get; set; } = 7;
-    public string Tema { get; set; } = "Sistema";
 
-    /// <summary>AMSI desligado por padrão: o provedor (ex.: Defender) pode enviar conteúdo à nuvem dele.</summary>
-    public bool AmsiAtivo { get; init; }
+    public string Tema { get; set; } = "Sistema";
 
     public DateTimeOffset? UltimoDownloadMalwareBazaar { get; init; }
 

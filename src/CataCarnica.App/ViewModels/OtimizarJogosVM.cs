@@ -3,10 +3,13 @@ using System.IO;
 using System.Windows;
 using CataCarnica.Core.Actions;
 using CataCarnica.Core.Common;
+using CataCarnica.Core.Games;
 using CataCarnica.Core.History;
 using CataCarnica.Core.Jogos;
 using CataCarnica.Core.Otimizacao;
+using CataCarnica.Core.Rede;
 using CataCarnica.Windows.Jogos;
+using CataCarnica.Windows.Rede;
 using CataCarnica.Windows.Sistema;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -65,6 +68,13 @@ public sealed partial class JogoVM : ObservableObject
 
     [ObservableProperty]
     public partial bool TemDesfazer { get; set; }
+
+    /// <summary>Linha "FPS antes e depois" (estados.md §6c).</summary>
+    [ObservableProperty]
+    public partial string? Fps { get; set; }
+
+    /// <summary>Nome do processo do jogo (sem .exe), a chave das partidas medidas.</summary>
+    public string? Processo => Jogo.Exe is null ? null : Path.GetFileNameWithoutExtension(Jogo.Exe);
 
     public bool TemAjustes => Itens.Count > 0;
 
@@ -159,6 +169,139 @@ public sealed partial class OtimizarJogosVM : PaginaVM
         AplicarModoPartida();
     }
 
+    // ---------- Sua conexão para jogos (estados.md §6c) ----------
+    [ObservableProperty]
+    public partial string ConexaoLinha { get; set; } = "Medindo sua conexão…";
+
+    [ObservableProperty]
+    public partial CataCarnica.Core.Simples.Tom ConexaoTom { get; set; } = CataCarnica.Core.Simples.Tom.Neutro;
+
+    [ObservableProperty]
+    public partial string? ConexaoNota { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeMedir))]
+    public partial bool MedindoConexao { get; set; }
+
+    public bool PodeMedir => !MedindoConexao;
+
+    private DateTime _conexaoEm;
+
+    [RelayCommand]
+    private Task MedirConexao() => MedirConexaoAsync(forcar: true);
+
+    private async Task MedirConexaoAsync(bool forcar)
+    {
+        if (MedindoConexao || S.Demo || (!forcar && DateTime.UtcNow - _conexaoEm < TimeSpan.FromMinutes(10)))
+        {
+            return;
+        }
+
+        if (S.VigiaFps?.JogoAberto == true)
+        {
+            ConexaoTom = CataCarnica.Core.Simples.Tom.Neutro;
+            ConexaoLinha = "Tem um jogo aberto: meço quando ele fechar.";
+            ConexaoNota = null;
+            return;
+        }
+
+        MedindoConexao = true;
+        ConexaoTom = CataCarnica.Core.Simples.Tom.Neutro;
+        ConexaoLinha = "Medindo sua conexão…";
+        ConexaoNota = null;
+        try
+        {
+            var r = await MedidorConexao.MedirAsync(S.Listas.Estado.ServidoresSaoPaulo, CancellationToken.None);
+            ConexaoTom = r.Tom;
+            ConexaoLinha = r.Linha;
+            ConexaoNota = r.Nota;
+            _conexaoEm = DateTime.UtcNow;
+            RegistroApp.Info($"Conexão: {r.Linha}");
+        }
+        catch (Exception ex) when (ex is System.Net.NetworkInformation.PingException or InvalidOperationException or System.Net.Sockets.SocketException)
+        {
+            ConexaoLinha = "Não consegui medir a conexão agora.";
+            RegistroApp.Aviso("Conexão: medida falhou (" + ex.Message + ")");
+        }
+        finally
+        {
+            MedindoConexao = false;
+        }
+    }
+
+    // ---------- FPS antes e depois ----------
+    private HistoricoFps? _fps;
+    private volatile string[] _processosTodos = [];
+
+    private async Task<HistoricoFps> FpsAsync()
+    {
+        if (_fps is null)
+        {
+            try
+            {
+                _fps = await ArquivoAtomico.CarregarJsonAsync(S.ArquivoFps, FpsJsonContext.Default.HistoricoFps, CancellationToken.None) ?? new HistoricoFps();
+            }
+            catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+            {
+                _fps = new HistoricoFps();
+            }
+        }
+
+        return _fps;
+    }
+
+    private void LigarFps()
+    {
+        if (S.VigiaFps is not null || S.Demo)
+        {
+            return;
+        }
+
+        S.VigiaFps = new VigiaFps(() => _processosTodos);
+        S.VigiaFps.PartidaTerminou += (jogo, medida) => Application.Current?.Dispatcher.BeginInvoke(async () =>
+        {
+            var h = await FpsAsync();
+            if (medida is { Fps: { } f, Low1: { } l })
+            {
+                h.Adicionar(new PartidaFps(jogo, DateTimeOffset.Now, f, l, medida.Segundos));
+                RegistroApp.Info($"FPS: {jogo} {f:0} (1% low {l:0}) em {medida.Segundos / 60:0} min");
+            }
+            else
+            {
+                h.Falhou(jogo);
+                RegistroApp.Aviso($"FPS: não deu para ler a partida de {jogo}");
+            }
+
+            try
+            {
+                await ArquivoAtomico.SalvarJsonAsync(S.ArquivoFps, h, FpsJsonContext.Default.HistoricoFps, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                RegistroApp.Aviso("FPS: não deu para salvar (" + ex.Message + ")");
+            }
+
+            AtualizarFps();
+        });
+    }
+
+    /// <summary>Quando os ajustes de cada jogo foram aplicados por último (o "depois" começa ali).</summary>
+    private DateTimeOffset? OtimizadoEm(JogoVM j) =>
+        j.Jogo.Exe is { } e ? _diario.Mudancas.Where(m => IdJogo.DoJogo(m.ItemId, e)).Select(m => (DateTimeOffset?)m.Em).Max() : null;
+
+    private void AtualizarFps()
+    {
+        if (_fps is null)
+        {
+            return;
+        }
+
+        foreach (var j in Jogos)
+        {
+            j.Fps = j.Processo is { } p ? ComparacaoFps.Texto(_fps.DoJogo(p), OtimizadoEm(j), _fps.FalhouUltima.Contains(p, StringComparer.OrdinalIgnoreCase)) : null;
+        }
+    }
+
     private OtimizadorJogos Otimizador() => _otimizador ??= new OtimizadorJogos(
         new RegistroWindows(), _monitores, new PlanosPowercfg(S.PlanoEnergia), RelogioSistema.Instancia, new DriverNvidiaWindows(), new ProgramasWindows());
 
@@ -173,6 +316,7 @@ public sealed partial class OtimizarJogosVM : PaginaVM
         }
 
         _procura ??= ProcurarAsync(verificar: false);
+        LigarFps();
         if (!ModoPartida)
         {
             S.Partida?.Dispose();
@@ -199,8 +343,11 @@ public sealed partial class OtimizarJogosVM : PaginaVM
 
     private string[] ProcessosMarcados() => _processosMarcados;
 
-    private void AtualizarProcessosMarcados() =>
+    private void AtualizarProcessosMarcados()
+    {
         _processosMarcados = [.. Jogos.Where(j => j.Marcado && j.Jogo.Exe is not null).Select(j => Path.GetFileNameWithoutExtension(j.Jogo.Exe!))];
+        _processosTodos = [.. Jogos.Select(j => j.Processo).OfType<string>()];
+    }
 
     public override async Task AoEntrarAsync()
     {
@@ -215,7 +362,10 @@ public sealed partial class OtimizarJogosVM : PaginaVM
             await _procura;
         }
 
+        _ = MedirConexaoAsync(forcar: false);
+        await FpsAsync();
         await ProcurarAsync(verificar: true);
+        AtualizarFps();
     }
 
     [RelayCommand]
@@ -288,7 +438,7 @@ public sealed partial class OtimizarJogosVM : PaginaVM
         Ocupada = true;
         try
         {
-            _foto = await ColetorJogo.ColetarAsync(_monitores, CancellationToken.None);
+            _foto = (await ColetorJogo.ColetarAsync(_monitores, CancellationToken.None)) with { NvidiaMaisNovo = S.NvidiaMaisNovo };
             var com = Jogos.Where(j => j.Jogo.Exe is not null).ToList();
             var n = 0;
             foreach (var j in com)
@@ -328,6 +478,11 @@ public sealed partial class OtimizarJogosVM : PaginaVM
         j.Estado = v.Itens.Count == 0 ? "Sem ajustes para este jogo." : n == 0 ? "Tudo certo" : n == 1 ? "1 ajuste para fazer" : $"{n} ajustes para fazer";
         j.EstadoTom = n == 0 ? CataCarnica.Core.Simples.Tom.Bom : CataCarnica.Core.Simples.Tom.Atencao;
         j.TemDesfazer = _diario.Mudancas.Any(m => j.Jogo.Exe is { } e && IdJogo.DoJogo(m.ItemId, e));
+        if (_fps is not null && j.Processo is { } p)
+        {
+            j.Fps = ComparacaoFps.Texto(_fps.DoJogo(p), OtimizadoEm(j), _fps.FalhouUltima.Contains(p, StringComparer.OrdinalIgnoreCase));
+        }
+
         j.Notificar();
     }
 

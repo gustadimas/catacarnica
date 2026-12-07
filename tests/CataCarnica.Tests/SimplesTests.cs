@@ -38,42 +38,6 @@ public class SimplesTests
         Assert.Equal("Parece suspeito", ExplicacaoVerificacao.Etiqueta(EstadoItem.Suspeito));
     }
 
-    private static (ItemRanking, Recomendacao) R(string c, long t, CategoriaLimpeza cat) =>
-        (new ItemRanking(c, true, t, null, DateTime.MinValue, 0, 1, null), new Recomendacao(cat, "r", "e"));
-
-    [Fact]
-    public void Seguro_para_apagar_nao_conta_duas_vezes()
-    {
-        var itens = new[]
-        {
-            R(@"C:\Users\d\AppData\Local\Temp", 4_000, CategoriaLimpeza.CandidatoLimpeza),
-            R(@"C:\Users\d\AppData\Local\Temp\x", 3_000, CategoriaLimpeza.CandidatoLimpeza),
-            R(@"C:\Users\d\AppData\Local\TempX", 10, CategoriaLimpeza.CandidatoLimpeza),
-            R(@"C:\Users\d\Downloads", 9_000, CategoriaLimpeza.RevisarAntes),
-        };
-        var s = ResumoEspaco.SeguroParaApagar(itens);
-        Assert.Equal(2, s.Count);
-        Assert.Equal(4_010, s.Sum(i => i.Item.TamanhoLogico));
-        Assert.Single(ResumoEspaco.RevisarAntes(itens));
-    }
-
-    [Fact]
-    public void Pastas_que_mais_ocupam_pulam_pastas_que_so_contem_um_filho()
-    {
-        ItemRanking P(string c, long t) => new(c, true, t, null, DateTime.MinValue, 0, 1, null);
-        var pastas = new[]
-        {
-            P(@"C:\Program Files (x86)", 230), P(@"C:\Program Files (x86)\Steam", 220), P(@"C:\Program Files (x86)\Steam\steamapps\common", 212),
-            P(@"C:\Users", 90), P(@"C:\Users\d", 88), P(@"C:\Users\d\Downloads", 38), P(@"C:\Users\d\Videos", 27), P(@"C:\Windows", 30),
-        };
-        var r = ResumoEspaco.PastasQueMaisOcupam(pastas, 4).Select(p => p.Caminho).ToList();
-        Assert.Equal([@"C:\Program Files (x86)\Steam\steamapps\common", @"C:\Users\d", @"C:\Windows"], r.Take(3));
-        Assert.Equal(@"Downloads", ResumoEspaco.Amigavel(@"C:\Users\d\Downloads", @"C:\Users\d\"));
-    }
-}
-
-public class VerificacaoCompletaTests
-{
     private static VolumeInfo V(string raiz, string tipo, bool pronto = true) => new(raiz, null, "NTFS", tipo, pronto, 100, 50, 50);
 
     [Fact]

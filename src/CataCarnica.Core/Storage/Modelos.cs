@@ -51,18 +51,6 @@ public static class AtributosArquivo
     public static bool EhLink(uint a) => (a & ReparsePoint) != 0;
 }
 
-/// <summary>Entrada produzida pelo enumerador de disco (só metadados).</summary>
-public readonly record struct EntradaDisco(
-    string Caminho,
-    bool EhPasta,
-    long TamanhoLogico,
-    long? TamanhoAlocado,
-    uint Atributos,
-    uint TagReparse,
-    DateTime UltimaEscritaUtc,
-    ulong? SerialVolume,
-    string? IdArquivo);
-
 public sealed record ItemIgnorado(string Caminho, string Motivo);
 
 public sealed record VolumeInfo(
@@ -89,13 +77,3 @@ public interface IVolumes
     VolumeInfo? Ler(string raiz);
 }
 
-public interface IEnumeradorDisco
-{
-    /// <summary>Indica se o enumerador fornece tamanho alocado e identidade de arquivo.</summary>
-    bool ForneceAlocadoEIdentidade { get; }
-
-    /// <summary>Lista os filhos diretos de uma pasta sem seguir links nem abrir arquivos.</summary>
-    IEnumerable<EntradaDisco> ListarFilhos(string pasta);
-
-    IdentidadeArquivo? LerIdentidade(string caminho);
-}

@@ -169,58 +169,9 @@ public static class ExplicacaoVerificacao
     public static string Numero(long n) => n.ToString("N0", PtBr);
 }
 
-/// <summary>Resumo simples de uma análise de disco: o que dá para apagar sem risco e as pastas que mais pesam.</summary>
+/// <summary>Caminhos dentro de outros e o caminho curto para mostrar.</summary>
 public static class ResumoEspaco
 {
-    /// <summary>Itens "candidato à limpeza" sem contar duas vezes o que está dentro de uma pasta já escolhida.</summary>
-    public static IReadOnlyList<(ItemRanking Item, Recomendacao Rec)> SeguroParaApagar(IEnumerable<(ItemRanking Item, Recomendacao Rec)> itens) =>
-        SemAninhados(itens.Where(i => i.Rec.Categoria == CategoriaLimpeza.CandidatoLimpeza));
-
-    public static IReadOnlyList<(ItemRanking Item, Recomendacao Rec)> RevisarAntes(IEnumerable<(ItemRanking Item, Recomendacao Rec)> itens) =>
-        SemAninhados(itens.Where(i => i.Rec.Categoria == CategoriaLimpeza.RevisarAntes));
-
-    private static List<(ItemRanking Item, Recomendacao Rec)> SemAninhados(IEnumerable<(ItemRanking Item, Recomendacao Rec)> itens)
-    {
-        var escolhidos = new List<(ItemRanking, Recomendacao)>();
-        foreach (var i in itens.OrderBy(i => i.Item.Caminho.Length))
-        {
-            if (!escolhidos.Any(e => Dentro(i.Item.Caminho, e.Item1.Caminho)))
-            {
-                escolhidos.Add(i);
-            }
-        }
-
-        return escolhidos;
-    }
-
-    /// <summary>
-    /// As pastas que explicam o espaço: ignora uma pasta quando um filho listado tem 70% ou mais do tamanho dela
-    /// (ela só "contém" o filho) e não repete pasta dentro de outra já mostrada.
-    /// </summary>
-    public static IReadOnlyList<ItemRanking> PastasQueMaisOcupam(IReadOnlyList<ItemRanking> pastas, int quantidade = 5)
-    {
-        ArgumentNullException.ThrowIfNull(pastas);
-        var candidatas = pastas
-            .Where(p => !pastas.Any(f => f != p && Dentro(f.Caminho, p.Caminho) && f.TamanhoLogico >= p.TamanhoLogico * 0.7))
-            .OrderByDescending(p => p.TamanhoLogico);
-        var r = new List<ItemRanking>();
-        foreach (var p in candidatas)
-        {
-            if (r.Any(x => Dentro(p.Caminho, x.Caminho) || Dentro(x.Caminho, p.Caminho)))
-            {
-                continue;
-            }
-
-            r.Add(p);
-            if (r.Count == quantidade)
-            {
-                break;
-            }
-        }
-
-        return r;
-    }
-
     public static bool Dentro(string filho, string pai)
     {
         ArgumentNullException.ThrowIfNull(filho);

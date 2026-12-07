@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using CataCarnica.Core.Atualizacao;
 using CataCarnica.Core.Common;
+using CataCarnica.Core.Otimizacao;
 using CataCarnica.Core.Scanning.Proprio;
 
 namespace CataCarnica.Core.Scanning.Programas;
@@ -23,6 +24,16 @@ public sealed class EstadoListas
     public bool SemInternet { get; set; }
 
     public bool ChaveRecusada { get; set; }
+
+    /// <summary>Driver Game Ready mais novo da NVIDIA, segundo o robô diário (null se ele não conseguiu).</summary>
+    public string? NvidiaVersao { get; set; }
+
+    public DateTime? NvidiaData { get; set; }
+
+    public string? NvidiaUrl { get; set; }
+
+    /// <summary>Servidores da Valve em São Paulo (CS2), para medir o ping.</summary>
+    public List<string>? ServidoresSaoPaulo { get; set; }
 }
 
 public sealed record ResultadoAtualizacaoListas(bool Sucesso, string Mensagem, bool ChaveRecusada = false, bool SemInternet = false, bool NaoAchou = false);
@@ -316,7 +327,9 @@ public sealed class AtualizadorListas : IDisposable
             return new(false, "A lista de vírus publicada está incompleta.");
         }
 
-        var (gerado, mbPublicados) = LerManifesto(await _repo.TextoAsync(man.Url, ct).ConfigureAwait(false));
+        var textoManifesto = await _repo.TextoAsync(man.Url, ct).ConfigureAwait(false);
+        var (gerado, mbPublicados) = LerManifesto(textoManifesto);
+        LerExtras(textoManifesto, Estado);
         var mbLocal = _bases.Estados(agora).FirstOrDefault(e => e.Fonte == ColecaoBasesHashes.FonteMalwareBazaar)?.Quantidade ?? 0;
         // Completa: na primeira vez, a cada 25 dias, ou quando a lista do GitHub cresceu muito (ex.: ganhou a lista completa do abuse.ch).
         var completa = !TemBase(agora) || Estado.CompletaEm is not { } c || agora - c > IdadeCompleta || mbPublicados > (mbLocal * 1.1) + 1000;
@@ -412,6 +425,33 @@ public sealed class AtualizadorListas : IDisposable
         var r = doc.RootElement;
         return (r.TryGetProperty("gerado", out var g) && g.TryGetDateTimeOffset(out var d) ? d : null,
                 r.TryGetProperty("mb", out var m) && m.TryGetInt64(out var n) ? n : 0);
+    }
+
+    /// <summary>O que o robô diário põe a mais no manifesto (driver NVIDIA e servidores de São Paulo). Campo ruim é ignorado.</summary>
+    public static void LerExtras(string manifesto, EstadoListas estado)
+    {
+        ArgumentNullException.ThrowIfNull(estado);
+        using var doc = System.Text.Json.JsonDocument.Parse(manifesto);
+        var r = doc.RootElement;
+        if (r.TryGetProperty("nvidia", out var n) && n.ValueKind == System.Text.Json.JsonValueKind.Object
+            && n.TryGetProperty("versao", out var v) && v.GetString() is { } versao && VersaoNvidia.Ler(versao) is not null
+            && n.TryGetProperty("url", out var u) && u.GetString() is { } url && url.StartsWith("https://www.nvidia.com/", StringComparison.Ordinal))
+        {
+            estado.NvidiaVersao = versao;
+            estado.NvidiaUrl = url;
+            estado.NvidiaData = n.TryGetProperty("data", out var d) && DateTime.TryParseExact(d.GetString(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var data) ? data : null;
+        }
+
+        if (r.TryGetProperty("saoPaulo", out var sp) && sp.ValueKind == System.Text.Json.JsonValueKind.Array)
+        {
+            var ips = sp.EnumerateArray().Select(x => x.GetString()).Where(x => x is not null && System.Net.IPAddress.TryParse(x, out var ip)
+                && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork).Select(x => x!).Take(8).ToList();
+            if (ips.Count > 0)
+            {
+                estado.ServidoresSaoPaulo = ips;
+            }
+        }
     }
 
     private static ListaServidores LerServidores(IEnumerable<string> linhas) =>

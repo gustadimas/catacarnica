@@ -8,8 +8,6 @@ using Microsoft.Win32;
 
 namespace CataCarnica.App.ViewModels;
 
-public sealed record LinhaSensor(string Dispositivo, string Sensor, string Valor, string MinMax, string Rotulo, string Origem);
-
 public sealed partial class HardwareVM : PaginaVM
 {
     public HardwareVM(Servicos s)
@@ -21,12 +19,7 @@ public sealed partial class HardwareVM : PaginaVM
 
     public ObservableCollection<SecaoHardware> Secoes { get; } = [];
 
-    public ObservableCollection<LinhaSensor> Sensores { get; } = [];
-
     public ObservableCollection<string> Avisos { get; } = [];
-
-    [ObservableProperty]
-    public partial string? AvisoRelatorio { get; set; }
 
     /// <summary>Linha de temperatura ao vivo (placas de vídeo e disco mais quente), só enquanto a ficha está aberta.</summary>
     [ObservableProperty]
@@ -108,48 +101,6 @@ public sealed partial class HardwareVM : PaginaVM
         {
             Estado = EstadoAcao.Erro;
             Mensagem = ex.Message;
-        }
-    }
-
-    [RelayCommand]
-    private void ImportarRelatorio()
-    {
-        var d = new OpenFileDialog
-        {
-            Title = "Relatório TXT do CPU-Z (-txt=) ou arquivo salvo pelo HWMonitor (File → Save)",
-            Filter = "Relatórios de texto (*.txt)|*.txt|Todos os arquivos (*.*)|*.*",
-        };
-        if (d.ShowDialog() != true)
-        {
-            return;
-        }
-
-        try
-        {
-            var r = ImportadoresRelatorio.Importar(d.FileName, DateTimeOffset.Now);
-            foreach (var s in r.Secoes)
-            {
-                Secoes.Add(s with { Nome = $"{s.Nome} — {r.Ferramenta} ({r.Arquivo})" });
-            }
-
-            foreach (var x in r.Sensores)
-            {
-                Sensores.Add(new LinhaSensor(x.Dispositivo, x.Sensor,
-                    x.Valor is { } v ? $"{v.ToString("0.##", Formatos.PtBr)} {x.Unidade}" : "Indisponível",
-                    x.Minimo is { } mi && x.Maximo is { } ma ? $"{mi.ToString("0.##", Formatos.PtBr)} – {ma.ToString("0.##", Formatos.PtBr)} {x.Unidade}" : "—",
-                    x.Rotulo ?? string.Empty, $"{r.Ferramenta}, {Formatos.DataHora(r.ArquivoModificadoEm)}"));
-            }
-
-            foreach (var a in r.Avisos)
-            {
-                Avisos.Add(a);
-            }
-
-            AvisoRelatorio = $"{r.Ferramenta}: {r.Aviso} Valores de fontes diferentes (ex.: CPU package × core, GPU hotspot × edge) são medições diferentes.";
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
-        {
-            Informar("Não foi possível importar: " + ex.Message, System.Windows.MessageBoxImage.Warning);
         }
     }
 }

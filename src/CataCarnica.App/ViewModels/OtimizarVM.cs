@@ -309,7 +309,7 @@ public sealed partial class OtimizarVM : PaginaVM
         try
         {
             PassoTexto = "Lendo placa de vídeo, monitor, memória e programas abertos…";
-            _foto = await ColetorJogo.ColetarAsync(_monitores, CancellationToken.None);
+            _foto = (await ColetorJogo.ColetarAsync(_monitores, CancellationToken.None)) with { NvidiaMaisNovo = S.NvidiaMaisNovo };
             PassoTexto = "Lendo ajustes do Windows e da NVIDIA…";
             var v = await Task.Run(() => Otimizador().VerificarAsync(_foto, CancellationToken.None));
             Mostrar(v);

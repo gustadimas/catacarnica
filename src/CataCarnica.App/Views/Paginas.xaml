@@ -856,15 +856,19 @@
                    Visibility="{Binding Estado, Converter={StaticResource NaoNuloVisivel}}" />
           <TextBlock VerticalAlignment="Center" Opacity="0.85" Text="{Binding Estado}" />
         </StackPanel>
-        <DockPanel>
-          <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}">
-            <TextBlock FontSize="12" Text="{Binding Loja}" />
-          </Border>
-          <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource VerdeFundo}" Visibility="{Binding Aberto, Converter={StaticResource BoolVisivel}}">
-            <TextBlock FontSize="12" Text="aberto agora" />
-          </Border>
-          <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Nome}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
-        </DockPanel>
+        <StackPanel VerticalAlignment="Center">
+          <DockPanel>
+            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}">
+              <TextBlock FontSize="12" Text="{Binding Loja}" />
+            </Border>
+            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource VerdeFundo}" Visibility="{Binding Aberto, Converter={StaticResource BoolVisivel}}">
+              <TextBlock FontSize="12" Text="aberto agora" />
+            </Border>
+            <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Nome}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+          </DockPanel>
+          <TextBlock Opacity="0.75" FontSize="13" TextTrimming="CharacterEllipsis" Text="{Binding Fps}" ToolTip="{Binding Fps}"
+                     Visibility="{Binding Fps, Converter={StaticResource NaoNuloVisivel}}" />
+        </StackPanel>
       </DockPanel>
 
       <!-- Ajustes do jogo -->
@@ -902,6 +906,22 @@
 
         <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding AvisoTexto, Converter={StaticResource NaoNuloVisivel}}">
           <TextBlock TextWrapping="Wrap" Text="{Binding AvisoTexto}" />
+        </Border>
+
+        <!-- Sua conexão para jogos (estados.md §6c) -->
+        <Border Style="{StaticResource Cartao}" AutomationProperties.Name="Sua conexão para jogos" MinHeight="96">
+          <StackPanel>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,2"
+                      Content="Medir de novo" Command="{Binding MedirConexaoCommand}" IsEnabled="{Binding PodeMedir}" />
+              <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="Sua conexão para jogos" />
+            </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+              <Ellipse Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center" Fill="{Binding ConexaoTom, Converter={StaticResource TomPincel}}" />
+              <TextBlock TextWrapping="Wrap" Text="{Binding ConexaoLinha}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" Text="{Binding ConexaoNota}" Visibility="{Binding ConexaoNota, Converter={StaticResource NaoNuloVisivel}}" />
+          </StackPanel>
         </Border>
 
         <DockPanel Margin="0,0,0,6">
@@ -1283,7 +1303,6 @@
         </Border>
         <WrapPanel>
           <Button Margin="0,0,8,8" Content="Coletar novamente" Command="{Binding ColetarCommand}" />
-          <Button Margin="0,0,8,8" Content="Importar relatório CPU-Z / HWMonitor…" Command="{Binding ImportarRelatorioCommand}" />
         </WrapPanel>
         <TextBlock Style="{StaticResource Nota}" Text="Origem, horário e disponibilidade aparecem ao lado de cada valor. Valor ausente nunca é mostrado como zero." />
         <ItemsControl ItemsSource="{Binding Secoes}">
@@ -1314,18 +1333,6 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock Style="{StaticResource Subtitulo}" Text="Sensores importados" />
-        <TextBlock Style="{StaticResource Nota}" Text="{Binding AvisoRelatorio, TargetNullValue='Nenhum relatório importado.'}" />
-        <DataGrid ItemsSource="{Binding Sensores}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="320" AutomationProperties.Name="Sensores importados">
-          <DataGrid.Columns>
-            <DataGridTextColumn Header="Dispositivo" Binding="{Binding Dispositivo}" Width="180" />
-            <DataGridTextColumn Header="Sensor" Binding="{Binding Sensor}" Width="140" />
-            <DataGridTextColumn Header="Rótulo" Binding="{Binding Rotulo}" Width="120" />
-            <DataGridTextColumn Header="Valor" Binding="{Binding Valor}" Width="110" />
-            <DataGridTextColumn Header="Mín – máx" Binding="{Binding MinMax}" Width="150" />
-            <DataGridTextColumn Header="Origem" Binding="{Binding Origem}" Width="*" />
-          </DataGrid.Columns>
-        </DataGrid>
         <Expander Header="Avisos da coleta" Margin="0,8,0,0">
           <ListBox ItemsSource="{Binding Avisos}" MaxHeight="200" />
         </Expander>
@@ -1380,14 +1387,6 @@
           <Button Margin="0,0,8,8" Content="Reverter" Command="{Binding ReverterCommand}" IsEnabled="{Binding PodeReverter}" />
         </WrapPanel>
 
-        <TextBlock Style="{StaticResource Subtitulo}" Text="Ajustes guiados (tela oficial do Windows)" />
-        <WrapPanel>
-          <Button Margin="0,0,8,8" Content="Gráficos (GPU por jogo, otimizações em janela)" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaGraficos}" />
-          <Button Margin="0,0,8,8" Content="Aplicativos de inicialização" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaInicializacao}" />
-          <Button Margin="0,0,8,8" Content="Armazenamento do Windows" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaArmazenamentoWindows}" />
-          <Button Margin="0,0,8,8" Content="Windows Update" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaWindowsUpdate}" />
-        </WrapPanel>
-        <TextBlock Style="{StaticResource Nota}" Text="Depois de um ajuste, compare o frametime no mesmo jogo e trecho na aba Jogos." />
         <TextBlock Style="{StaticResource Subtitulo}" Text="Reparo do Windows (manual)" />
         <TextBlock Style="{StaticResource Nota}" Text="{Binding TextoReparo}" />
         <Button HorizontalAlignment="Left" Content="Guia oficial da Microsoft" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaReparo}" />

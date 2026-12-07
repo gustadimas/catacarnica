@@ -180,6 +180,46 @@ public sealed class OtimizacaoJogosTests
         Assert.Equal(esperado, Item(v, "ram").Grupo);
     }
 
+    [Theory]
+    [InlineData(2400, 3200, GrupoItem.VoceFaz, "ela aguenta 3200")]
+    [InlineData(3200, 3200, GrupoItem.Certo, "3200 MT/s.")]
+    [InlineData(2666, 2666, GrupoItem.VoceFaz, "provavelmente")]
+    [InlineData(1333, 3200, GrupoItem.VoceFaz, "Está em 2666 MT/s; ela aguenta 3200")]
+    public async Task Ram_ComVelocidadeDoPente(int configurada, int nominal, GrupoItem esperado, string trecho)
+    {
+        var v = await Novo().VerificarAsync(Foto(ram: configurada) with { RamMtNominal = nominal }, TestContext.Current.CancellationToken);
+        var i = Item(v, "ram");
+        Assert.Equal(esperado, i.Grupo);
+        Assert.Contains(trecho, i.Frase, StringComparison.Ordinal);
+        if (esperado == GrupoItem.VoceFaz)
+        {
+            Assert.Contains(i.Passos!, p => p.Contains("FACEIT", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task Driver_NvidiaComVersaoDaLista()
+    {
+        var novo = new DriverPublicado("621.47", new DateTime(2026, 12, 1), "https://www.nvidia.com/en-us/drivers/details/288950/");
+        var v = await Novo().VerificarAsync(Foto() with { NvidiaMaisNovo = novo }, TestContext.Current.CancellationToken);
+        var i = Item(v, "driver");
+        Assert.Equal(GrupoItem.VoceFaz, i.Grupo);
+        Assert.Equal("Driver novo da NVIDIA: 621.47, de 01/12/2026 (você tem 581.80).", i.Frase);
+        Assert.Equal(novo.Url, i.Rota);
+
+        var emDia = await Novo().VerificarAsync(Foto() with { NvidiaMaisNovo = novo with { Versao = "581.80" } }, TestContext.Current.CancellationToken);
+        Assert.Equal(GrupoItem.Certo, Item(emDia, "driver").Grupo);
+        Assert.Equal("581.80, o mais novo.", Item(emDia, "driver").Frase);
+    }
+
+    [Fact]
+    public async Task Driver_SemListaUsaAData()
+    {
+        var v = await Novo().VerificarAsync(Foto(driver: new DateTime(2025, 1, 1)), TestContext.Current.CancellationToken);
+        Assert.Equal(GrupoItem.VoceFaz, Item(v, "driver").Grupo);
+        Assert.Contains("01/01/2025", Item(v, "driver").Frase, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task NoWindows10_SemItemDeJanela_NoPcNemNoJogo()
     {

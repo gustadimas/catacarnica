@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using CataCarnica.Core.Common;
 using CataCarnica.Core.Diagnostics;
 using CataCarnica.Core.History;
-using CataCarnica.Core.Scanning.Defender;
 using CataCarnica.Windows.Seguranca;
 using CataCarnica.Windows.Sistema;
 using CommunityToolkit.Mvvm.Input;
@@ -50,15 +49,14 @@ public sealed partial class DiagnosticoVM : PaginaVM
     private async Task Executar()
     {
         Estado = EstadoAcao.EmAndamento;
-        Mensagem = "Lendo inventário, eventos dos últimos 7 dias, espaço e estado do Defender…";
+        Mensagem = "Lendo inventário, eventos dos últimos 7 dias e espaço…";
         try
         {
             var inv = S.UltimoInventario ?? (S.Demo ? Demonstracao.Inventario() : await S.Hardware.ColetarAsync(CancellationToken.None));
             S.UltimoInventario = inv;
             var ev = S.Demo ? Demonstracao.Eventos() : await S.Eventos.LerAsync(TimeSpan.FromDays(7), CancellationToken.None);
-            var def = S.Demo ? null : InterpretadorDefender.Interpretar(await LeitorDefender.LerAsync(CancellationToken.None));
             S.UltimosEventos = ev;
-            _achados = RegrasDiagnostico.Avaliar(new EntradaDiagnostico(inv, ev, S.Volumes.Listar(), def, DateTimeOffset.Now));
+            _achados = RegrasDiagnostico.Avaliar(new EntradaDiagnostico(inv, ev, S.Volumes.Listar(), DateTimeOffset.Now));
             Achados.Clear();
             foreach (var a in _achados)
             {

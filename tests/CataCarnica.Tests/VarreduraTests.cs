@@ -2,7 +2,6 @@ using System.Text;
 using CataCarnica.Core.Common;
 using CataCarnica.Core.Hashing;
 using CataCarnica.Core.Scanning;
-using CataCarnica.Core.Scanning.Defender;
 
 namespace CataCarnica.Tests;
 
@@ -122,61 +121,6 @@ public class EnumeradorAlvosTests
         {
             return false;
         }
-    }
-}
-
-public class DefenderTests
-{
-    private static LeituraDefender Leitura(string? modo, bool? svc, bool? av, bool? rt = true, uint? idade = 0) =>
-        new(null, modo, svc, av, rt, "1.413.0.0", DateTimeOffset.Now, idade, false, true, []);
-
-    [Fact]
-    public void Cinco_estados_distintos()
-    {
-        Assert.Equal(SituacaoDefender.AcessoInsuficiente, InterpretadorDefender.Interpretar(LeituraDefender.ComErro(InterpretadorDefender.WbemAccessDenied)).Situacao);
-        Assert.Equal(SituacaoDefender.Indisponivel, InterpretadorDefender.Interpretar(LeituraDefender.ComErro(InterpretadorDefender.WbemInvalidNamespace)).Situacao);
-        Assert.Equal(SituacaoDefender.Inativo, InterpretadorDefender.Interpretar(LeituraDefender.ComErro(InterpretadorDefender.DefenderServicoDesativado)).Situacao);
-        Assert.Equal(SituacaoDefender.Inativo, InterpretadorDefender.Interpretar(Leitura("Normal", false, false)).Situacao);
-        Assert.Equal(SituacaoDefender.Passivo, InterpretadorDefender.Interpretar(Leitura("SxS Passive Mode", true, true)).Situacao);
-        Assert.Equal(SituacaoDefender.Passivo, InterpretadorDefender.Interpretar(Leitura("EDR Block Mode", true, true)).Situacao);
-        var ativo = InterpretadorDefender.Interpretar(Leitura("Normal", true, true));
-        Assert.Equal(SituacaoDefender.Ativo, ativo.Situacao);
-        Assert.True(ativo.SegundaOpiniaoDisponivel);
-    }
-
-    [Fact]
-    public void Erro_de_consulta_nao_afirma_ausencia_de_protecao()
-    {
-        var e = InterpretadorDefender.Interpretar(LeituraDefender.ComErro(unchecked((int)0x80041001)));
-        Assert.Equal(SituacaoDefender.Indisponivel, e.Situacao);
-        Assert.Contains("não pôde ser verificado", e.Detalhe, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Tempo_real_desligado_e_assinaturas_velhas_aparecem()
-    {
-        var e = InterpretadorDefender.Interpretar(Leitura("Normal", true, true, rt: false, idade: 10));
-        Assert.Contains("DESLIGADA", e.Detalhe, StringComparison.Ordinal);
-        Assert.True(e.AssinaturasVelhas);
-        Assert.False(InterpretadorDefender.Interpretar(Leitura("Normal", true, true, idade: 65535)).AssinaturasVelhas);
-    }
-
-    [Fact]
-    public void ProductState_decodificacao_comunitaria()
-    {
-        Assert.Equal((true, true), InterpretadorDefender.DecodificarProductState(397568));
-        Assert.Equal((false, true), InterpretadorDefender.DecodificarProductState(393472));
-    }
-
-    [Fact]
-    public void Saida_do_MpCmdRun()
-    {
-        Assert.Equal(ResultadoMpCmdRun.SemAmeacas, AnalisadorMpCmdRun.Interpretar(0, ["Scan starting...", "Scan finished.", @"Scanning C:\t\x found no threats."]).Resultado);
-        var a = AnalisadorMpCmdRun.Interpretar(2, [@"Scanning C:\t\x found 1 threats.", "Threat                  : Virus:DOS/EICAR_Test_File"]);
-        Assert.Equal(ResultadoMpCmdRun.AmeacaEncontrada, a.Resultado);
-        Assert.Equal("Virus:DOS/EICAR_Test_File", Assert.Single(a.Ameacas));
-        Assert.Equal(ResultadoMpCmdRun.Inconclusivo, AnalisadorMpCmdRun.Interpretar(2, ["Verificação iniciada..."]).Resultado);
-        Assert.Equal(ResultadoMpCmdRun.AcessoInsuficiente, AnalisadorMpCmdRun.Interpretar(unchecked((int)0x80070005), []).Resultado);
     }
 }
 

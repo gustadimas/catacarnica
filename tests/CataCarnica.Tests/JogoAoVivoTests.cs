@@ -136,37 +136,4 @@ public class JogoAoVivoTests
         Assert.Equal(62.5, item.FpsAproximado, Tol);
     }
 
-    [Fact]
-    public void Csv_gravado_ao_vivo_e_lido_pelo_importador_presentmon()
-    {
-        var sw = new StringWriter();
-        using (var g = new GravadorCsvQuadros(sw))
-        {
-            var r = new RastreadorPresent(Freq, 0);
-            var t = 0.0;
-            for (var i = 0; i < 200; i++)
-            {
-                r.Processar(Ini(t, sc: 0x1F00));
-                var q = r.Processar(Fim(t + 1));
-                if (q is not null)
-                {
-                    g.Escrever(q, "meu,jogo.exe");
-                }
-
-                t += i % 2 == 0 ? 10 : 20;
-            }
-
-            Assert.Equal(199, g.Linhas);
-        }
-
-        var cap = LeitorCsvQuadros.Importar(new StringReader(sw.ToString()), "ao-vivo.csv");
-        Assert.Equal(EsquemaPresentMon.V2Unificado, cap.Esquema);
-        var fluxo = Assert.Single(cap.Fluxos);
-        Assert.Equal("meu_jogo.exe", fluxo.Grupo.Aplicacao);
-        Assert.Equal("0x1F00", fluxo.Grupo.SwapChain);
-        Assert.Equal(199, fluxo.Apresentacao.ValoresMs.Count);
-        Assert.Null(fluxo.Exibicao?.ValoresMs.Count > 0 ? fluxo.Exibicao : null);
-        var m = CalculadoraMetricas.Calcular(fluxo.Apresentacao.ValoresMs)!;
-        Assert.InRange(m.FpsMedio, 66.0, 67.0);
-    }
 }

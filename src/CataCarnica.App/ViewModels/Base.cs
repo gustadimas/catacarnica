@@ -102,7 +102,6 @@ public abstract partial class PaginaVM : ObservableObject
     public static string RotaHistoricoProtecao => RotasWindows.HistoricoProtecao;
     public static string RotaGuiaRemocao => RotasWindows.GuiaRemocaoMalware;
     public static string RotaLimpezaWindows => RotasWindows.RecomendacoesLimpeza;
-    public static string RotaArmazenamentoWindows => RotasWindows.Armazenamento;
     public static string RotaGraficos => RotasWindows.Graficos;
     public static string RotaInicializacao => RotasWindows.AppsInicializacao;
     public static string RotaWindowsUpdate => RotasWindows.WindowsUpdate;

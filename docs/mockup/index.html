@@ -228,7 +228,7 @@ button.texto { white-space: nowrap; }
 @media (max-width: 860px) { .campos { grid-template-columns: 1fr; } }
 button.aba-sel { background: var(--sel); border-color: var(--acento); color: var(--texto); }
 #programas ~ .quadro .lista, #programas .lista { container-type: inline-size; }
-@container (max-width: 600px) { .item { grid-template-columns: 1fr; } .item .botoes { justify-content: flex-start; } }
+@container (max-width: 600px) { .item { grid-template-columns: 1fr; } .item .botoes { justify-content: flex-start; } .item > .chip, .item > button { justify-self: start; } }
 
 
 /* --- v6: Espaço em disco 2 (07/12) — só tokens existentes --- */
@@ -1004,6 +1004,52 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
     <h4>Desfazer</h4>
     <figure><div class="faixa boa"><span data-ic="ok"></span><div><p class="grande">Tudo voltou como estava</p><p>Desfeitas as 5 correções de 01/12 às 14h20.</p></div></div><figcaption>Desfazer tudo (funciona mesmo depois de fechar o app)</figcaption></figure>
     <figure><div class="lista"><div class="item"><div><span class="nome">Taxa do monitor</span><span class="frase">Você mudou depois; ficou como você deixou.</span></div><span class="chip neutro-c">Mantido</span></div></div><figcaption>Algo mudado por você depois não é desfeito por cima</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= CONEXÃO, FPS ANTES E DEPOIS, DRIVER E MEMÓRIA (07/12) ================= -->
+<section class="quadro" id="conexao">
+  <div class="legenda"><b>Otimizar jogos · conexão e FPS antes e depois</b><span>Cartão da conexão no topo; uma linha de FPS em cada jogo (07/12)</span></div>
+  <div class="janela" data-ativo="jogos">
+    <main class="tela">
+      <h2>Otimizar jogos</h2>
+      <p class="sub">Ajustes do PC e da placa de vídeo para cada jogo. O app não mexe nos arquivos nem nas configurações dos jogos, e dá para desfazer jogo por jogo.</p>
+      <div class="cartao">
+        <div class="botoes" style="justify-content:space-between"><b>Sua conexão para jogos</b><button class="texto">Medir de novo</button></div>
+        <p style="margin-top:6px"><span class="linha-estado"><span class="ponto ok"></span>Até São Paulo 34 ms · oscilação 2 ms · sem perda · cabo</span></p>
+        <p class="mudo" style="margin-top:4px">Medido até os servidores da Valve em São Paulo (CS2). O Valorant também fica em São Paulo, mas a rota da sua operadora até a Riot pode ser outra.</p>
+      </div>
+      <div class="grupo-titulo"><h3>Seus jogos (14)</h3><span class="botoes"><button class="texto">Procurar de novo</button><button class="texto">Adicionar jogo…</button></span></div>
+      <div class="lista">
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">VALORANT</span><span class="chip neutro-c">Riot</span></span><span class="frase">FPS 198 → 214 (+8%) · 1% low 141 → 156 · média de 3 partidas</span></div><span class="botoes"><span class="linha-estado"><span class="ponto ok"></span>Tudo certo</span></span></div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Counter-Strike 2</span><span class="chip neutro-c">Steam</span></span><span class="frase">Antes: 312 FPS (1% low 188) · jogue depois de otimizar para comparar</span></div><span class="botoes"><span class="linha-estado"><span class="ponto atencao"></span>3 ajustes para fazer</span><button class="texto">Ver ajustes</button></span></div>
+        <div class="item marcavel"><span class="caixa marcada"></span><div><span class="linha-jogo"><span class="t">Tom Clancy's Rainbow Six® Siege X — Year 10 Season 4 Edition</span><span class="chip neutro-c">Ubisoft</span></span><span class="frase">Jogue uma partida para medir o FPS.</span></div><span class="botoes"><span class="linha-estado"><span class="ponto atencao"></span>2 ajustes para fazer</span><button class="texto">Ver ajustes</button></span></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section class="quadro">
+  <div class="legenda"><b>Conexão, FPS, driver e memória · folha de estados</b><span>Só a parte que muda</span></div>
+  <div class="folha">
+    <h4>Conexão (Otimizar jogos)</h4>
+    <figure><div class="cartao"><b>Sua conexão para jogos</b><p style="margin-top:6px"><span class="linha-estado"><span class="ponto neutro"></span>Medindo sua conexão…</span></p></div><figcaption>Medindo (uns 10 s; o cartão não muda de tamanho)</figcaption></figure>
+    <figure><div class="cartao"><b>Sua conexão para jogos</b><p style="margin-top:6px"><span class="linha-estado"><span class="ponto atencao"></span>Até São Paulo 41 ms · oscilação 18 ms · sem perda · Wi-Fi</span></p><p class="mudo" style="margin-top:4px">Você faz: use cabo. O Wi-Fi oscila mais e isso aparece como travadinha na partida.</p></div><figcaption>Wi-Fi oscilando</figcaption></figure>
+    <figure><div class="cartao"><b>Sua conexão para jogos</b><p style="margin-top:6px"><span class="linha-estado"><span class="ponto ruim"></span>Até São Paulo 38 ms · 6% de perda · cabo</span></p><p class="mudo" style="margin-top:4px">A rede da sua casa está bem (roteador sem perda). A perda está no caminho da operadora: vale reclamar com ela.</p></div><figcaption>Perda na operadora</figcaption></figure>
+    <figure><div class="cartao"><b>Sua conexão para jogos</b><p style="margin-top:6px"><span class="linha-estado"><span class="ponto ruim"></span>Perda de 9% já no seu roteador · Wi-Fi</span></p><p class="mudo" style="margin-top:4px">O problema está na rede da sua casa: aproxime do roteador ou use cabo.</p></div><figcaption>Perda na rede de casa</figcaption></figure>
+    <figure><div class="cartao"><b>Sua conexão para jogos</b><p style="margin-top:6px"><span class="linha-estado"><span class="ponto atencao"></span>Não consegui medir até São Paulo agora · roteador 2 ms, sem perda</span></p></div><figcaption>São Paulo não respondeu; a rede de casa aparece</figcaption></figure>
+    <figure><div class="cartao"><b>Sua conexão para jogos</b><p style="margin-top:6px"><span class="linha-estado"><span class="ponto neutro"></span>Sem internet agora</span></p></div><figcaption>Sem internet</figcaption></figure>
+    <figure><div class="cartao"><b>Sua conexão para jogos</b><p style="margin-top:6px"><span class="linha-estado"><span class="ponto neutro"></span>Medida guardada: tem um jogo aberto. Meço quando ele fechar.</span></p></div><figcaption>Nunca mede durante uma partida</figcaption></figure>
+    <h4>FPS antes e depois (linha de cada jogo)</h4>
+    <figure><div class="lista"><div class="item"><div><span class="frase">FPS 201 → 203 · 1% low 140 → 142 · ficou igual</span></div></div></div><figcaption>Sem diferença real (menos de 3%): diz que ficou igual</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="frase">FPS 205 → 189 (−8%) · 1% low 150 → 131 · mapa e cena mudam o número</span></div></div></div><figcaption>Piorou: mostra do mesmo jeito, sem esconder</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="frase">Não consegui ler o FPS da última partida.</span></div></div></div><figcaption>A leitura falhou (o que já foi medido continua valendo)</figcaption></figure>
+    <h4>Otimizar PC · Você faz</h4>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Driver de vídeo</span><span class="frase">Driver novo da NVIDIA: 621.47, de 01/12/2026 (você tem 566.36).</span></div><button class="texto">Abrir no site da NVIDIA</button></div></div><figcaption>Tem driver novo (versão vinda da lista diária do app)</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Driver de vídeo</span><span class="frase">621.47, o mais novo.</span></div><span class="chip ok-c">Certo</span></div></div><figcaption>Em dia: vai para "Já está certo"</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Velocidade da memória</span><span class="frase">Está em 2400 MT/s; ela aguenta 3200. Ligue o XMP (ou DOCP/EXPO) na BIOS.</span></div><span></span><div class="porque"><ul><li>Reinicie e aperte Delete (ou F2) na tela da placa-mãe.</li><li>Procure XMP, DOCP ou EXPO e escolha o Perfil 1. Salve com F10.</li><li>Se o PC travar ou o FACEIT reclamar depois, volte para o padrão (Auto).</li></ul></div></div></div><figcaption>Abaixo, com certeza (o próprio Windows diz quanto ela aguenta)</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Velocidade da memória</span><span class="frase">Está em 2666 MT/s. Se a sua memória tiver XMP, provavelmente vai a 3200: confira na BIOS.</span></div><span></span></div></div><figcaption>Talvez: o Windows não diz o XMP do pente</figcaption></figure>
+    <figure><div class="lista"><div class="item"><div><span class="nome">Velocidade da memória</span><span class="frase">3200 MT/s.</span></div><span class="chip ok-c">Certo</span></div></div><figcaption>Certa (o seu caso: XMP ligado)</figcaption></figure>
   </div>
 </section>
 

@@ -18,7 +18,6 @@ public sealed class CapturaJogoAoVivo : IDisposable
     private readonly RastreadorPresent _rastreador;
     private readonly ConcurrentDictionary<uint, string> _nomes = new();
     private RealtimeSession? _sessao;
-    private GravadorCsvQuadros? _gravador;
     private long _alvo = -1;
 
     public CapturaJogoAoVivo()
@@ -59,9 +58,8 @@ public sealed class CapturaJogoAoVivo : IDisposable
         }
     }
 
-    public bool Gravando => Volatile.Read(ref _gravador) is not null;
-
-    public long LinhasGravadas => Volatile.Read(ref _gravador)?.Linhas ?? 0;
+    /// <summary>Chamado (na thread do ETW) a cada quadro do processo alvo, com o tempo entre quadros em ms.</summary>
+    public Action<double>? AoQuadroAlvo { get; set; }
 
     /// <summary>Inicia a sessão ETW. Devolve 0 ou o código Win32 (use <see cref="ExplicarErro"/>).</summary>
     public int Iniciar()
@@ -117,29 +115,8 @@ public sealed class CapturaJogoAoVivo : IDisposable
 
     public (uint Eventos, uint Buffers) Perdidos() => _sessao?.Query() ?? (0u, 0u);
 
-    public void IniciarGravacao(string caminho)
-    {
-        var novo = GravadorCsvQuadros.CriarArquivo(caminho);
-        Interlocked.Exchange(ref _gravador, novo)?.Dispose();
-    }
-
-    /// <summary>Encerra a gravação e devolve o número de quadros gravados.</summary>
-    public long PararGravacao()
-    {
-        var g = Interlocked.Exchange(ref _gravador, null);
-        if (g is null)
-        {
-            return 0;
-        }
-
-        var n = g.Linhas;
-        g.Dispose();
-        return n;
-    }
-
     public void Parar()
     {
-        PararGravacao();
         _sessao?.Dispose();
         _sessao = null;
     }
@@ -245,7 +222,7 @@ public sealed class CapturaJogoAoVivo : IDisposable
         if (q.Pid == Interlocked.Read(ref _alvo))
         {
             Metricas.Adicionar(q.TempoMs, q.MsEntrePresents);
-            Volatile.Read(ref _gravador)?.Escrever(q, nome);
+            AoQuadroAlvo?.Invoke(q.MsEntrePresents);
         }
     }
 }

@@ -96,23 +96,6 @@ internal static unsafe partial class Igcl
 }
 
 // ---------- PDH ----------
-internal static unsafe partial class Pdh
-{
-    public const uint FMT_DOUBLE = 0x200, FMT_LARGE = 0x400, FMT_NOCAP100 = 0x8000;
-    public const uint CSTATUS_VALID_DATA = 0, CSTATUS_NEW_DATA = 1, MORE_DATA = 0x800007D2, NO_DATA = 0x800007D5,
-        CALC_NEGATIVE_DENOMINATOR = 0x800007D6, CSTATUS_NO_OBJECT = 0xC0000BB8, CSTATUS_NO_COUNTER = 0xC0000BB9,
-        CSTATUS_INVALID_DATA = 0xC0000BBA, CSTATUS_BAD_COUNTERNAME = 0xC0000BC0, INVALID_DATA = 0xC0000BC6;
-    [StructLayout(LayoutKind.Explicit, Size = 16)] public struct FmtCounterValue { [FieldOffset(0)] public uint CStatus; [FieldOffset(8)] public double doubleValue; [FieldOffset(8)] public long largeValue; }
-    [StructLayout(LayoutKind.Sequential)] public struct FmtCounterValueItemW { public char* szName; public FmtCounterValue FmtValue; } // 24 B
-    [LibraryImport("pdh.dll", StringMarshalling = StringMarshalling.Utf16)] public static partial uint PdhOpenQueryW(string? source, nint userData, out nint query);
-    [LibraryImport("pdh.dll", StringMarshalling = StringMarshalling.Utf16)] public static partial uint PdhAddEnglishCounterW(nint query, string path, nint userData, out nint counter);
-    [LibraryImport("pdh.dll")] public static partial uint PdhCollectQueryData(nint query);
-    [LibraryImport("pdh.dll")] public static partial uint PdhGetFormattedCounterValue(nint counter, uint fmt, out uint type, out FmtCounterValue value);
-    [LibraryImport("pdh.dll")] public static partial uint PdhGetFormattedCounterArrayW(nint counter, uint fmt, ref uint bufferSize, out uint itemCount, byte* items);
-    [LibraryImport("pdh.dll")] public static partial uint PdhRemoveCounter(nint counter);
-    [LibraryImport("pdh.dll")] public static partial uint PdhCloseQuery(nint query);
-}
-
 // ---------- kernel32 / powrprof / storage / battery / SMBIOS ----------
 internal static unsafe partial class Win
 {

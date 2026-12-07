@@ -221,8 +221,9 @@ public static class ColetorJogo
             })
             .ToList();
 
-        var ram = ColetorHardware.Consultar(@"root\cimv2", "SELECT ConfiguredClockSpeed FROM Win32_PhysicalMemory", avisos);
+        var ram = ColetorHardware.Consultar(@"root\cimv2", "SELECT ConfiguredClockSpeed, Speed FROM Win32_PhysicalMemory", avisos);
         var velocidades = ram.Itens.Select(m => ColetorHardware.Prop(m, "ConfiguredClockSpeed") is uint v && v > 0 ? (int?)v : null).Where(v => v is not null).ToList();
+        var nominais = ram.Itens.Select(m => ColetorHardware.Prop(m, "Speed") is uint v && v > 0 ? (int?)v : null).Where(v => v is not null).ToList();
 
         IReadOnlyList<MonitorInfo> mons;
         try
@@ -235,7 +236,10 @@ public static class ColetorJogo
         }
 
         return new FotoJogo(placas, mons, velocidades.Count > 0 ? velocidades.Min() : null, ram.Itens.Count > 0 ? ram.Itens.Count : null,
-            AcharValorant(), Pesados(), DateTimeOffset.Now);
+            AcharValorant(), Pesados(), DateTimeOffset.Now)
+        {
+            RamMtNominal = nominais.Count > 0 ? nominais.Min() : null,
+        };
     }
 
     /// <summary>Procura o Valorant na pasta padrão da Riot em cada disco fixo.</summary>

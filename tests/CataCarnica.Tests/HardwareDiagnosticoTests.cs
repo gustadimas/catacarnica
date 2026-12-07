@@ -3,7 +3,6 @@ using CataCarnica.Core.Common;
 using CataCarnica.Core.Diagnostics;
 using CataCarnica.Core.Hardware;
 using CataCarnica.Core.History;
-using CataCarnica.Core.Scanning.Defender;
 using CataCarnica.Core.Storage;
 
 namespace CataCarnica.Tests;
@@ -21,40 +20,6 @@ public class HardwareTests
         "Hardware Monitors\n-------------------------------------------------------------------------\n\n" +
         "Hardware monitor\t\tExemplo LPCIO\n\tVoltage 0\t1.10 Volts [0x45] (CPU VCORE)\n\tTemperature 0\t41 degC (105 degF) [0x29] (CPU)\n\tFan 0\t\t1150 RPM [0x47E] (CPU)\n\tTemperature 1\tnot available (SYSTIN)\n\n" +
         "Seção Futura\n-------------------------------------------------------------------------\n\nalgo\t\tvalor\n";
-
-    [Fact]
-    public void Importa_cpuz_sintetico()
-    {
-        var r = ImportadoresRelatorio.Importar(CpuZ, "rel.txt", Agora, Agora.AddMinutes(-5));
-        Assert.Equal("CPU-Z", r.Ferramenta);
-        var proc = r.Secoes.Single(s => s.Nome == "Processors Information");
-        Assert.Contains(proc.Campos, c => c.Rotulo.EndsWith("Number of cores", StringComparison.Ordinal) && c.Valor == "8 (max 8)");
-        Assert.Contains(r.Secoes.Single(s => s.Nome == "Memory SPD").Campos, c => c.Valor == "DDR5");
-        Assert.Contains(r.Avisos, a => a.Contains("Seção Futura", StringComparison.Ordinal));
-        var temp = r.Sensores.Single(s => s.Sensor == "Temperature 0");
-        Assert.Equal(41, temp.Valor);
-        Assert.Equal("°C", temp.Unidade);
-        Assert.Equal("CPU", temp.Rotulo);
-        var ausente = r.Sensores.Single(s => s.Sensor == "Temperature 1");
-        Assert.Null(ausente.Valor);
-        Assert.Equal(1150, r.Sensores.Single(s => s.Sensor == "Fan 0").Valor);
-        Assert.Contains("Fotografia", r.Aviso, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Sensores_com_min_max_e_virgula_decimal()
-    {
-        var l = ImportadoresRelatorio.LerBlocoSensores(["Placa X", "\tTemperature 2\t45,5 degC\t30,0 degC\t71,25 degC"]);
-        var s = Assert.Single(l);
-        Assert.Equal(45.5, s.Valor);
-        Assert.Equal(30.0, s.Minimo);
-        Assert.Equal(71.25, s.Maximo);
-        Assert.Equal("Placa X", s.Dispositivo);
-    }
-
-    [Fact]
-    public void Formato_desconhecido_e_recusado() =>
-        Assert.Throws<InvalidDataException>(() => ImportadoresRelatorio.Importar("qualquer coisa", "x.txt", Agora, null));
 
     [Fact]
     public void Vram_acima_de_4GiB_e_sentinela()
@@ -114,7 +79,7 @@ public class DiagnosticoTests
         Assert.Equal("Hardware (WHEA)", g.Single(x => x.Id == 19).Grupo);
         Assert.Equal("Aplicativos", g.Single(x => x.Id == 1000).Grupo);
 
-        var achados = RegrasDiagnostico.Avaliar(new EntradaDiagnostico(null, new LeituraEventos(ev, ["Security"], Agora, TimeSpan.FromDays(7)), [], null, Agora));
+        var achados = RegrasDiagnostico.Avaliar(new EntradaDiagnostico(null, new LeituraEventos(ev, ["Security"], Agora, TimeSpan.FromDays(7)), [], Agora));
         var a41 = achados.Single(a => a.Titulo.Contains("41", StringComparison.Ordinal));
         Assert.Contains("não determina a causa", a41.Evidencia, StringComparison.Ordinal);
         Assert.Contains("2 vezes", a41.Evidencia, StringComparison.Ordinal);
@@ -123,18 +88,17 @@ public class DiagnosticoTests
     }
 
     [Fact]
-    public void Espaco_critico_defender_e_disco()
+    public void Espaco_critico_e_disco_sem_achado_do_defender()
     {
         var vol = new VolumeInfo("C:\\", "Sistema", "NTFS", "Fixa", true, 500L << 30, 3L << 30, 3L << 30);
-        var def = InterpretadorDefender.Interpretar(LeituraDefender.ComErro(InterpretadorDefender.WbemInvalidNamespace));
         var inv = new InventarioHardware([], new VersaoWindows("Windows 11 Pro", "24H2", 26100, 1, "Professional", "64 bits"), [],
             [new DiscoFisicoInfo("SSD X", "SSD", "NVMe", 1L << 40, "Aviso", null, 85, null)], [], Agora);
-        var achados = RegrasDiagnostico.Avaliar(new EntradaDiagnostico(inv, null, [vol], def, Agora));
+        var achados = RegrasDiagnostico.Avaliar(new EntradaDiagnostico(inv, null, [vol], Agora));
         var espaco = achados.Single(a => a.Componente == "Armazenamento");
         Assert.Equal(Severidade.Importante, espaco.Severidade);
         Assert.Equal(AcaoCompativel.AbrirArmazenamento, espaco.Acao);
         Assert.Equal("C:\\", espaco.Alvo);
-        Assert.Contains(achados, a => a.Componente == "Proteção do Windows" && a.Acao == AcaoCompativel.AbrirSegurancaWindows);
+        Assert.DoesNotContain(achados, a => a.Componente == "Proteção do Windows"); // o Dev não usa o Defender (07/12)
         Assert.Contains(achados, a => a.Componente == "Windows");
         Assert.Contains(achados, a => a.Titulo.Contains("Desgaste", StringComparison.Ordinal));
         var md = RegrasDiagnostico.ResumoMarkdown(achados, Agora);
@@ -224,10 +188,10 @@ public class PersistenciaTests
         using var repo = new RepositorioLocal(caminhos);
         await repo.SalvarConfiguracoesAsync(new Configuracoes());
 
-        await Task.WhenAll(Enumerable.Range(1, 40).Select(i => Task.Run(() => repo.SalvarConfiguracoesAsync(new Configuracoes { DiasTemporario = i }))));
+        await Task.WhenAll(Enumerable.Range(1, 40).Select(i => Task.Run(() => repo.SalvarConfiguracoesAsync(new Configuracoes { RetencaoHistoricoDias = i }))));
 
         var lida = await repo.CarregarConfiguracoesAsync();
-        Assert.InRange(lida.DiasTemporario, 1, 40);
+        Assert.InRange(lida.RetencaoHistoricoDias, 1, 40);
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(caminhos.Configuracoes)!, "*.tmp"));
     }
 
@@ -240,13 +204,13 @@ public class PersistenciaTests
         var relogio = new RelogioFixo(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
         using var repo = new RepositorioLocal(caminhos, relogio);
         Assert.Equal(90, (await repo.CarregarConfiguracoesAsync()).RetencaoHistoricoDias);
-        await repo.SalvarConfiguracoesAsync(new Configuracoes { DiasTemporario = 3, ReputacaoAtivada = true });
-        await repo.SalvarConfiguracoesAsync(new Configuracoes { DiasTemporario = 5 });
-        Assert.Equal(5, (await repo.CarregarConfiguracoesAsync()).DiasTemporario);
+        await repo.SalvarConfiguracoesAsync(new Configuracoes { RetencaoHistoricoDias = 3, ReputacaoAtivada = true });
+        await repo.SalvarConfiguracoesAsync(new Configuracoes { RetencaoHistoricoDias = 5 });
+        Assert.Equal(5, (await repo.CarregarConfiguracoesAsync()).RetencaoHistoricoDias);
         Assert.True(File.Exists(caminhos.Configuracoes + ".bak"));
 
         await File.WriteAllTextAsync(caminhos.Configuracoes, "{corrompido");
-        Assert.Equal(3, (await repo.CarregarConfiguracoesAsync()).DiasTemporario);
+        Assert.Equal(3, (await repo.CarregarConfiguracoesAsync()).RetencaoHistoricoDias);
 
         await repo.RegistrarAsync(new EntradaHistorico(Guid.NewGuid(), TipoRegistro.Varredura, relogio.Agora.AddDays(-100), "velha", "r", null), 30);
         await repo.RegistrarAsync(new EntradaHistorico(Guid.NewGuid(), TipoRegistro.Limpeza, relogio.Agora, "nova", "r", "Concluída"), 30);

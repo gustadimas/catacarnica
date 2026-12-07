@@ -4,6 +4,7 @@ using CataCarnica.Core.Common;
 using CataCarnica.Core.Diagnostics;
 using CataCarnica.Core.Hardware;
 using CataCarnica.Core.History;
+using CataCarnica.Core.Otimizacao;
 using CataCarnica.Core.Reputation;
 using CataCarnica.Core.Scanning;
 using CataCarnica.Core.Scanning.Programas;
@@ -40,10 +41,8 @@ public sealed class Servicos : IDisposable
         Reputacao = new ServicoReputacao(_vt, estado: reputacao);
         Hardware = new ColetorHardware();
         Eventos = new ColetorEventos();
-        Enumerador = new EnumeradorNativo();
         Volumes = new VolumesGerenciados();
         Reciclagem = new ReciclagemShell(() => JanelaPrincipal);
-        Limpeza = new ServicoLimpeza(Enumerador, Volumes, Reciclagem);
         PlanoEnergia = new ServicoPlanoEnergia(Executor, AbridorWindows.CaminhoPowercfg);
         Bases = new ColecaoBasesHashes(Path.Combine(caminhos.Raiz, "bases"));
         ProblemasBases = Bases.Recarregar();
@@ -100,17 +99,14 @@ public sealed class Servicos : IDisposable
 
     public IColetorEventos Eventos { get; }
 
-    public IEnumeradorDisco Enumerador { get; }
 
     public IVolumes Volumes { get; }
 
     public IReciclagem Reciclagem { get; }
 
-    public ServicoLimpeza Limpeza { get; }
 
     public ServicoPlanoEnergia PlanoEnergia { get; }
 
-    public ClassificadorLimpeza Classificador => new(AmbienteLimpeza.DoSistema(), diasTemporario: Configuracoes.DiasTemporario);
 
     public PacoteRegras Regras { get; } = PacoteRegras.Embutido();
 
@@ -148,8 +144,6 @@ public sealed class Servicos : IDisposable
 
     public MotorProprio MotorProprio { get; private set; } = null!;
 
-    public string? EstadoAmsi { get; private set; }
-
     /// <summary>Monitor de pastas (só enquanto o app está aberto); encerrado no Dispose.</summary>
     public MonitorPastas? Monitor { get; set; }
 
@@ -159,9 +153,15 @@ public sealed class Servicos : IDisposable
     /// <summary>Modo partida (só enquanto o app está aberto); encerrado no Dispose.</summary>
     public CataCarnica.Windows.Jogos.VigiaPartida? Partida { get; set; }
 
-    public IMotorVarredura MotorAtivo => MotorProprio;
+    /// <summary>FPS antes e depois: lê os quadros dos jogos com o app aberto; encerrado no Dispose.</summary>
+    public CataCarnica.Windows.Jogos.VigiaFps? VigiaFps { get; set; }
 
-    private ScannerAmsi? _amsi;
+    public string ArquivoFps => Path.Combine(Caminhos.Raiz, "fps.json");
+
+    /// <summary>Driver NVIDIA mais novo, segundo a lista diária (null se ela não trouxe).</summary>
+    public DriverPublicado? NvidiaMaisNovo => Listas.Estado is { NvidiaVersao: { } v, NvidiaUrl: { } u } e ? new DriverPublicado(v, e.NvidiaData, u) : null;
+
+    public IMotorVarredura MotorAtivo => MotorProprio;
 
     public static IReadOnlyList<string> PastasDeRisco =>
     [
@@ -175,21 +175,9 @@ public sealed class Servicos : IDisposable
 
     private void RecarregarMotorProprio()
     {
-        if (Configuracoes.AmsiAtivo && _amsi is null)
-        {
-            _amsi = ScannerAmsi.Criar(out var motivo);
-            EstadoAmsi = motivo;
-        }
-        else if (!Configuracoes.AmsiAtivo)
-        {
-            _amsi?.Dispose();
-            _amsi = null;
-            EstadoAmsi = "AMSI desligado.";
-        }
-
         _programas = null;
-        MotorProprio = new MotorProprio(Regras, Bases, new VerificadorAuthenticode(), _amsi,
-            new OpcoesMotorProprio { AmsiAtivo = _amsi is not null, PastasDeRisco = PastasDeRisco, AbrirLeitura = LeituraProtegida.Abrir });
+        MotorProprio = new MotorProprio(Regras, Bases, new VerificadorAuthenticode(),
+            new OpcoesMotorProprio { PastasDeRisco = PastasDeRisco, AbrirLeitura = LeituraProtegida.Abrir });
     }
 
     public void RecarregarMotor()
@@ -223,8 +211,6 @@ public sealed class Servicos : IDisposable
     // Últimos resultados para a Visão geral (somente quando existem).
     public ResumoVarredura? UltimaVarredura { get; set; }
 
-    public CataCarnica.Core.Scanning.Defender.EstadoDefender? UltimoDefender { get; set; }
-
     public InventarioHardware? UltimoInventario { get; set; }
 
     public LeituraEventos? UltimosEventos { get; set; }
@@ -237,7 +223,8 @@ public sealed class Servicos : IDisposable
         Vigia = null;
         Partida?.Dispose();
         Partida = null;
-        _amsi?.Dispose();
+        VigiaFps?.Dispose();
+        VigiaFps = null;
         Listas.Dispose();
         Bases.Dispose();
         Reputacao.Dispose();

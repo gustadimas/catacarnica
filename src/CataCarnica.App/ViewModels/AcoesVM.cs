@@ -16,7 +16,7 @@ public sealed partial class AcoesVM : PaginaVM
     {
     }
 
-    public override string Descricao => "Plano de energia e atalhos para telas do Windows.";
+    public override string Descricao => "Plano de energia.";
 
     public ObservableCollection<PlanoEnergia> Planos { get; } = [];
 

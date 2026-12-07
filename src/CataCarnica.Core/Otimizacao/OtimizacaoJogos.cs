@@ -139,7 +139,54 @@ public sealed record FotoJogo(
     int? RamPentes,
     string? CaminhoValorant,
     IReadOnlyList<ProgramaPesado> Pesados,
-    DateTimeOffset Em);
+    DateTimeOffset Em)
+{
+    /// <summary>Velocidade que o próprio pente informa ao Windows (SMBIOS "Speed"); nem sempre é a do XMP.</summary>
+    public int? RamMtNominal { get; init; }
+
+    /// <summary>Driver Game Ready mais novo da NVIDIA (vem da lista diária do app; null se não veio).</summary>
+    public DriverPublicado? NvidiaMaisNovo { get; init; }
+}
+
+/// <summary>Um driver publicado pelo fabricante.</summary>
+public sealed record DriverPublicado(string Versao, DateTime? Data, string Url);
+
+/// <summary>Versão de driver NVIDIA no formato do site ("621.47").</summary>
+public static class VersaoNvidia
+{
+    /// <summary>"621.47" → 62147. Null se não for uma versão NVIDIA.</summary>
+    public static int? Ler(string? texto)
+    {
+        if (texto is null)
+        {
+            return null;
+        }
+
+        var p = texto.Trim().Split('.');
+        return p.Length == 2 && p[0].Length is >= 3 and <= 4 && p[1].Length == 2 && int.TryParse(p[0], System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var a) && int.TryParse(p[1], System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var b) ? (a * 100) + b : null;
+    }
+
+    /// <summary>Versão do Windows ("32.0.15.6094") para a da NVIDIA ("560.94"): os 5 últimos dígitos das duas últimas partes.</summary>
+    public static string? DoWindows(string? driverWindows)
+    {
+        var p = driverWindows?.Trim().Split('.');
+        if (p is not { Length: 4 } || p[2].Length == 0 || p[3].Length != 4 || !(p[2] + p[3]).All(char.IsAsciiDigit))
+        {
+            return null;
+        }
+
+        var d = p[2] + p[3];
+        if (d.Length < 5)
+        {
+            return null;
+        }
+
+        var cinco = d[^5..];
+        return $"{int.Parse(cinco[..3], System.Globalization.CultureInfo.InvariantCulture)}.{cinco[3..]}";
+    }
+}
 
 // ───────────────────────── Resultado da verificação ─────────────────────────
 
@@ -481,6 +528,15 @@ public sealed class OtimizadorJogos
         _ => valor,
     };
 
+    private static readonly IReadOnlyList<string> PassosXmp =
+    [
+        "Reinicie o PC e aperte Delete (ou F2) na tela da placa-mãe para entrar na BIOS.",
+        "Procure XMP, DOCP ou EXPO (quase sempre na primeira tela ou em \"Ai Tweaker\"/\"OC\").",
+        "Escolha o Perfil 1, salve com F10 e confirme.",
+        "Volte aqui e verifique de novo.",
+        "Se o PC travar ou o FACEIT reclamar depois disso, volte o XMP para o padrão (Auto).",
+    ];
+
     private static ItemJogo Ram(FotoJogo foto)
     {
         const string titulo = "Velocidade da memória";
@@ -488,6 +544,12 @@ public sealed class OtimizadorJogos
         if (mt is null)
         {
             return new("ram", GrupoItem.NaoDeuParaVer, titulo, "Não deu para ler a velocidade da memória.");
+        }
+
+        // O próprio pente diz que aguenta mais: certeza (o XMP pode ir além, mas isso o Windows não informa).
+        if (TaxaRam(foto.RamMtNominal) is { } nominal && nominal >= mt + 200)
+        {
+            return new("ram", GrupoItem.VoceFaz, titulo, $"Está em {mt} MT/s; ela aguenta {nominal}. Ligue o XMP (ou DOCP/EXPO) na BIOS.", Passos: PassosXmp);
         }
 
         if (mt >= 3000)
@@ -500,14 +562,7 @@ public sealed class OtimizadorJogos
             return new("ram", GrupoItem.Certo, titulo, $"{mt} MT/s: normal com quatro pentes.");
         }
 
-        return new("ram", GrupoItem.VoceFaz, titulo, $"Está em {mt} MT/s. Com XMP/DOCP ligado na BIOS ela costuma ir a 3200.",
-            Passos:
-            [
-                "Reinicie o PC e aperte Delete (ou F2) na tela da placa-mãe para entrar na BIOS.",
-                "Procure XMP, DOCP ou EXPO (quase sempre na primeira tela ou em \"Ai Tweaker\"/\"OC\").",
-                "Escolha o Perfil 1, salve com F10 e confirme.",
-                "Volte aqui e verifique de novo.",
-            ]);
+        return new("ram", GrupoItem.VoceFaz, titulo, $"Está em {mt} MT/s. Se a sua memória tiver XMP, provavelmente vai a 3200: confira na BIOS.", Passos: PassosXmp);
     }
 
     private ItemJogo Driver(FotoJogo foto)
@@ -517,6 +572,16 @@ public sealed class OtimizadorJogos
         if (p is null)
         {
             return Pular;
+        }
+
+        // NVIDIA com a versão mais nova vinda da lista diária: compara a versão.
+        if (p.Fabricante == PlacaVideo.Nvidia && foto.NvidiaMaisNovo is { } novo && VersaoNvidia.DoWindows(p.Driver) is { } atual
+            && VersaoNvidia.Ler(atual) is { } a && VersaoNvidia.Ler(novo.Versao) is { } n)
+        {
+            var quando = novo.Data is { } d ? $", de {d:dd/MM/yyyy}" : string.Empty;
+            return a < n
+                ? new("driver", GrupoItem.VoceFaz, titulo, $"Driver novo da NVIDIA: {novo.Versao}{quando} (você tem {atual}).", novo.Url, "Abrir no site da NVIDIA")
+                : new("driver", GrupoItem.Certo, titulo, $"{atual}, o mais novo.");
         }
 
         if (p.DataDriver is not { } data)

@@ -1,7 +1,6 @@
 using System.Text;
 using CataCarnica.Core.Common;
 using CataCarnica.Core.Hardware;
-using CataCarnica.Core.Scanning.Defender;
 using CataCarnica.Core.Storage;
 
 namespace CataCarnica.Core.Diagnostics;
@@ -130,7 +129,6 @@ public sealed record EntradaDiagnostico(
     InventarioHardware? Inventario,
     LeituraEventos? Eventos,
     IReadOnlyList<VolumeInfo> Volumes,
-    EstadoDefender? Defender,
     DateTimeOffset Agora);
 
 /// <summary>Regras de achados com fonte, horário, componente, evidência e ação compatível.</summary>
@@ -156,19 +154,6 @@ public static class RegrasDiagnostico
                     $"{Formatos.Bytes(v.LivreParaUsuario)} livres ({Formatos.Percentual(livre)}).",
                     "Windows (espaço livre do volume)", e.Agora, AcaoCompativel.AbrirArmazenamento, v.Raiz));
             }
-        }
-
-        if (e.Defender is { } d)
-        {
-            var acao = d.Situacao is SituacaoDefender.Ativo ? AcaoCompativel.Nenhuma : AcaoCompativel.AbrirSegurancaWindows;
-            var sev = d.Situacao switch
-            {
-                SituacaoDefender.Ativo when d.ProtecaoTempoReal == false => Severidade.Importante,
-                SituacaoDefender.Ativo => d.AssinaturasVelhas ? Severidade.Atencao : Severidade.Informacao,
-                SituacaoDefender.AcessoInsuficiente => Severidade.Atencao,
-                _ => Severidade.Importante,
-            };
-            achados.Add(new("Proteção do Windows", sev, d.Titulo, d.Detalhe, "WMI root\\Microsoft\\Windows\\Defender", e.Agora, acao));
         }
 
         if (e.Inventario is { } inv)
