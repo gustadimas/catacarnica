@@ -916,25 +916,50 @@
                       Content="Medir de novo" Command="{Binding MedirConexaoCommand}" IsEnabled="{Binding PodeMedir}" />
               <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="Sua conexão para jogos" />
             </DockPanel>
-            <ItemsControl ItemsSource="{Binding Medidores}" Focusable="False" Margin="0,8,0,0">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type vm:MedidorVM}">
-                  <Border Margin="0,0,10,0" Padding="12,10" CornerRadius="8" Background="{StaticResource PetroleoFundo}" MinHeight="96"
-                          AutomationProperties.Name="{Binding Titulo}" AutomationProperties.HelpText="{Binding Frase}">
-                    <StackPanel>
-                      <TextBlock Opacity="0.75" FontSize="13" Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Style="{StaticResource NumeroGrande}" Text="{Binding Valor}" />
-                      <ProgressBar Height="6" Margin="0,4,0,4" Minimum="0" Maximum="1" Value="{Binding Fracao, Mode=OneWay}" IsTabStop="False"
+            <Grid Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="170" />
+              </Grid.ColumnDefinitions>
+              <!-- Uma linha por jogo -->
+              <ItemsControl Grid.Column="0" ItemsSource="{Binding PingJogos}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:MedidorVM}">
+                    <Grid Margin="0,0,0,8" AutomationProperties.Name="{Binding Titulo}" AutomationProperties.HelpText="{Binding Frase}">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="68" />
+                        <ColumnDefinition Width="*" MinWidth="30" />
+                        <ColumnDefinition Width="140" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Titulo}" />
+                      <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="{Binding Valor}" />
+                      <ProgressBar Grid.Column="2" Height="6" Margin="0,0,12,0" VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding Fracao, Mode=OneWay}" IsTabStop="False"
                                    Foreground="{Binding Tom, Converter={StaticResource TomPincel}}" />
-                      <TextBlock FontSize="12" Opacity="0.8" Text="{Binding Frase}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Frase}" />
-                    </StackPanel>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Opacity="0.8" Text="{Binding Frase}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Frase}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <!-- Oscilação e Perda -->
+              <ItemsControl Grid.Column="2" ItemsSource="{Binding Medidores}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:MedidorVM}">
+                    <Border Margin="0,0,0,8" Padding="12,8" CornerRadius="8" Background="{StaticResource PetroleoFundo}"
+                            AutomationProperties.Name="{Binding Titulo}" AutomationProperties.HelpText="{Binding Frase}">
+                      <StackPanel>
+                        <TextBlock Opacity="0.75" FontSize="13" Text="{Binding Titulo}" />
+                        <TextBlock FontSize="22" FontWeight="SemiBold" Text="{Binding Valor}" />
+                        <ProgressBar Height="6" Margin="0,4,0,4" Minimum="0" Maximum="1" Value="{Binding Fracao, Mode=OneWay}" IsTabStop="False"
+                                     Foreground="{Binding Tom, Converter={StaticResource TomPincel}}" />
+                        <TextBlock FontSize="12" Opacity="0.8" Text="{Binding Frase}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Frase}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
             <TextBlock Margin="0,8,0,0" Opacity="0.85" TextWrapping="Wrap" Text="{Binding ConexaoLinha}" />
             <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="{Binding ConexaoNota}" Visibility="{Binding ConexaoNota, Converter={StaticResource NaoNuloVisivel}}" />
           </StackPanel>

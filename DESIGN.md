@@ -76,6 +76,7 @@ WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste r
 - 2026-12-07 — Saem do app: importar CPU-Z/HWMonitor, atalhos para telas do Windows, achado do Defender, AMSI, leitores de CSV do PresentMon, comparação A/B, cliente do MalwareBazaar, sensores PDH e a limpeza do Armazenamento antigo — código sem tela, decisão do Dev.
 - 2026-12-07 — Conexão vira quatro medidores, com um ping por jogo: CS2 até a Valve (ICMP), Valorant até a AWS São Paulo por UDP, como o jogo mede — o Dev pediu precisão; calibrado com os números dele (Valorant 49–50, CS2 30). Mediana de 30 medidas sem a primeira.
 - 2026-12-07 — Aviso do Windows toda vez que a janela é fechada no X (antes só na primeira vez) e busca de atualização a cada 6 h e ao voltar da bandeja — o Dev não via a versão nova com o app sempre na bandeja.
+- 2026-12-07 — Conexão com uma linha de ping por jogo instalado (Valve, AWS, Epic) e oscilação/perda em dois blocos ao lado; jogos sem servidor público (LoL, R6, CoD…) aparecem com "sem servidor para medir", sem número inventado — escolhas do Dev ("e o resto dos jogos?").
 
 ## Open questions
 - "Pôr de lado" é um nome claro para a quarentena? (assumido)

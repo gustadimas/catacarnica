@@ -10,9 +10,9 @@ namespace CataCarnica.Windows.Rede;
 public sealed record AlvoPing(string Jogo, DestinoPing Destino);
 
 /// <summary>
-/// Mede o ping de cada jogo até onde ele joga (estados.md §6c): CS2/Dota 2 por ping comum (ICMP) até o melhor relay da
-/// Valve em São Paulo; Valorant por UDP até o "ping beacon" da AWS São Paulo (feito pela Amazon para medir latência de
-/// jogo, porta 7770). 30 medidas a cada 0,4 s (a AWS aceita até 3 por segundo), mais o roteador. Só mede; não muda nada.
+/// Mede o ping de cada jogo até onde ele joga (estados.md §6c): CS2/Dota 2/Deadlock por ping comum (ICMP) até o melhor
+/// relay da Valve em São Paulo; Valorant e Apex por UDP até o "ping beacon" da AWS São Paulo (feito pela Amazon para medir
+/// latência de jogo, porta 7770); Fortnite até o endereço oficial de teste da Epic no Brasil. 30 medidas a cada 0,4 s (a AWS aceita até 3 por segundo), mais o roteador. Só mede; não muda nada.
 /// </summary>
 public static class MedidorConexao
 {
@@ -23,6 +23,9 @@ public static class MedidorConexao
     public const string AwsSaoPaulo = "gamelift-ping.sa-east-1.api.aws";
 
     public const int PortaAws = 7770;
+
+    /// <summary>Endereço oficial de teste de ping da Epic para o Brasil (Fortnite).</summary>
+    public const string EpicBrasil = "ping-br.ds.on.epicgames.com";
 
     private const int Medidas = 30;
     private const int Intervalo = 400;
@@ -46,25 +49,34 @@ public static class MedidorConexao
             relay = await MelhorRelayAsync((valve is { Count: > 0 } ? valve : SaoPauloConhecidos).Select(IPAddress.Parse).ToList(), ct).ConfigureAwait(false);
         }
 
-        IPAddress? aws = null;
-        if (alvos.Any(a => a.Destino == DestinoPing.AwsSaoPaulo))
-        {
-            try
-            {
-                aws = (await Dns.GetHostAddressesAsync(AwsSaoPaulo, AddressFamily.InterNetwork, ct).ConfigureAwait(false)).FirstOrDefault();
-            }
-            catch (SocketException)
-            {
-                aws = null;
-            }
-        }
+        var aws = alvos.Any(a => a.Destino == DestinoPing.AwsSaoPaulo) ? await ResolverAsync(AwsSaoPaulo, ct).ConfigureAwait(false) : null;
+        var epic = alvos.Any(a => a.Destino == DestinoPing.EpicSaoPaulo) ? await ResolverAsync(EpicBrasil, ct).ConfigureAwait(false) : null;
 
         var tRoteador = gateway is null ? Task.FromResult<SeriePing?>(null) : Opcional(SerieIcmpAsync(gateway, ct));
         var tValve = relay is null ? Task.FromResult(Vazia()) : SerieIcmpAsync(relay, ct);
         var tAws = aws is null ? Task.FromResult(Vazia()) : SerieUdpAsync(aws, ct);
-        await Task.WhenAll((Task)tRoteador, tValve, tAws).ConfigureAwait(false);
-        var jogos = alvos.Select(a => new PingJogo(a.Jogo, a.Destino, a.Destino == DestinoPing.ValveSaoPaulo ? tValve.Result : tAws.Result)).ToList();
+        var tEpic = epic is null ? Task.FromResult(Vazia()) : SerieIcmpAsync(epic, ct);
+        await Task.WhenAll((Task)tRoteador, tValve, tAws, tEpic).ConfigureAwait(false);
+        var jogos = alvos.Select(a => new PingJogo(a.Jogo, a.Destino, a.Destino switch
+        {
+            DestinoPing.ValveSaoPaulo => tValve.Result,
+            DestinoPing.AwsSaoPaulo => tAws.Result,
+            DestinoPing.EpicSaoPaulo => tEpic.Result,
+            _ => new SeriePing([]),
+        })).ToList();
         return AvaliadorConexao.Avaliar(tRoteador.Result, jogos, wifi, temRede: true, hora);
+    }
+
+    private static async Task<IPAddress?> ResolverAsync(string host, CancellationToken ct)
+    {
+        try
+        {
+            return (await Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, ct).ConfigureAwait(false)).FirstOrDefault();
+        }
+        catch (SocketException)
+        {
+            return null;
+        }
     }
 
     private static async Task<SeriePing?> Opcional(Task<SeriePing> t) => await t.ConfigureAwait(false);

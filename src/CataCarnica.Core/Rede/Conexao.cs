@@ -58,8 +58,43 @@ public enum DestinoPing
     /// <summary>Servidores (relays) da Valve em São Paulo: CS2, Dota 2, Deadlock.</summary>
     ValveSaoPaulo,
 
-    /// <summary>AWS São Paulo por UDP (a Riot hospeda o Valorant lá; o número bate com o do jogo).</summary>
+    /// <summary>AWS São Paulo por UDP (a Riot hospeda o Valorant lá; o número bate com o do jogo). Apex também joga na AWS São Paulo.</summary>
     AwsSaoPaulo,
+
+    /// <summary>Endereço oficial de teste de ping da Epic para o Brasil (ping-br.ds.on.epicgames.com): Fortnite.</summary>
+    EpicSaoPaulo,
+
+    /// <summary>Jogo online sem servidor público para medir (o servidor não responde ou o jogo não publica): não inventa número.</summary>
+    SemServidor,
+}
+
+/// <summary>Quais jogos dá para medir e até onde (pesquisa de 07/12, testada no PC do Dev).</summary>
+public static class CatalogoPing
+{
+    private static readonly (string[] Processos, string Jogo, DestinoPing Destino)[] Tabela =
+    [
+        (["cs2"], "CS2", DestinoPing.ValveSaoPaulo),
+        (["dota2"], "Dota 2", DestinoPing.ValveSaoPaulo),
+        (["deadlock", "project8"], "Deadlock", DestinoPing.ValveSaoPaulo),
+        (["VALORANT", "VALORANT-Win64-Shipping"], "Valorant", DestinoPing.AwsSaoPaulo),
+        (["r5apex", "r5apex_dx12"], "Apex Legends", DestinoPing.AwsSaoPaulo),
+        (["FortniteClient-Win64-Shipping", "FortniteLauncher"], "Fortnite", DestinoPing.EpicSaoPaulo),
+        (["LeagueClient", "League of Legends"], "League of Legends", DestinoPing.SemServidor),
+        (["RainbowSix", "RainbowSix_Vulkan", "RainbowSix_BE", "RainbowSixGame"], "Rainbow Six Siege", DestinoPing.SemServidor),
+        (["cod", "ModernWarfare", "BlackOps6", "BlackOpsColdWar"], "Call of Duty", DestinoPing.SemServidor),
+        (["Overwatch"], "Overwatch 2", DestinoPing.SemServidor),
+        (["TslGame"], "PUBG", DestinoPing.SemServidor),
+        (["RocketLeague"], "Rocket League", DestinoPing.SemServidor),
+        (["Marvel-Win64-Shipping", "MarvelRivals_Launcher"], "Marvel Rivals", DestinoPing.SemServidor),
+    ];
+
+    /// <summary>Um alvo por jogo online instalado (pelo nome do processo, sem .exe); os que dá para medir vêm primeiro.</summary>
+    public static IReadOnlyList<(string Jogo, DestinoPing Destino)> Alvos(IEnumerable<string> processos)
+    {
+        var p = new HashSet<string>(processos, StringComparer.OrdinalIgnoreCase);
+        return [.. Tabela.Where(t => t.Processos.Any(p.Contains)).Select(t => (t.Jogo, t.Destino))
+            .OrderBy(t => t.Destino == DestinoPing.SemServidor).ThenBy(t => t.Jogo, StringComparer.CurrentCulture)];
+    }
 }
 
 /// <summary>O ping medido para um jogo.</summary>
@@ -68,8 +103,8 @@ public sealed record PingJogo(string Jogo, DestinoPing Destino, SeriePing Serie)
 /// <summary>Um bloco do cartão: número grande, barra colorida e o que ele significa.</summary>
 public sealed record Medidor(string Titulo, string Valor, double Fracao, Tom Tom, string Frase);
 
-/// <summary>O que o cartão "Sua conexão para jogos" mostra.</summary>
-public sealed record PainelConexao(IReadOnlyList<Medidor> Medidores, string Rodape, Tom Tom, string? Nota);
+/// <summary>O que o cartão "Sua conexão para jogos" mostra: uma linha por jogo e os blocos de oscilação e perda.</summary>
+public sealed record PainelConexao(IReadOnlyList<Medidor> Jogos, IReadOnlyList<Medidor> Medidores, string Rodape, Tom Tom, string? Nota);
 
 /// <summary>
 /// Regras do cartão de conexão (estados.md §6c, revisado em 07/12). Um ping por jogo, oscilação e perda; o roteador
@@ -84,32 +119,42 @@ public static class AvaliadorConexao
     public const double OscilacaoAlta = 15;
     public const double PerdaRuim = 2;
 
-    public static string Fonte(DestinoPing d) => d == DestinoPing.ValveSaoPaulo ? "servidores da Valve em São Paulo" : "AWS São Paulo, onde a Riot hospeda o Valorant";
+    public static string Fonte(DestinoPing d) => d switch
+    {
+        DestinoPing.ValveSaoPaulo => "servidores da Valve em São Paulo",
+        DestinoPing.AwsSaoPaulo => "AWS São Paulo",
+        DestinoPing.EpicSaoPaulo => "teste oficial da Epic no Brasil",
+        _ => "sem servidor público",
+    };
 
     public static PainelConexao Avaliar(SeriePing? roteador, IReadOnlyList<PingJogo> jogos, bool wifi, bool temRede, string hora)
     {
         ArgumentNullException.ThrowIfNull(jogos);
         var meio = wifi ? "Wi-Fi" : "cabo";
         roteador = roteador?.SemAPrimeira();
-        var js = jogos.Select(j => j with { Serie = j.Serie.SemAPrimeira() }).ToList();
+        var semServidor = jogos.Where(j => j.Destino == DestinoPing.SemServidor).ToList();
+        var js = jogos.Where(j => j.Destino != DestinoPing.SemServidor).Select(j => j with { Serie = j.Serie.SemAPrimeira() }).ToList();
         if (!temRede || (js.All(j => j.Serie.Respondidos == 0) && roteador is null or { Respondidos: 0 }))
         {
-            return new([], "Sem internet agora", Tom.Neutro, null);
+            return new([], [], "Sem internet agora", Tom.Neutro, null);
         }
 
+        var linhas = new List<Medidor>();
         var medidores = new List<Medidor>();
         foreach (var j in js)
         {
             if (j.Serie.Mediana is not { } ms)
             {
-                medidores.Add(new($"Ping {j.Jogo}", "—", 0, Tom.Neutro, "não respondeu agora"));
+                linhas.Add(new(j.Jogo, "—", 0, Tom.Neutro, "não respondeu agora"));
                 continue;
             }
 
             var tom = ms <= PingBom ? Tom.Bom : ms <= PingAlto ? Tom.Atencao : Tom.Ruim;
             var frase = ms <= PingBom ? "ótimo para jogar" : ms <= PingAlto ? "dá para jogar" : "alto";
-            medidores.Add(new($"Ping {j.Jogo}", Ms(ms), Math.Min(1, ms / 120), tom, frase));
+            linhas.Add(new(j.Jogo, Ms(ms), Math.Min(1, ms / 120), tom, frase));
         }
+
+        linhas.AddRange(semServidor.Select(j => new Medidor(j.Jogo, "—", 0, Tom.Neutro, "sem servidor para medir")));
 
         var respondeu = js.Where(j => j.Serie.Respondidos > 0).ToList();
         var osc = respondeu.Count == 0 ? null : respondeu.Select(j => j.Serie.Oscilacao).Max();
@@ -146,7 +191,7 @@ public static class AvaliadorConexao
 
         // Nota: a coisa mais útil para fazer, uma só.
         string? nota;
-        var piorTom = medidores.Select(m => m.Tom).DefaultIfEmpty(Tom.Neutro).Max();
+        var piorTom = medidores.Concat(linhas).Select(m => m.Tom).DefaultIfEmpty(Tom.Neutro).Max();
         if (roteador is { Respondidos: > 0 } rr && rr.Perda >= PerdaRuim)
         {
             nota = wifi ? "A perda já começa na rede da sua casa: aproxime do roteador ou use cabo." : "A perda já começa na rede da sua casa: confira o cabo e reinicie o roteador.";
@@ -166,10 +211,11 @@ public static class AvaliadorConexao
         }
         else
         {
-            nota = "Cada jogo é medido até onde ele joga: " + string.Join("; ", js.Select(j => $"{j.Jogo}, {Fonte(j.Destino)}")) + ". O número do jogo pode ficar alguns ms diferente.";
+            nota = "Cada jogo é medido até onde ele joga: " + string.Join("; ", js.Select(j => $"{j.Jogo}, {Fonte(j.Destino)}")) + ". O número do jogo pode ficar alguns ms diferente."
+                   + (semServidor.Count > 0 ? " Alguns jogos não têm servidor público para medir; o número fica só dentro do jogo." : string.Empty);
         }
 
-        return new(medidores, rodape, piorTom, nota);
+        return new(linhas, medidores, rodape, piorTom, nota);
     }
 
     private static string Primeira(string s) => char.ToUpperInvariant(s[0]) + s[1..];

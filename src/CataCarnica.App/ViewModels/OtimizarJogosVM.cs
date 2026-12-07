@@ -200,37 +200,27 @@ public sealed partial class OtimizarJogosVM : PaginaVM
 
     private DateTime _conexaoEm;
 
-    /// <summary>Um ping por jogo instalado que dá para medir; sem nenhum, CS2 e Valorant (os dois caminhos até São Paulo).</summary>
+    /// <summary>Uma linha por jogo online instalado; sem nenhum, CS2 e Valorant (os dois caminhos até São Paulo).</summary>
     private List<AlvoPing> AlvosPing()
     {
-        var exes = new HashSet<string>(Jogos.Select(j => j.Processo).OfType<string>(), StringComparer.OrdinalIgnoreCase);
-        var alvos = new List<AlvoPing>();
-        if (exes.Contains("cs2"))
-        {
-            alvos.Add(new("CS2", DestinoPing.ValveSaoPaulo));
-        }
-
-        if (exes.Contains("VALORANT") || exes.Contains("VALORANT-Win64-Shipping"))
-        {
-            alvos.Add(new("Valorant", DestinoPing.AwsSaoPaulo));
-        }
-
-        if (exes.Contains("dota2"))
-        {
-            alvos.Add(new("Dota 2", DestinoPing.ValveSaoPaulo));
-        }
-
+        var alvos = CatalogoPing.Alvos(Jogos.Select(j => j.Processo).OfType<string>()).Select(a => new AlvoPing(a.Jogo, a.Destino)).ToList();
         return alvos.Count > 0 ? alvos : [new("CS2", DestinoPing.ValveSaoPaulo), new("Valorant", DestinoPing.AwsSaoPaulo)];
     }
 
+    public ObservableCollection<MedidorVM> PingJogos { get; } = [];
+
     private void MostrarMedindo()
     {
-        var alvos = AlvosPing();
-        Medidores.Clear();
-        foreach (var t in alvos.Select(a => "Ping " + a.Jogo).Append("Oscilação").Append("Perda"))
+        PingJogos.Clear();
+        foreach (var a in AlvosPing())
         {
-            Medidores.Add(new MedidorVM(new Medidor(t, "…", 0, CataCarnica.Core.Simples.Tom.Neutro, "medindo")));
+            var sem = a.Destino == DestinoPing.SemServidor;
+            PingJogos.Add(new MedidorVM(new Medidor(a.Jogo, sem ? "—" : "…", 0, CataCarnica.Core.Simples.Tom.Neutro, sem ? "sem servidor para medir" : "medindo")));
         }
+
+        Medidores.Clear();
+        Medidores.Add(new MedidorVM(new Medidor("Oscilação", "…", 0, CataCarnica.Core.Simples.Tom.Neutro, "medindo")));
+        Medidores.Add(new MedidorVM(new Medidor("Perda", "…", 0, CataCarnica.Core.Simples.Tom.Neutro, "medindo")));
     }
 
     [RelayCommand]
@@ -257,6 +247,12 @@ public sealed partial class OtimizarJogosVM : PaginaVM
         try
         {
             var r = await MedidorConexao.MedirAsync(AlvosPing(), S.Listas.Estado.ServidoresSaoPaulo, CancellationToken.None);
+            PingJogos.Clear();
+            foreach (var j in r.Jogos)
+            {
+                PingJogos.Add(new MedidorVM(j));
+            }
+
             Medidores.Clear();
             foreach (var m in r.Medidores)
             {
@@ -266,11 +262,12 @@ public sealed partial class OtimizarJogosVM : PaginaVM
             ConexaoLinha = r.Rodape;
             ConexaoNota = r.Nota;
             _conexaoEm = DateTime.UtcNow;
-            RegistroApp.Info("Conexão: " + string.Join(" · ", r.Medidores.Select(m => $"{m.Titulo} {m.Valor}")) + " · " + r.Rodape);
+            RegistroApp.Info("Conexão: " + string.Join(" · ", r.Jogos.Concat(r.Medidores).Select(m => $"{m.Titulo} {m.Valor}")) + " · " + r.Rodape);
         }
         catch (Exception ex) when (ex is System.Net.NetworkInformation.PingException or InvalidOperationException or System.Net.Sockets.SocketException)
         {
             Medidores.Clear();
+            PingJogos.Clear();
             ConexaoLinha = "Não consegui medir a conexão agora.";
             RegistroApp.Aviso("Conexão: medida falhou (" + ex.Message + ")");
         }

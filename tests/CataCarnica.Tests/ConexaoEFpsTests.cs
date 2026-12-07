@@ -34,14 +34,15 @@ public sealed class ConexaoTests
     public void Cabo_bom_com_um_ping_por_jogo()
     {
         var r = AvaliadorConexao.Avaliar(Boa(1), [Cs(Boa(33)), Val(Boa(49))], wifi: false, temRede: true, hora: "21h40");
-        Assert.Equal(["Ping CS2", "Ping Valorant", "Oscilação", "Perda"], r.Medidores.Select(m => m.Titulo));
-        Assert.Equal("33 ms", r.Medidores[0].Valor);
-        Assert.Equal(Tom.Bom, r.Medidores[0].Tom);
-        Assert.Equal("49 ms", r.Medidores[1].Valor);
-        Assert.Equal(Tom.Atencao, r.Medidores[1].Tom);
-        Assert.Equal("dá para jogar", r.Medidores[1].Frase);
-        Assert.Equal("1 ms", r.Medidores[2].Valor);
-        Assert.Equal("0%", r.Medidores[3].Valor);
+        Assert.Equal(["CS2", "Valorant"], r.Jogos.Select(m => m.Titulo));
+        Assert.Equal(["Oscilação", "Perda"], r.Medidores.Select(m => m.Titulo));
+        Assert.Equal("33 ms", r.Jogos[0].Valor);
+        Assert.Equal(Tom.Bom, r.Jogos[0].Tom);
+        Assert.Equal("49 ms", r.Jogos[1].Valor);
+        Assert.Equal(Tom.Atencao, r.Jogos[1].Tom);
+        Assert.Equal("dá para jogar", r.Jogos[1].Frase);
+        Assert.Equal("1 ms", r.Medidores[0].Valor);
+        Assert.Equal("0%", r.Medidores[1].Valor);
         Assert.Equal("Cabo · roteador 1 ms · medido às 21h40", r.Rodape);
         Assert.Contains("AWS São Paulo", r.Nota, StringComparison.Ordinal);
     }
@@ -81,10 +82,30 @@ public sealed class ConexaoTests
     public void Um_jogo_nao_respondeu_os_outros_seguem()
     {
         var r = AvaliadorConexao.Avaliar(Boa(2), [Cs(Boa(33)), Val(S(null, null, null))], wifi: false, temRede: true, hora: "10h00");
-        Assert.Equal("—", r.Medidores[1].Valor);
-        Assert.Equal("não respondeu agora", r.Medidores[1].Frase);
-        Assert.Equal("33 ms", r.Medidores[0].Valor);
+        Assert.Equal("—", r.Jogos[1].Valor);
+        Assert.Equal("não respondeu agora", r.Jogos[1].Frase);
+        Assert.Equal("33 ms", r.Jogos[0].Valor);
         Assert.Contains("não respondeu", r.Nota, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Jogo_sem_servidor_nao_inventa_numero()
+    {
+        var r = AvaliadorConexao.Avaliar(Boa(1), [Cs(Boa(33)), new PingJogo("League of Legends", DestinoPing.SemServidor, S())], wifi: false, temRede: true, hora: "10h00");
+        var lol = r.Jogos.Single(j => j.Titulo == "League of Legends");
+        Assert.Equal("—", lol.Valor);
+        Assert.Equal("sem servidor para medir", lol.Frase);
+        Assert.Equal("0%", r.Medidores.Single(m => m.Titulo == "Perda").Valor); // não conta como perda
+        Assert.Contains("não têm servidor público", r.Nota, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Catalogo_pelos_processos_instalados()
+    {
+        var a = CatalogoPing.Alvos(["cs2", "VALORANT", "FortniteClient-Win64-Shipping", "LeagueClient", "RainbowSix", "hollow_knight"]);
+        Assert.Equal(["CS2", "Fortnite", "Valorant", "League of Legends", "Rainbow Six Siege"], a.Select(x => x.Jogo));
+        Assert.Equal(DestinoPing.EpicSaoPaulo, a.Single(x => x.Jogo == "Fortnite").Destino);
+        Assert.Empty(CatalogoPing.Alvos(["hollow_knight"]));
     }
 
     [Fact]
@@ -92,6 +113,7 @@ public sealed class ConexaoTests
     {
         var r = AvaliadorConexao.Avaliar(null, [Cs(S((double?)null))], wifi: false, temRede: false, hora: "10h00");
         Assert.Empty(r.Medidores);
+        Assert.Empty(r.Jogos);
         Assert.Equal("Sem internet agora", r.Rodape);
         Assert.Equal("Sem internet agora", AvaliadorConexao.Avaliar(S(null, null), [Cs(S(null, null))], wifi: false, temRede: true, hora: "x").Rodape);
     }
