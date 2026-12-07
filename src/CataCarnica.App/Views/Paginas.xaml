@@ -956,99 +956,272 @@
   </DataTemplate>
 
 
-  <!-- ===================== 4 · ESPAÇO EM DISCO ===================== -->
+  <!-- ===================== 4 · ESPAÇO EM DISCO (estados.md §4b) ===================== -->
   <DataTemplate DataType="{x:Type vm:EspacoVM}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
       <StackPanel MaxWidth="980" HorizontalAlignment="Left">
         <TextBlock Style="{StaticResource TituloPagina}" Text="Espaço em disco" />
-        <Border Style="{StaticResource Cartao}">
-          <ItemsControl ItemsSource="{Binding Discos}" Focusable="False">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="{x:Type vm:DiscoVM}">
-                <StackPanel Margin="0,4,0,8" AutomationProperties.Name="{Binding Nome}">
+
+        <!-- Um cartão por disco fixo -->
+        <ItemsControl ItemsSource="{Binding Discos}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:DiscoVM}">
+              <Border Style="{StaticResource Cartao}">
+                <StackPanel AutomationProperties.Name="{Binding Nome}">
                   <DockPanel>
                     <TextBlock DockPanel.Dock="Right" Opacity="0.75" Text="{Binding Detalhe}" />
                     <TextBlock FontWeight="SemiBold" Text="{Binding Nome}" />
                   </DockPanel>
-                  <ProgressBar Height="10" Margin="0,4,0,0" Minimum="0" Maximum="100" Value="{Binding Ocupacao, Mode=OneWay}" />
+                  <c:BarraCategorias Height="14" Margin="0,8,0,6" Fatias="{Binding Fatias}" Fundo="{StaticResource PetroleoFundo}" />
+                  <ItemsControl ItemsSource="{Binding Legenda}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:LegendaVM}">
+                        <StackPanel Orientation="Horizontal" Margin="0,2,16,2">
+                          <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Pincel}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                          <TextBlock Opacity="0.85" Text="{Binding Nome}" />
+                          <TextBlock FontWeight="SemiBold" Margin="5,0,0,0" Text="{Binding Tamanho}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <DockPanel Margin="0,6,0,0" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}">
+                    <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Aviso}" />
+                  </DockPanel>
                 </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Border>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <!-- Antes -->
         <Border Style="{StaticResource Cartao}" Visibility="{Binding EmAntes, Converter={StaticResource BoolVisivel}}">
           <StackPanel>
-            <TextBlock Style="{StaticResource TituloCartao}" Text="{Binding CartaoTitulo}" />
-            <TextBlock Style="{StaticResource Nota}" Text="Vamos procurar o que mais ocupa e o que dá para apagar sem risco. Pode levar alguns minutos." />
-            <Button HorizontalAlignment="Left" Margin="0,8,0,0" Padding="20,8" FontWeight="SemiBold"
+            <TextBlock Style="{StaticResource TituloCartao}" Text="Do que os discos são feitos" />
+            <TextBlock Style="{StaticResource Nota}" Text="Leio todos os discos e mostro o que dá para limpar sem risco, os jogos e programas que mais ocupam, os arquivos repetidos e os esquecidos. Nada é apagado sem você mandar." />
+            <TextBlock Margin="0,6,0,0" Opacity="0.8" TextWrapping="Wrap" Text="{Binding ParouTexto}" Visibility="{Binding ParouTexto, Converter={StaticResource NaoNuloVisivel}}" />
+            <Button HorizontalAlignment="Left" Margin="0,10,0,0" Padding="20,8" FontWeight="SemiBold"
                     Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
-                    Content="Ver o que ocupa mais" Command="{Binding AnalisarCommand}" />
+                    Content="Ver do que o disco é feito" Command="{Binding AnalisarCommand}" />
           </StackPanel>
         </Border>
 
         <!-- Analisando -->
         <Border Style="{StaticResource Cartao}" Visibility="{Binding EmAnalisando, Converter={StaticResource BoolVisivel}}">
           <StackPanel>
-            <TextBlock Style="{StaticResource TituloCartao}" Text="Analisando o disco…" />
-            <ProgressBar Height="6" IsIndeterminate="True" Margin="0,4,0,6" AutomationProperties.Name="Analisando" />
+            <TextBlock Style="{StaticResource TituloCartao}" Text="Lendo os discos…" />
+            <ProgressBar Height="6" IsIndeterminate="True" Margin="0,4,0,6" AutomationProperties.Name="Lendo os discos" />
             <TextBlock Opacity="0.75" Text="{Binding ProgressoTexto}" />
+            <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" Text="Ainda lendo. Discos grandes ou fora do NTFS levam mais tempo; pode usar o PC enquanto isso."
+                       Visibility="{Binding Demorando, Converter={StaticResource BoolVisivel}}" />
             <Button HorizontalAlignment="Left" Margin="0,10,0,0" Content="Parar" Command="{Binding PararCommand}" />
           </StackPanel>
         </Border>
 
         <!-- Resultado -->
         <StackPanel Visibility="{Binding EmResultado, Converter={StaticResource BoolVisivel}}">
-          <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding TemLixeiraFeita, Converter={StaticResource BoolVisivel}}">
+          <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Cartao}" Margin="0,0,8,0">
+              <StackPanel>
+                <TextBlock Opacity="0.75" Text="Limpar sem risco" />
+                <TextBlock Style="{StaticResource NumeroGrande}" Text="{Binding CartaoLimpar}" />
+                <TextBlock Opacity="0.75" TextWrapping="Wrap" Text="temporários, restos do Windows e caches" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Cartao}" Margin="4,0">
+              <StackPanel>
+                <TextBlock Opacity="0.75" Text="Jogos e programas" />
+                <TextBlock Style="{StaticResource NumeroGrande}" Text="{Binding CartaoJogos}" />
+                <TextBlock Opacity="0.75" TextWrapping="Wrap" Text="{Binding CartaoJogosTexto}" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Cartao}" Margin="8,0,0,0">
+              <StackPanel>
+                <TextBlock Opacity="0.75" Text="Repetidos e esquecidos" />
+                <TextBlock Style="{StaticResource NumeroGrande}" Text="{Binding CartaoRepetidos}" />
+                <TextBlock Opacity="0.75" TextWrapping="Wrap" Text="{Binding CartaoRepetidosTexto}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- Limpar sem risco -->
+          <DockPanel Margin="0,8,0,6">
+            <TextBlock Style="{StaticResource Subtitulo}" Margin="0,0,12,0" Text="Limpar sem risco" />
+            <TextBlock VerticalAlignment="Center" Opacity="0.75" TextWrapping="Wrap" Text="Cache e temporários são apagados de vez (se recriam); seus arquivos vão para a Lixeira." />
+          </DockPanel>
+          <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding TemResultadoLimpeza, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
               <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
               <StackPanel>
-                <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding LixeiraTitulo}" />
-                <TextBlock TextWrapping="Wrap" Text="{Binding LixeiraTexto}" />
+                <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding ResultadoTitulo}" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding ResultadoTexto}" />
+                <Button HorizontalAlignment="Left" Margin="-6,4,0,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                        Content="Ver o que sai no reinício" Command="{Binding AlternarEmUsoCommand}" Visibility="{Binding TemEmUso, Converter={StaticResource BoolVisivel}}" />
+                <ItemsControl ItemsSource="{Binding EmUso}" Focusable="False" Visibility="{Binding EmUsoAberto, Converter={StaticResource BoolVisivel}}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate><TextBlock Opacity="0.8" TextTrimming="CharacterEllipsis" Text="{Binding}" ToolTip="{Binding}" /></DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
               </StackPanel>
             </DockPanel>
           </Border>
-          <ItemsControl ItemsSource="{Binding AvisosItens}" Margin="0,0,0,8" Focusable="False">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <DockPanel Margin="0,2">
-                  <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
-                  <TextBlock TextWrapping="Wrap" Text="{Binding}" />
-                </DockPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-
-          <Border Style="{StaticResource Cartao}">
+          <Border Style="{StaticResource Cartao}" Padding="0,4">
             <StackPanel>
-              <TextBlock Style="{StaticResource TituloCartao}" Text="Dá para apagar sem risco" />
-              <DockPanel Margin="0,6,0,0" Visibility="{Binding TemSeguro, Converter={StaticResource BoolVisivel}}">
-                <Button DockPanel.Dock="Right" Padding="16,6" FontWeight="SemiBold" Content="Mandar para a Lixeira"
-                        Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
-                        Command="{Binding MandarParaLixeiraCommand}" />
-                <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Margin="0,0,16,0" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding SeguroTamanho}" />
-                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding SeguroTexto}" />
-              </DockPanel>
-              <TextBlock Margin="0,6,0,0" Opacity="0.8" Text="Nada sobrando para limpar com segurança." Visibility="{Binding NadaSeguro, Converter={StaticResource BoolVisivel}}" />
-              <DockPanel Margin="0,10,0,0" Visibility="{Binding TemRevisar, Converter={StaticResource BoolVisivel}}">
-                <Button DockPanel.Dock="Right" Content="Revisar…" Command="{Binding RevisarCommand}" />
-                <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Margin="0,0,16,0" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding RevisarTamanho}" />
-                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding RevisarTexto}" />
-              </DockPanel>
+              <TextBlock Margin="16,10" Opacity="0.8" Text="Nada sobrando para limpar agora." Visibility="{Binding NadaParaLimpar, Converter={StaticResource BoolVisivel}}" />
+              <ItemsControl ItemsSource="{Binding Sugestoes}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:SugestaoVM}">
+                    <StackPanel Margin="16,6">
+                      <DockPanel>
+                        <CheckBox DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,10,0" IsChecked="{Binding Marcado}" AutomationProperties.Name="{Binding Nome}" />
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Top" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,2"
+                                Content="Por quê?" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.AlternarPorqueCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                        <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Top" Text="{Binding Tamanho}" />
+                        <StackPanel>
+                          <TextBlock FontWeight="SemiBold" Text="{Binding Nome}" />
+                          <TextBlock TextWrapping="Wrap" Text="{Binding Nota}" Visibility="{Binding TemNota, Converter={StaticResource BoolVisivel}}" />
+                          <TextBlock Opacity="0.7" TextTrimming="CharacterEllipsis" Text="{Binding Onde}" ToolTip="{Binding Onde}" />
+                        </StackPanel>
+                      </DockPanel>
+                      <DockPanel Margin="28,4,0,0" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}">
+                        <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,8,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding Aviso}" />
+                      </DockPanel>
+                      <Border Margin="28,6,0,0" Padding="12,8" CornerRadius="6" Background="{StaticResource PetroleoFundo}" Visibility="{Binding PorqueAberto, Converter={StaticResource BoolVisivel}}">
+                        <TextBlock TextWrapping="Wrap" Text="{Binding PorQue}" />
+                      </Border>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <WrapPanel Margin="0,0,0,16">
+            <Button Margin="0,0,12,0" Padding="20,8" MinWidth="240" FontWeight="SemiBold"
+                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Content="{Binding TextoLimpar}" Command="{Binding LimparCommand}" IsEnabled="{Binding PodeLimpar}" />
+            <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="{Binding MarcadosTexto}" />
+          </WrapPanel>
+
+          <!-- Jogos e programas -->
+          <DockPanel Margin="0,8,0,6">
+            <TextBlock Style="{StaticResource Subtitulo}" Margin="0,0,12,0" Text="Jogos e programas" />
+            <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="Do maior para o menor" />
+          </DockPanel>
+          <Border Style="{StaticResource Cartao}" Padding="0,4">
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding Instalados}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:InstaladoVM}">
+                    <StackPanel Margin="16,6">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Desinstalar…" CommandParameter="{Binding}" IsEnabled="{Binding Livre}"
+                                Command="{Binding DataContext.DesinstalarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                        <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Tamanho}" />
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="520" Text="{Binding Nome}" ToolTip="{Binding Nome}" />
+                            <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Margin="8,0,0,0">
+                              <TextBlock Text="{Binding Origem}" />
+                            </Border>
+                          </StackPanel>
+                          <TextBlock Opacity="0.7" Text="{Binding Uso}" />
+                        </StackPanel>
+                      </DockPanel>
+                      <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Aviso}" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button HorizontalAlignment="Right" Margin="16,4,16,8" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                      Content="{Binding MostrarTodosTexto}" Command="{Binding MostrarTodosCommand}" Visibility="{Binding MostrarTodosTexto, Converter={StaticResource NaoNuloVisivel}}" />
             </StackPanel>
           </Border>
 
+          <!-- Repetidos e esquecidos -->
+          <TextBlock Style="{StaticResource Subtitulo}" Margin="0,8,0,6" Text="Repetidos e esquecidos" />
           <Border Style="{StaticResource Cartao}">
             <StackPanel>
-              <TextBlock Style="{StaticResource TituloCartao}">
-                <Run Text="O que mais ocupa o disco " /><Run Text="{Binding Letra, Mode=OneTime}" />
-              </TextBlock>
-              <ItemsControl ItemsSource="{Binding Pastas}" Focusable="False">
+              <TextBlock Opacity="0.8" Text="{Binding RepetidosEstado}" Visibility="{Binding RepetidosEstado, Converter={StaticResource NaoNuloVisivel}}" />
+              <DockPanel Visibility="{Binding RepetidosTitulo, Converter={StaticResource NaoNuloVisivel}}">
+                <Button DockPanel.Dock="Right" Content="Ver" Command="{Binding AlternarRepetidosCommand}" />
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" Text="{Binding RepetidosTitulo}" />
+                  <TextBlock Opacity="0.75" Text="Arquivos iguais em mais de um lugar. Você escolhe qual fica; as outras cópias vão para a Lixeira." TextWrapping="Wrap" />
+                </StackPanel>
+              </DockPanel>
+              <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Repetidos}" Focusable="False" Visibility="{Binding RepetidosAbertos, Converter={StaticResource BoolVisivel}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:RepetidoVM}">
+                    <StackPanel Margin="0,6,0,8">
+                      <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Titulo}" />
+                      <ItemsControl ItemsSource="{Binding Copias}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="{x:Type vm:CopiaVM}">
+                            <RadioButton Margin="0,3,0,0" IsChecked="{Binding Fica}" GroupName="{Binding DataContext.IdGrupo, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                         ToolTip="Esta fica">
+                              <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Caminho}" />
+                            </RadioButton>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Button Content="{Binding TextoBotao}" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.MandarCopiasCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Aviso}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <DockPanel Margin="0,12,0,0" Visibility="{Binding EsquecidosTitulo, Converter={StaticResource NaoNuloVisivel}}">
+                <Button DockPanel.Dock="Right" Content="Ver" Command="{Binding AlternarEsquecidosCommand}" />
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" Text="{Binding EsquecidosTitulo}" />
+                  <TextBlock Opacity="0.75" TextWrapping="Wrap" Text="Só nas suas pastas e nos outros discos; nunca do Windows, de programas ou de jogos." />
+                </StackPanel>
+              </DockPanel>
+              <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Esquecidos}" Focusable="False" Visibility="{Binding EsquecidosAbertos, Converter={StaticResource BoolVisivel}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:EsquecidoVM}">
+                    <DockPanel Margin="0,4">
+                      <Button DockPanel.Dock="Right" Content="Mandar para a Lixeira" CommandParameter="{Binding}"
+                              Command="{Binding DataContext.EsquecidoParaLixeiraCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                      <Button DockPanel.Dock="Right" Margin="0,0,8,0" Content="Abrir pasta" CommandParameter="{Binding Caminho}"
+                              Command="{Binding DataContext.AbrirPastaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                      <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Tamanho}" />
+                      <StackPanel>
+                        <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Nome}" ToolTip="{Binding Caminho}" />
+                        <TextBlock Opacity="0.7" Text="{Binding Quando}" />
+                      </StackPanel>
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- Pastas que mais ocupam (recolhido) -->
+          <Border Style="{StaticResource Cartao}">
+            <StackPanel>
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                        Content="Mostrar" Command="{Binding AlternarPastasCommand}" />
+                <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="Pastas que mais ocupam" />
+              </DockPanel>
+              <ItemsControl ItemsSource="{Binding Pastas}" Focusable="False" Visibility="{Binding PastasAbertas, Converter={StaticResource BoolVisivel}}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:PastaGrandeVM}">
                     <DockPanel Margin="0,6,0,0">
-                      <Button DockPanel.Dock="Right" Content="Abrir pasta" CommandParameter="{Binding}"
+                      <Button DockPanel.Dock="Right" Content="Abrir pasta" CommandParameter="{Binding Caminho}"
                               Command="{Binding DataContext.AbrirPastaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                       <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Margin="0,0,16,0" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Tamanho}" />
                       <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Nome}" ToolTip="{Binding Caminho}" />
@@ -1058,10 +1231,7 @@
               </ItemsControl>
             </StackPanel>
           </Border>
-          <WrapPanel>
-            <Button Margin="0,0,8,8" Content="Analisar de novo" Command="{Binding AnalisarCommand}" />
-            <Button Margin="0,0,8,8" Content="Análise detalhada" Command="{Binding AnaliseDetalhadaCommand}" />
-          </WrapPanel>
+          <Button HorizontalAlignment="Left" Content="Ler os discos de novo" Command="{Binding AnalisarCommand}" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
@@ -1342,145 +1512,6 @@
         <Expander Header="Avisos da coleta" Margin="0,8,0,0">
           <ListBox ItemsSource="{Binding Avisos}" MaxHeight="200" />
         </Expander>
-      </StackPanel>
-    </ScrollViewer>
-  </DataTemplate>
-
-  <!-- ===================== ARMAZENAMENTO ===================== -->
-  <DataTemplate x:Key="ColunaSelecao">
-    <CheckBox IsChecked="{Binding Selecionado, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding PodeSelecionar}"
-              AutomationProperties.Name="{Binding Caminho, StringFormat='Selecionar {0}'}" HorizontalAlignment="Center" />
-  </DataTemplate>
-
-  <DataTemplate DataType="{x:Type vm:ArmazenamentoVM}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
-      <StackPanel>
-        <TextBlock Style="{StaticResource TituloPagina}" Text="Análise detalhada do disco" />
-        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
-        <ItemsControl ItemsSource="{Binding Volumes}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="{x:Type vm:VolumeItemVM}">
-              <Border Style="{StaticResource Cartao}" Width="300">
-                <StackPanel>
-                  <CheckBox IsChecked="{Binding Selecionado}" Content="{Binding Nome}" FontWeight="SemiBold" />
-                  <ProgressBar Value="{Binding Ocupacao, Mode=OneWay}" Maximum="100" Height="8" Margin="0,6" />
-                  <TextBlock Style="{StaticResource Nota}" Text="{Binding Detalhe}" />
-                </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <WrapPanel>
-          <Button Margin="0,0,8,8" Content="Escolher pasta específica…" Command="{Binding EscolherPastaCommand}" />
-          <TextBox Margin="0,0,8,8" MinWidth="320" Text="{Binding PastaEspecifica, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Pasta específica (deixe vazio para analisar as unidades marcadas)" />
-          <Button Margin="0,0,8,8" Padding="16,6" Content="_Analisar" Command="{Binding AnalisarCommand}" />
-          <Button Margin="0,0,8,8" Content="_Cancelar" Command="{Binding CancelarCommand}" />
-          <Button Margin="0,0,8,8" Content="Atualizar unidades" Command="{Binding RecarregarVolumesCommand}" />
-        </WrapPanel>
-        <TextBlock Text="{Binding Progresso}" TextWrapping="Wrap" />
-        <TextBlock Style="{StaticResource Nota}" Text="{Binding ResumoAnalise}" />
-
-        <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
-          <TextBlock Text="Filtrar:" VerticalAlignment="Center" Margin="0,0,6,0" />
-          <TextBox Width="220" Text="{Binding FiltroTexto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filtrar por caminho, unidade ou tipo" />
-          <ComboBox Width="250" Margin="8,0" ItemsSource="{Binding Categorias}" SelectedItem="{Binding FiltroCategoria}" AutomationProperties.Name="Filtrar por recomendação" />
-          <TextBlock Text="Mín. MiB:" VerticalAlignment="Center" Margin="4,0" />
-          <TextBox Width="80" Text="{Binding FiltroMinimoMiB, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tamanho mínimo em MiB" />
-        </StackPanel>
-
-        <TabControl Margin="0,4,0,0">
-          <TabItem Header="Maiores pastas">
-            <DataGrid ItemsSource="{Binding PastasView}" AutoGenerateColumns="False" MaxHeight="420" CanUserAddRows="False" x:Name="GradePastas"
-                      EnableRowVirtualization="True" AutomationProperties.Name="Maiores pastas">
-              <DataGrid.Columns>
-                <DataGridTemplateColumn Header="Sel." CellTemplate="{StaticResource ColunaSelecao}" Width="44" />
-                <DataGridTextColumn Header="Alocado" Binding="{Binding Alocado}" Width="90" IsReadOnly="True" />
-                <DataGridTextColumn Header="Lógico" Binding="{Binding Tamanho}" Width="90" IsReadOnly="True" />
-                <DataGridTextColumn Header="Recomendação" Binding="{Binding Categoria}" Width="170" IsReadOnly="True" />
-                <DataGridTextColumn Header="Modificado" Binding="{Binding Modificado}" Width="90" IsReadOnly="True" />
-                <DataGridTextColumn Header="Caminho" Binding="{Binding Caminho}" Width="*" IsReadOnly="True" />
-              </DataGrid.Columns>
-              <DataGrid.RowDetailsTemplate>
-                <DataTemplate>
-                  <StackPanel Margin="8,4">
-                    <TextBlock Text="{Binding Explicacao}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
-                    <StackPanel Orientation="Horizontal" Margin="0,4">
-                      <Button Content="Entrar na pasta" Margin="0,0,8,0"
-                              Command="{Binding DataContext.EntrarNaPastaCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}" />
-                      <Button Content="Mostrar no Explorador"
-                              Command="{Binding DataContext.MostrarNoExploradorCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}" />
-                    </StackPanel>
-                  </StackPanel>
-                </DataTemplate>
-              </DataGrid.RowDetailsTemplate>
-            </DataGrid>
-          </TabItem>
-          <TabItem Header="Maiores arquivos">
-            <DataGrid ItemsSource="{Binding ArquivosView}" AutoGenerateColumns="False" MaxHeight="420" CanUserAddRows="False"
-                      EnableRowVirtualization="True" AutomationProperties.Name="Maiores arquivos">
-              <DataGrid.Columns>
-                <DataGridTemplateColumn Header="Sel." CellTemplate="{StaticResource ColunaSelecao}" Width="44" />
-                <DataGridTextColumn Header="Alocado" Binding="{Binding Alocado}" Width="90" IsReadOnly="True" />
-                <DataGridTextColumn Header="Lógico" Binding="{Binding Tamanho}" Width="90" IsReadOnly="True" />
-                <DataGridTextColumn Header="Tipo" Binding="{Binding Extensao}" Width="70" IsReadOnly="True" />
-                <DataGridTextColumn Header="Recomendação" Binding="{Binding Categoria}" Width="170" IsReadOnly="True" />
-                <DataGridTextColumn Header="Modificado" Binding="{Binding Modificado}" Width="90" IsReadOnly="True" />
-                <DataGridTextColumn Header="Caminho" Binding="{Binding Caminho}" Width="*" IsReadOnly="True" />
-              </DataGrid.Columns>
-              <DataGrid.RowDetailsTemplate>
-                <DataTemplate>
-                  <StackPanel Margin="8,4">
-                    <TextBlock Text="{Binding Explicacao}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
-                    <Button Content="Mostrar no Explorador" HorizontalAlignment="Left" Margin="0,4"
-                            Command="{Binding DataContext.MostrarNoExploradorCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}" />
-                  </StackPanel>
-                </DataTemplate>
-              </DataGrid.RowDetailsTemplate>
-            </DataGrid>
-          </TabItem>
-          <TabItem Header="Fora da análise">
-            <ListBox ItemsSource="{Binding Ignorados}" MaxHeight="420" />
-          </TabItem>
-        </TabControl>
-
-        <TextBlock Style="{StaticResource Subtitulo}" Text="Limpeza" />
-        <TextBlock Style="{StaticResource Nota}" Text="{Binding AvisoLixeira}" />
-        <TextBlock Style="{StaticResource Nota}" Text="A seleção começa vazia. Recomendações nunca selecionam itens sozinhas. Itens Protegidos e de Gerenciar no aplicativo de origem não podem ser excluídos aqui." />
-        <WrapPanel>
-          <Button Margin="0,0,8,8" Content="Prévia: enviar para a _Lixeira" Command="{Binding PreviaLixeiraCommand}" />
-          <Button Margin="0,0,8,8" Content="Prévia: excluir definitivamente" Command="{Binding PreviaPermanenteCommand}" />
-          <Button Margin="0,0,8,8" Content="Testar a Lixeira neste PC" Command="{Binding ValidarLixeiraCommand}" />
-          <Button Margin="0,0,8,8" Content="Recomendações de limpeza do Windows" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaLimpezaWindows}" />
-        </WrapPanel>
-        <Border Style="{StaticResource Cartao}" Visibility="{Binding Previa, Converter={StaticResource NaoNuloVisivel}}">
-          <StackPanel>
-            <TextBlock FontWeight="SemiBold" FontSize="15" Text="{Binding Previa.Consequencia}" TextWrapping="Wrap" />
-            <TextBlock><Run Text="Unidades: " /><Run Text="{Binding Previa.Volumes.Count, Mode=OneWay}" /></TextBlock>
-            <ListBox ItemsSource="{Binding Previa.Alvos}" DisplayMemberPath="Caminho" MaxHeight="160" AutomationProperties.Name="Itens que serão afetados" />
-            <TextBlock Margin="0,6,0,0" Text="Fora desta ação (com motivo):" />
-            <ListBox ItemsSource="{Binding Bloqueados}" MaxHeight="120" />
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-              <TextBlock Text="Para exclusão definitiva, digite EXCLUIR:" VerticalAlignment="Center" />
-              <TextBox Width="120" Margin="8,0" Text="{Binding ConfirmacaoDigitada, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Confirmação digitada" />
-            </StackPanel>
-            <WrapPanel Margin="0,8,0,0">
-              <Button Margin="0,0,8,8" Padding="16,6" Content="Confirmar" Command="{Binding ConfirmarExclusaoCommand}" />
-              <Button Margin="0,0,8,8" Content="Cancelar" Command="{Binding CancelarPreviaCommand}" />
-            </WrapPanel>
-          </StackPanel>
-        </Border>
-        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ResumoLimpeza}" />
-        <DataGrid ItemsSource="{Binding ResultadoLimpeza}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="260"
-                  Visibility="{Binding ResumoLimpeza, Converter={StaticResource NaoNuloVisivel}}" AutomationProperties.Name="Resultado por item">
-          <DataGrid.Columns>
-            <DataGridTextColumn Header="Resultado" Binding="{Binding Resultado}" Width="200" />
-            <DataGridTextColumn Header="Detalhe" Binding="{Binding Detalhe}" Width="300" />
-            <DataGridTextColumn Header="Caminho" Binding="{Binding Caminho}" Width="*" />
-          </DataGrid.Columns>
-        </DataGrid>
       </StackPanel>
     </ScrollViewer>
   </DataTemplate>

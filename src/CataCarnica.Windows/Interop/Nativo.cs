@@ -49,7 +49,7 @@ internal static partial class Nativo
     }
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHQueryRecycleBinW")]
-    public static extern int SHQueryRecycleBin(string raiz, ref ShQueryRbInfo info);
+    public static extern int SHQueryRecycleBin(string? raiz, ref ShQueryRbInfo info);
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
     public static extern int SHCreateItemFromParsingName(string caminho, nint contexto, [In] ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IShellItem item);

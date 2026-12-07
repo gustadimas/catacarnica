@@ -140,7 +140,8 @@ Os estados e o mockup do grupo "Antitrapaças dos seus jogos" foram desenhados (
 
 Pesquisa em `docs/research/espaco-em-disco.md`. Decisões do Dev: sugestões com nome e caminho das pastas (Temp, %TEMP%, Prefetch…); acesso total, sem nunca mostrar "sem permissão"; sem visão detalhada (uso casual) e sem a ferramenta "Armazenamento" em Mais ferramentas.
 
-- Antes: barra do disco com usado/livre do Windows + "Ver do que o disco é feito".
+- Todos os discos fixos, não só o C: (pedido do Dev, 07/12): um cartão por disco, cada um com a sua barra e legenda; a análise lê um disco depois do outro ("Lendo o disco D:… N arquivos"); repetidos e esquecidos valem para todos.
+- Antes: barra de cada disco com usado/livre do Windows + "Ver do que o disco é feito".
 - Analisando: barra se divide em categorias enquanto lê (MFT no NTFS); 2 s → "Ainda lendo…"; Parar → "Parou no meio" + Continuar.
 - Resultado: barra por categorias (Jogos, Programas, Seus arquivos, Windows e sistema, Temporários e cache, Lixeira, Outros); três cartões (Limpar sem risco, Jogos e programas, Repetidos e esquecidos); lista "Limpar sem risco" com caminho, tamanho, caixa e "Por quê?"; marcados: Temp do Windows, %TEMP%, restos do Windows Update, cache de entrega, relatórios de erro/despejos, cache dos navegadores e lançadores, miniaturas e logs; desmarcados: cache de shaders, Prefetch (explica que não acelera), instaladores esquecidos (Lixeira), esvaziar a Lixeira; botão "Limpar N GB" com "N de M marcados".
 - Jogos e programas: do maior para o menor, loja, último uso ("nunca aberto", "não sei quando foi usado"), "Desinstalar…" pelo desinstalador da loja; 5 + "Mostrar todos".

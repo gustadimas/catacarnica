@@ -1056,7 +1056,7 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
 <!-- ================= 4 · ESPAÇO ================= -->
 <!-- ================= NOVO · 07/12: Espaço em disco 2 ================= -->
 <section class="quadro" id="espaco2">
-  <div class="legenda"><b>Espaço em disco · resultado</b><span>Do que o disco é feito, em categorias; o que dá para fazer, do que libera mais para o que libera menos</span></div>
+  <div class="legenda"><b>Espaço em disco · resultado</b><span>Todos os discos, cada um em categorias; o que dá para fazer, do que libera mais para o que libera menos</span></div>
   <div class="janela" data-ativo="espaco">
     <main class="tela">
       <h2>Espaço em disco</h2>
@@ -1070,7 +1070,16 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
           <span><i class="q c-sis"></i>Windows e sistema <b>48 GB</b></span><span><i class="q c-temp"></i>Temporários e cache <b>22 GB</b></span><span><i class="q c-lix"></i>Lixeira <b>3 GB</b></span><span>Outros <b>13 GB</b></span>
         </div>
       </div>
-      <div class="cartoes-acao">
+      <div class="cartao estado">
+<div class="botoes" style="justify-content:space-between"><b>Jogos (D:)</b><span class="mudo">usados 1,6 TB de 1,8 TB · sobram 220 GB</span></div>
+<div class="barra-cat" role="img" aria-label="Disco D: jogos 1,3 TB, seus arquivos 240 GB, Lixeira 6 GB, outros 54 GB">
+<i class="c-jogos" style="width:72.2%"></i><i class="c-seus" style="width:13.3%"></i><i class="c-lix" style="width:0.3%"></i>
+</div>
+<div class="legenda-cat">
+<span><i class="q c-jogos"></i>Jogos <b>1,3 TB</b></span><span><i class="q c-seus"></i>Seus arquivos <b>240 GB</b></span><span><i class="q c-lix"></i>Lixeira <b>6 GB</b></span><span>Outros <b>54 GB</b></span>
+</div>
+</div>
+<div class="cartoes-acao">
         <div class="cartao"><span class="mudo">Limpar sem risco</span><span class="num">12,9 GB</span><span class="mudo">temporários, restos do Windows e caches</span></div>
         <div class="cartao"><span class="mudo">Jogos e programas</span><span class="num">103 GB</span><span class="mudo">2 sem abrir há 3 meses ou mais</span></div>
         <div class="cartao"><span class="mudo">Repetidos e esquecidos</span><span class="num">7,9 GB</span><span class="mudo">41 cópias e 6 arquivos grandes</span></div>
@@ -1082,7 +1091,7 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
         <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Restos do Windows Update</span><span class="onde">Download de atualizações já instaladas e limpeza do próprio Windows</span></div><span class="tam">2,6 GB</span><button class="texto">Por quê?</button></div>
         <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Cache de entrega do Windows</span><span class="onde">Otimização de Entrega: atualizações guardadas para outros PCs</span></div><span class="tam">1,2 GB</span><button class="texto">Por quê?</button></div>
         <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Relatórios de erro e despejos de memória</span><span class="onde">C:\Windows\Minidump, MEMORY.DMP, relatórios do Windows</span></div><span class="tam">1,6 GB</span><button class="texto">Por quê?</button></div>
-        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Cache dos navegadores</span><span class="onde">Chrome, Edge e Opera GX: só o cache; senhas, histórico e abas ficam</span></div><span class="tam">940 MB</span><button class="texto">Por quê?</button><span class="linha-aviso"><span class="ponto atencao"></span>O Chrome está aberto: feche para limpar o cache dele. O resto limpa normalmente.</span></div>
+        <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Cache dos navegadores</span><span class="onde">Chrome, Edge e Opera GX: só o cache; senhas, histórico e abas ficam</span></div><span class="tam">940 MB</span><button class="texto">Por quê?</button><span class="linha-aviso"><span class="ponto atencao"></span>O Chrome está aberto: o que ele estiver usando sai no próximo reinício.</span></div>
         <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Cache dos lançadores</span><span class="onde">Steam, Riot Client, Epic, EA app e Battle.net: páginas e registros</span></div><span class="tam">610 MB</span><button class="texto">Por quê?</button></div>
         <div class="item marcavel com-tam"><span class="caixa marcada"></span><div><span class="nome">Miniaturas e logs do Windows</span><span class="onde">Miniaturas das pastas e registros de instalação</span></div><span class="tam">420 MB</span><button class="texto">Por quê?</button></div>
         <div class="item marcavel com-tam"><span class="caixa"></span><div><span class="nome">Cache de shaders</span><span class="frase">O jogo recria; as primeiras partidas podem dar uma travadinha.</span><span class="onde">DirectX, NVIDIA e Steam</span></div><span class="tam">1,8 GB</span><button class="texto">Por quê?</button></div>

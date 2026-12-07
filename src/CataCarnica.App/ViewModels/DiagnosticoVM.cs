@@ -17,7 +17,7 @@ public sealed record AchadoVM(Achado Achado)
     public bool TemAcao => Achado.Acao != AcaoCompativel.Nenhuma;
     public string TextoAcao => Achado.Acao switch
     {
-        AcaoCompativel.AbrirArmazenamento => "Abrir na aba Armazenamento",
+        AcaoCompativel.AbrirArmazenamento => "Abrir Espaço em disco",
         AcaoCompativel.AbrirLimpezaWindows => "Recomendações de limpeza do Windows",
         AcaoCompativel.AbrirGraficosWindows => "Configurações de gráficos",
         AcaoCompativel.AbrirAppsInicializacao => "Aplicativos de inicialização",
@@ -87,12 +87,7 @@ public sealed partial class DiagnosticoVM : PaginaVM
         switch (a.Achado.Acao)
         {
             case AcaoCompativel.AbrirArmazenamento:
-                _main.IrPara(_main.Armazenamento);
-                if (a.Achado.Alvo is { } raiz)
-                {
-                    await _main.Armazenamento.AnalisarVolumeAsync(raiz);
-                }
-
+                _main.IrPara(_main.Espaco);
                 break;
             case AcaoCompativel.AlternarPlanoEnergia:
                 _main.IrPara(_main.Otimizar);

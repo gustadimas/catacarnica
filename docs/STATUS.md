@@ -1,6 +1,6 @@
 # STATUS — CataCarniça
 
-Atualizado em 03/12/2026 (sessão Cowork, Claude Opus 5.5).
+Atualizado em 07/12/2026 (sessão Cowork, Claude Opus 5.5).
 
 ## Fase atual
 
@@ -28,6 +28,7 @@ Atualizado em 03/12/2026 (sessão Cowork, Claude Opus 5.5).
 | v3.1 — Proteção com programas (02/12): programas abertos (lista, servidor de vírus via ThreatFox, certificado usado por vírus, nome do Windows fora do lugar, minerador escondido), instalados indesejados, inicialização (Run, pasta, tarefas, serviços), listas do abuse.ch automáticas, VirusTotal para o que ficou em dúvida, Ignorar/Ignorados, tirar da inicialização com desfazer | Implementada | 13 testes de Core (dados inventados, IPs de documentação); Windows real pendente (L56–L62) |
 | v3.3 — Pacote de 03/12: Programas no PC (selos, o que é cada programa, VirusTotal automático para desconhecidos, antitrapaça), extensões do navegador, verificação semanal com pausa em tela cheia, aviso de lista desatualizada, Início com a proteção própria e travamentos da semana, Otimizar PC com diagnóstico e atalhos no pé, Registro do app (logs de 14 dias, sanitizados) | Implementada | 13 testes novos de Core (208 no total); Windows real pendente (L74–L81) |
 | v3.5 — Antitrapaças (03/12): o app não mexe em FACEIT, Gamers Club, Vanguard e outros (sem tela, decisão do Dev); Integridade de Memória fora do Otimizar PC | Implementada | Testes de Core (226 no total); Windows real pendente (L84) |
+| v3.6 — Espaço em disco 2 (07/12): todos os discos fixos lidos pela MFT (pasta a pasta se não for NTFS), barra por categoria em cada disco, "Limpar sem risco" com caminho e "Por quê?" (temporários, restos do Windows Update, cache de entrega, despejos, navegadores, lançadores, miniaturas; shaders, Prefetch, instaladores e Lixeira desmarcados), privilégios de backup/restauração e apagar no reinício (nunca "sem permissão"), jogos e programas com último uso e desinstalador da loja, repetidos (SHA-256) e esquecidos; Desempenho e Armazenamento saíram do app | Implementada | Testes de Core (256 no total: categorias, padrões, sugestões, candidatos, repetidos, MFT com registros montados à mão); Windows real pendente (L85) |
 | v3.4 — Revisão de segurança (03/12): instalação em Arquivos de Programas, assinatura ECDSA das versões (ativa com a chave), ZIP seguro, limites de leitura, segredos mascarados no registro, workflow das listas fixado | Implementada | 2 testes novos (210 no total); Windows real pendente (L82–L83) |
 | v3.2 — Proteção 3 (02/12): .exe único; lista de vírus montada no GitHub (workflow diário no repositório de versões, abuse.ch CC0) e baixada sem chave; VirusTotal embutido confirmando suspeitos; tempo real (processos, conexões, downloads) com bandeja e início com o Windows; cache de verificação e prioridade baixa; repositório de versões privado com acesso só de leitura embutido | Implementada | Testes de Core para lista pronta, cache e atualização privada; Windows real pendente (L63–L69) |
 
