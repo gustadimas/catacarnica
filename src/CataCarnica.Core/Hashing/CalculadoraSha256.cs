@@ -71,7 +71,7 @@ public static class CalculadoraSha256
             if (!depois.Exists || depois.Length != tamanhoAntes || depois.LastWriteTimeUtc != escritaAntes || total != tamanhoAntes)
             {
                 return new ResultadoHash(caminho, EstadoHash.AlteradoDuranteLeitura, null, total, DateTimeOffset.Now,
-                    "O arquivo mudou enquanto era lido; o hash não representa um conteúdo estável.");
+                    "O arquivo mudou enquanto era lido. Verifique de novo quando ele parar de mudar.");
             }
 
             return new ResultadoHash(caminho, EstadoHash.Calculado, Convert.ToHexStringLower(sha.GetHashAndReset()), total, DateTimeOffset.Now);

@@ -113,7 +113,7 @@ public sealed class Quarentena
         }
         catch (CryptographicException ex)
         {
-            return new(false, "Não foi possível preparar a chave da quarentena: " + ex.Message);
+            return new(false, "Não deu para preparar a pasta dos arquivos postos de lado: " + ex.Message);
         }
 
         FileStream origem;
@@ -127,11 +127,11 @@ public sealed class Quarentena
         }
         catch (UnauthorizedAccessException)
         {
-            return new(false, "Sem permissão para ler o arquivo. Se ele estiver em Arquivos de Programas, a quarentena exige administrador; o CataCarniça não se eleva sozinho.");
+            return new(false, "Sem permissão para ler o arquivo. Se ele estiver em Arquivos de Programas, pôr de lado exige administrador, e o CataCarniça não pede isso sozinho.");
         }
         catch (IOException)
         {
-            return new(false, "O arquivo está em uso por outro programa. Feche o programa e tente de novo (o CataCarniça nunca encerra processos).");
+            return new(false, "O arquivo está em uso por outro programa. Feche o programa e tente de novo (o CataCarniça não fecha programas por conta própria).");
         }
 
         string sha;
@@ -147,14 +147,14 @@ public sealed class Quarentena
             catch (IOException ex)
             {
                 TentarApagarPasta(dir);
-                return new(false, "Falha ao gravar a cópia cifrada: " + ex.Message);
+                return new(false, "Não deu para guardar a cópia trancada: " + ex.Message);
             }
         }
 
         if (!sha.Equals(sha256Esperado, StringComparison.OrdinalIgnoreCase))
         {
             TentarApagarPasta(dir);
-            return new(false, "O arquivo mudou desde a varredura (hash diferente). Nada foi feito; varra de novo.");
+            return new(false, "O arquivo mudou desde a verificação. Nada foi feito, então verifique de novo.");
         }
 
         File.Move(temp, Path.Combine(dir, "dados.ccq"));
@@ -199,7 +199,7 @@ public sealed class Quarentena
             if (!sha.Equals(item.Sha256, StringComparison.OrdinalIgnoreCase))
             {
                 File.Delete(temp);
-                return new(false, "A cópia na quarentena não confere com o hash original. Nada foi restaurado.");
+                return new(false, "A cópia guardada não bate com o arquivo original, então nada foi devolvido.");
             }
 
             var destino = Path.Combine(pasta, item.Nome);
@@ -211,15 +211,15 @@ public sealed class Quarentena
             File.Move(temp, destino);
             EscreverZona(destino, item.ZonaIdentificador);
             TentarApagarPasta(dir);
-            return new(true, $"Restaurado em {destino}.", destino);
+            return new(true, $"Devolvido para {destino}.", destino);
         }
         catch (CryptographicException ex)
         {
-            return new(false, "Não foi possível decifrar: " + ex.Message);
+            return new(false, "Não deu para destrancar a cópia: " + ex.Message);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new(false, "Falha ao restaurar: " + ex.Message);
+            return new(false, "Não deu para devolver: " + ex.Message);
         }
     }
 
@@ -238,7 +238,7 @@ public sealed class Quarentena
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new(false, "Falha ao excluir: " + ex.Message);
+            return new(false, "Não deu para apagar: " + ex.Message);
         }
     }
 

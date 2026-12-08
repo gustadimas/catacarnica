@@ -194,7 +194,7 @@ public static class RegrasDiagnostico
         {
             foreach (var log in ev.LogsSemAcesso)
             {
-                achados.Add(new("Eventos", Severidade.Informacao, $"Sem acesso ao log {log}", "A conta atual não pôde ler este log; os demais foram lidos.", "Event Log", ev.Em));
+                achados.Add(new("Eventos", Severidade.Informacao, $"Sem acesso ao log {log}", "Sua conta não pôde ler este registro do Windows. Os outros foram lidos.", "Event Log", ev.Em));
             }
 
             foreach (var g in AgrupadorEventos.Agrupar(ev.Eventos).Where(g => g.Grupo != "Outros"))
@@ -225,9 +225,9 @@ public static class RegrasDiagnostico
     {
         ArgumentNullException.ThrowIfNull(achados);
         var sb = new StringBuilder();
-        sb.AppendLine("# CataCarniça — Resumo do diagnóstico");
+        sb.AppendLine("# CataCarniça: resumo de erros e travamentos");
         sb.AppendLine();
-        sb.AppendLine("Gerado em " + Formatos.DataHora(em) + ". Arquivo local; revise antes de compartilhar.");
+        sb.AppendLine("Gerado em " + Formatos.DataHora(em) + ". O arquivo fica só no seu PC. Leia antes de mandar para alguém.");
         sb.AppendLine();
         sb.AppendLine("| Severidade | Componente | Achado | Evidência | Fonte | Horário |");
         sb.AppendLine("|---|---|---|---|---|---|");

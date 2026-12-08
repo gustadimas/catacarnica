@@ -124,12 +124,12 @@ public sealed class MonitorPastas : IDisposable
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                     {
-                        Aviso?.Invoke($"Falha ao verificar {Path.GetFileName(caminho)}: {ex.Message}");
+                        Aviso?.Invoke($"Não deu para verificar {Path.GetFileName(caminho)}: {ex.Message}");
                     }
                 }
                 else if (File.Exists(caminho))
                 {
-                    Aviso?.Invoke($"{Path.GetFileName(caminho)} continua sendo gravado depois de {_esperaMaxima.TotalSeconds:0} s; verifique depois.");
+                    Aviso?.Invoke($"{Path.GetFileName(caminho)} ainda estava sendo gravado depois de {_esperaMaxima.TotalSeconds:0} s. Verifique depois.");
                 }
             }
         }

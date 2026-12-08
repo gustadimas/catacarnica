@@ -106,11 +106,11 @@ public sealed class CapturaJogoAoVivo : IDisposable
     {
         5 => "O Windows só permite ler eventos de apresentação de quadros como administrador ou para membros do grupo \"Usuários de log de desempenho\". " +
              "Reabra o CataCarniça como administrador ou adicione sua conta a esse grupo (e entre de novo no Windows).",
-        183 => "Já existe uma sessão de captura com o mesmo nome e não foi possível encerrá-la.",
-        1450 or 1453 => "Recursos do sistema insuficientes para abrir a sessão de captura. Feche outras ferramentas de captura (PresentMon, Xbox Game Bar) e tente de novo.",
-        -1 => "Estruturas do ETW incompatíveis com este Windows; a captura foi bloqueada por segurança.",
+        183 => "Uma medição de FPS antiga ficou presa e não deu para encerrar. Reiniciar o PC resolve.",
+        1450 or 1453 => "O Windows não liberou a medição de FPS agora. Feche outros medidores (PresentMon, Xbox Game Bar) e tente de novo.",
+        -1 => "Este Windows mede o FPS de um jeito diferente do esperado, então a medição foi desligada por segurança.",
         -2 => "Bibliotecas de rastreamento do Windows (advapi32/tdh) indisponíveis.",
-        _ => $"Falha ao iniciar a captura (código {status}).",
+        _ => $"Não deu para começar a medir o FPS (código {status}).",
     };
 
     public (uint Eventos, uint Buffers) Perdidos() => _sessao?.Query() ?? (0u, 0u);

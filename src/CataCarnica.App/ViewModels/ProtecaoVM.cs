@@ -640,7 +640,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         {
             ListaTexto = est.UltimoErro is null && est.UltimaTentativa is null
                 ? "Baixando a lista de vírus…"
-                : "Ainda não baixei a lista de vírus. Só acho vírus pelo comportamento.";
+                : "Ainda não baixei a lista de vírus. Por enquanto só dá para julgar pelo comportamento dos arquivos.";
             ListaAtencao = est.UltimaTentativa is not null;
             ListaAcaoTexto = est.UltimaTentativa is not null ? "Tentar de novo" : null;
             return;
@@ -1105,9 +1105,9 @@ public sealed partial class ProtecaoVM : PaginaVM
                     return true;
                 }
 
-                foreach (var ig in en.Ignorados.Where(i => i.Motivo.StartsWith("Acesso negado", StringComparison.Ordinal) && !VerificacaoCompleta.PastaSoDaMicrosoft(i.Caminho + "\\")))
+                foreach (var ig in en.Ignorados.Where(i => i.Motivo.StartsWith("Sem permissão", StringComparison.Ordinal) && !VerificacaoCompleta.PastaSoDaMicrosoft(i.Caminho + "\\")))
                 {
-                    RegistrarNaoLido($"{ig.Caminho}: pasta sem permissão de leitura");
+                    RegistrarNaoLido($"{ig.Caminho}: o Windows não deixou abrir esta pasta");
                 }
 
                 // Só os tipos que podem rodar código (programas, scripts, atalhos, compactados, documentos com macro):
@@ -1292,7 +1292,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         if (!S.TemVirusTotal)
         {
             Passos[3].Estado = 2;
-            Passos[3].Texto = "VirusTotal: sem chave neste build";
+            Passos[3].Texto = "VirusTotal: não disponível nesta versão";
             MarcarSemConfirmacao(duvidas, "Não deu para confirmar no VirusTotal.");
             return false;
         }
@@ -1305,7 +1305,7 @@ public sealed partial class ProtecaoVM : PaginaVM
                 return true;
             }
 
-            Passos[3].Texto = $"Perguntando ao VirusTotal: {i + 1} de {duvidas.Count} (até 4 por minuto no plano grátis)";
+            Passos[3].Texto = $"Perguntando ao VirusTotal: {i + 1} de {duvidas.Count} (ele responde até 4 por minuto)";
             PercentualProgramas = 80 + (20.0 * i / duvidas.Count);
             var a = duvidas[i];
             CataCarnica.Core.Reputation.ResultadoReputacao r;
@@ -1829,7 +1829,7 @@ public sealed partial class ProtecaoVM : PaginaVM
             return;
         }
 
-        await S.RegistrarAsync(TipoRegistro.Varredura, "Política de extensão removida", a.Nome, "Concluída", new() { ["chave"] = pol.Chave, ["valor"] = pol.Valor });
+        await S.RegistrarAsync(TipoRegistro.Varredura, "Instalação forçada tirada", a.Nome, "Concluída", new() { ["chave"] = pol.Chave, ["valor"] = pol.Valor });
         Tirar(a, $"A instalação forçada de \"{a.Nome}\" foi tirada.", () => Task.FromResult(ColetorExtensoes.DevolverPolitica(pol)));
     }
 

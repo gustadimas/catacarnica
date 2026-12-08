@@ -46,7 +46,7 @@ public class ProgramasNoPcTests
         Assert.Equal(2, achados.Count);
         var f = Assert.Single(achados, a => a.Nome.StartsWith("Easy", StringComparison.Ordinal));
         Assert.Equal(GravidadeAchado.Indesejado, f.Gravidade);
-        Assert.Contains("política", f.Frase, StringComparison.Ordinal);
+        Assert.Contains("regra do Windows", f.Frase, StringComparison.Ordinal);
         Assert.Equal(TipoAlvo.Extensao, f.Tipo);
         Assert.Equal(GravidadeAchado.Suspeito, Assert.Single(achados, a => a.Nome.StartsWith("Cupons", StringComparison.Ordinal)).Gravidade);
         Assert.Empty(AnalisadorExtensoes.Avaliar([forcada], c => c == AnalisadorExtensoes.ChaveExtensao(forcada)));

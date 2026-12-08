@@ -131,8 +131,8 @@ public sealed class ReciclagemShell : IReciclagem
                     var existe = File.Exists(alvo.Caminho) || Directory.Exists(alvo.Caminho);
                     registros.Add(existe
                         ? new(alvo.Caminho, ct.IsCancellationRequested ? ResultadoExclusaoItem.Cancelado : ResultadoExclusaoItem.Ignorado, 0,
-                            "Não processado (cancelado, recusado no aviso do Windows ou interrompido); o item foi preservado.")
-                        : new(alvo.Caminho, ResultadoExclusaoItem.Falha, 0, "O item sumiu sem confirmação do Shell; verifique a Lixeira."));
+                            "Ficou como estava: foi cancelado, recusado no aviso do Windows ou interrompido.")
+                        : new(alvo.Caminho, ResultadoExclusaoItem.Falha, 0, "O item sumiu, mas o Windows não confirmou. Confira a Lixeira."));
                 }
             }
         }

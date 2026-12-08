@@ -365,7 +365,7 @@ public sealed class OtimizadorJogos
         "Ligue o NVIDIA Reflex (Vídeo › Gráficos), se sua placa for NVIDIA.",
         "Deixe em Baixa: Qualidade do Material, da Textura, dos Detalhes e da Interface.",
         "Desligue: Melhorar Nitidez, Nitidez Experimental, Bloom, Distorção e Sombras.",
-        "Teste em Tela Cheia e com o VSync desligado; fique com o que for melhor.",
+        "Teste em tela cheia e com o VSync desligado, e fique com o que for melhor.",
     ];
 
     // ── Verificar (só lê) ──
@@ -485,7 +485,7 @@ public sealed class OtimizadorJogos
         _reg.Ler(Colmeia.Usuario, ChaveEfeitos, "VisualFXSetting")?.ComoDword == 2
             ? new("visual", GrupoItem.Certo, "Efeitos visuais do Windows", "Em \"Ajustar para obter um melhor desempenho\".")
             : new("visual", GrupoItem.VoceFaz, "Efeitos visuais do Windows",
-                "Animações e sombras das janelas. Desligar deixa a área de trabalho mais leve; dentro do jogo quase não muda.",
+                "Animações e sombras das janelas. Desligar deixa a área de trabalho mais leve, mas dentro do jogo quase não muda.",
                 RotasWindows.DesempenhoWindows, "Abrir Opções de desempenho", GanhoPequeno: true);
 
     private ItemJogo Hags()
@@ -549,7 +549,7 @@ public sealed class OtimizadorJogos
         // O próprio pente diz que aguenta mais: certeza (o XMP pode ir além, mas isso o Windows não informa).
         if (TaxaRam(foto.RamMtNominal) is { } nominal && nominal >= mt + 200)
         {
-            return new("ram", GrupoItem.VoceFaz, titulo, $"Está em {mt} MT/s; ela aguenta {nominal}. Ligue o XMP (ou DOCP/EXPO) na BIOS.", Passos: PassosXmp);
+            return new("ram", GrupoItem.VoceFaz, titulo, $"Está em {mt} MT/s, mas ela aguenta {nominal}. Ligue o XMP (ou DOCP/EXPO) na BIOS.", Passos: PassosXmp);
         }
 
         if (mt >= 3000)
@@ -608,7 +608,7 @@ public sealed class OtimizadorJogos
         return _programas is null
             ? new("pesados", GrupoItem.VoceFaz, titulo, "Feche antes de jogar: " + lista + ".")
             : new("pesados", GrupoItem.Corrigir, titulo,
-                "Fecha " + lista + " como se você clicasse no X. Nada é apagado; o que pedir para salvar vai perguntar. Isso não tem desfazer: abra de novo depois.",
+                "Fecha " + lista + " como se você clicasse no X. Nada é apagado, e o que tiver algo para salvar vai perguntar antes. Não tem desfazer, então abra de novo depois se precisar.",
                 SemDesfazer: true);
     }
 
@@ -638,7 +638,7 @@ public sealed class OtimizadorJogos
 
         return foto.Placas.Any(p => p.Dedicada)
             ? new("Processador", "Com a placa de vídeo que você tem, quem limita o FPS no Valorant é o processador.")
-            : new("Placa de vídeo", "O jogo roda no vídeo do processador; uma placa dedicada é o que mais subiria o FPS.");
+            : new("Placa de vídeo", "O jogo roda no vídeo do processador. Uma placa de vídeo dedicada é o que mais subiria o FPS.");
     }
 
     // ── Por jogo (só o que o PC e o driver fazem pelo jogo; nunca os arquivos nem o processo do jogo) ──
@@ -675,7 +675,7 @@ public sealed class OtimizadorJogos
                 itens.Add(ligado
                     ? new(Id("janela"), GrupoItem.Certo, "Otimizações para jogo em janela", "Ligadas.")
                     : new(Id("janela"), GrupoItem.Corrigir, "Otimizações para jogo em janela",
-                        "Desligadas para este jogo. Ajudam jogos DirectX 10 e 11 em janela ou sem borda; em tela cheia não mudam nada."));
+                        "Desligadas neste jogo. Elas só ajudam jogos DirectX 10 e 11 em janela ou sem borda. Em tela cheia não fazem diferença."));
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
@@ -718,7 +718,7 @@ public sealed class OtimizadorJogos
         yield return energia == AjustesNvidia.EnergiaMaximo
             ? new(id("nv-energia"), GrupoItem.Certo, "NVIDIA · Gerenciamento de energia", "\"Preferir desempenho máximo\".")
             : new(id("nv-energia"), GrupoItem.Corrigir, "NVIDIA · Gerenciamento de energia",
-                "Está em \"Normal\": em jogo leve a placa tende a baixar o clock no meio da partida. \"Preferir desempenho máximo\" evita isso só neste jogo; o resto do PC continua economizando.",
+                "Está em \"Normal\": em jogo leve a placa tende a baixar o clock no meio da partida. \"Preferir desempenho máximo\" evita isso só neste jogo, e o resto do PC continua economizando.",
                 PedeAdmin: true);
 
         yield return vsync == AjustesNvidia.VsyncForcado
@@ -778,7 +778,7 @@ public sealed class OtimizadorJogos
             var item = agora.FirstOrDefault(i => i.Id == id);
             if (item is null || item.Grupo != GrupoItem.Corrigir)
             {
-                resultados.Add(new(id, ResultadoAplicar.MudouDesdeVerificacao, "Mudou desde a verificação; nada foi alterado aqui."));
+                resultados.Add(new(id, ResultadoAplicar.MudouDesdeVerificacao, "Mudou desde a verificação, então não mexi aqui."));
                 continue;
             }
 
@@ -962,7 +962,7 @@ public sealed class OtimizadorJogos
             {
                 if (_reg.Ler(c, chave, nome)?.Serializar() != m.Depois)
                 {
-                    return new(m, ResultadoDesfazer.MudouDepois, "Mudou depois; ficou como você deixou.");
+                    return new(m, ResultadoDesfazer.MudouDepois, "Você mudou depois, então ficou como você deixou.");
                 }
 
                 if (ValorRegistro.Desserializar(m.Antes) is { } antes)
@@ -982,7 +982,7 @@ public sealed class OtimizadorJogos
                 var mon = _monitores.Listar().FirstOrDefault(x => x.Dispositivo == m.Alvo);
                 if (mon is null || mon.HzAtual.ToString(CultureInfo.InvariantCulture) != m.Depois)
                 {
-                    return new(m, ResultadoDesfazer.MudouDepois, "Mudou depois; ficou como você deixou.");
+                    return new(m, ResultadoDesfazer.MudouDepois, "Você mudou depois, então ficou como você deixou.");
                 }
 
                 return int.TryParse(m.Antes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var hz) && _monitores.DefinirHz(m.Alvo, hz)
@@ -995,7 +995,7 @@ public sealed class OtimizadorJogos
                 var (_, ativo) = await _planos.LerAsync(ct).ConfigureAwait(false);
                 if (ativo?.ToString("D") != m.Depois)
                 {
-                    return new(m, ResultadoDesfazer.MudouDepois, "Mudou depois; ficou como você deixou.");
+                    return new(m, ResultadoDesfazer.MudouDepois, "Você mudou depois, então ficou como você deixou.");
                 }
 
                 return Guid.TryParse(m.Antes, out var g) && await _planos.AtivarAsync(g, ct).ConfigureAwait(false)
@@ -1010,7 +1010,7 @@ public sealed class OtimizadorJogos
                 var exe = m.Alvo[..bar];
                 if (nv.Ler(exe, ajuste)?.ToString(CultureInfo.InvariantCulture) != m.Depois)
                 {
-                    return new(m, ResultadoDesfazer.MudouDepois, "Mudou depois; ficou como você deixou.");
+                    return new(m, ResultadoDesfazer.MudouDepois, "Você mudou depois, então ficou como você deixou.");
                 }
 
                 var antes = uint.TryParse(m.Antes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var a)

@@ -199,7 +199,7 @@ public static class AvaliadorConexao
         }
         else if (perda >= PerdaRuim)
         {
-            nota = "A rede da sua casa está bem; a perda está no caminho da operadora. Vale reclamar com ela.";
+            nota = "A rede da sua casa está bem. A perda está no caminho da operadora, então vale reclamar com ela.";
         }
         else if (wifi)
         {
@@ -207,12 +207,12 @@ public static class AvaliadorConexao
         }
         else if (respondeu.Count < js.Count)
         {
-            nota = "Um dos servidores não respondeu agora; tente medir de novo daqui a pouco.";
+            nota = "Um dos servidores não respondeu agora. Tente medir de novo daqui a pouco.";
         }
         else
         {
             nota = "Cada jogo é medido até onde ele joga: " + string.Join("; ", js.Select(j => $"{j.Jogo}, {Fonte(j.Destino)}")) + ". O número do jogo pode ficar alguns ms diferente."
-                   + (semServidor.Count > 0 ? " Alguns jogos não têm servidor público para medir; o número fica só dentro do jogo." : string.Empty);
+                   + (semServidor.Count > 0 ? " Alguns jogos não têm servidor público para medir, então o ping deles só aparece dentro do jogo." : string.Empty);
         }
 
         return new(linhas, medidores, rodape, piorTom, nota);

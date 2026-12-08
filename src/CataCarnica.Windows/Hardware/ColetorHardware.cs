@@ -53,7 +53,7 @@ public sealed class ColetorHardware : IColetorHardware
         }
 
         camposCpu.Add(new CampoHardware("Temperatura e frequência instantânea", null, "—", agora, Disponibilidade.NaoSuportado,
-            "importe um relatório do HWMonitor ou CPU-Z"));
+            "o Windows não informa isso"));
         secoes.Add(new SecaoHardware("CPU", camposCpu.Count > 1 ? camposCpu : [Indisponivel("CPU", cpu)]));
 
         // Identificação estilo CPU-Z (CPUID + topologia), sem driver
@@ -118,7 +118,7 @@ public sealed class ColetorHardware : IColetorHardware
         }
 
         camposRam.Insert(0, Campo("Total instalado", total > 0 ? Formatos.Bytes(total) : null, "WMI Win32_PhysicalMemory", ram));
-        camposRam.Add(new CampoHardware("Taxa SPD / timings", null, "—", agora, Disponibilidade.NaoSuportado, "importe um relatório do CPU-Z"));
+        camposRam.Add(new CampoHardware("Taxa SPD / timings", null, "—", agora, Disponibilidade.NaoSuportado, "o Windows não informa isso"));
         secoes.Add(new SecaoHardware("Memória RAM", camposRam));
 
         // GPU
@@ -150,7 +150,7 @@ public sealed class ColetorHardware : IColetorHardware
         secoes.Add(new SecaoHardware("Sensores",
         [
             new CampoHardware("Sensores ao vivo", null, "—", agora, Disponibilidade.NaoSuportado,
-                "esta versão não instala driver; importe um relatório do HWMonitor (File → Save) ou do CPU-Z (-txt=)"),
+                "precisa de um driver que o app não instala"),
         ]));
 
         return new InventarioHardware(secoes, win, gpus, discos, avisos, agora);
@@ -259,7 +259,7 @@ public sealed class ColetorHardware : IColetorHardware
         var contadores = Consultar(@"root\Microsoft\Windows\Storage", "SELECT DeviceId, Temperature, Wear FROM MSFT_StorageReliabilityCounter", null);
         var semSmart = contadores.Disponibilidade switch
         {
-            Disponibilidade.AcessoInsuficiente => "exige executar como administrador ou importar relatório do HWMonitor",
+            Disponibilidade.AcessoInsuficiente => "precisa abrir o app como administrador",
             Disponibilidade.Disponivel => null,
             _ => "o controlador ou o driver não expõe esses dados",
         };
@@ -307,8 +307,8 @@ public sealed class ColetorHardware : IColetorHardware
         }
         catch (ManagementException ex) when (ex.ErrorCode == ManagementStatus.Timedout)
         {
-            avisos?.Add($"Tempo esgotado: {wql}");
-            return new Resultado([], Disponibilidade.Erro, "tempo esgotado");
+            avisos?.Add($"Demorou demais para responder: {wql}");
+            return new Resultado([], Disponibilidade.Erro, "demorou demais para responder");
         }
         catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException)
         {

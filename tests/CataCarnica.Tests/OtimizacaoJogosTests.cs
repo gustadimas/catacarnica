@@ -184,7 +184,7 @@ public sealed class OtimizacaoJogosTests
     [InlineData(2400, 3200, GrupoItem.VoceFaz, "ela aguenta 3200")]
     [InlineData(3200, 3200, GrupoItem.Certo, "3200 MT/s.")]
     [InlineData(2666, 2666, GrupoItem.VoceFaz, "provavelmente")]
-    [InlineData(1333, 3200, GrupoItem.VoceFaz, "Está em 2666 MT/s; ela aguenta 3200")]
+    [InlineData(1333, 3200, GrupoItem.VoceFaz, "Está em 2666 MT/s, mas ela aguenta 3200")]
     public async Task Ram_ComVelocidadeDoPente(int configurada, int nominal, GrupoItem esperado, string trecho)
     {
         var v = await Novo().VerificarAsync(Foto(ram: configurada) with { RamMtNominal = nominal }, TestContext.Current.CancellationToken);

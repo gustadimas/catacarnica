@@ -76,7 +76,7 @@ public sealed partial class HardwareVM : PaginaVM
     private async Task Coletar()
     {
         Estado = EstadoAcao.EmAndamento;
-        Mensagem = "Lendo WMI, DXGI e Storage (sem elevação)…";
+        Mensagem = "Lendo as peças do PC…";
         try
         {
             var inv = S.Demo ? Demonstracao.Inventario() : await S.Hardware.ColetarAsync(CancellationToken.None);
@@ -95,7 +95,7 @@ public sealed partial class HardwareVM : PaginaVM
 
             var ausentes = inv.Secoes.SelectMany(x => x.Campos).Count(c => c.Disponibilidade != Disponibilidade.Disponivel);
             Estado = ausentes > 0 ? EstadoAcao.Parcial : EstadoAcao.Concluida;
-            Mensagem = $"Coletado em {Formatos.DataHora(inv.Em)}." + (ausentes > 0 ? $" {ausentes} campos indisponíveis (motivo ao lado de cada um)." : string.Empty);
+            Mensagem = $"Lido em {Formatos.DataHora(inv.Em)}." + (ausentes > 0 ? $" {ausentes} itens não deu para ler (o motivo aparece ao lado de cada um)." : string.Empty);
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {

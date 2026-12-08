@@ -171,7 +171,7 @@ public static class EnumeradorAlvos
                     if (arquivos.Count >= limites.MaxArquivos)
                     {
                         limite = true;
-                        ignorados.Add(new(dir.FullName, $"Limite de {limites.MaxArquivos} arquivos atingido; o restante não foi enumerado"));
+                        ignorados.Add(new(dir.FullName, $"Limite de {limites.MaxArquivos} arquivos atingido, e o resto ficou de fora"));
                         return new(arquivos, ignorados, limite, false);
                     }
                 }

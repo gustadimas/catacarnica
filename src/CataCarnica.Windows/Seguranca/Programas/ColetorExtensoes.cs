@@ -225,7 +225,7 @@ public static class ColetorExtensoes
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
         {
-            return "O Windows não deixou mudar a política: " + ex.Message;
+            return "O Windows não deixou tirar a instalação forçada: " + ex.Message;
         }
     }
 
@@ -240,7 +240,7 @@ public static class ColetorExtensoes
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
         {
-            return "O Windows não deixou devolver a política: " + ex.Message;
+            return "O Windows não deixou desfazer: " + ex.Message;
         }
     }
 

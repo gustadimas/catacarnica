@@ -201,7 +201,7 @@
         <Border Style="{StaticResource Cartao}" Visibility="{Binding EmPronta, Converter={StaticResource BoolVisivel}}">
           <StackPanel>
             <TextBlock Style="{StaticResource TituloCartao}" Text="Procurar vírus" />
-            <TextBlock Style="{StaticResource Nota}" Text="Olha Downloads e Área de Trabalho, os programas abertos agora e o que está instalado ou abre com o Windows e as extensões do navegador." />
+            <TextBlock Style="{StaticResource Nota}" Text="Olha os Downloads, a Área de Trabalho, os programas abertos agora, o que está instalado ou abre com o Windows e as extensões do navegador." />
             <WrapPanel Margin="0,8,0,0">
               <Button Margin="0,0,8,0" Padding="20,8" FontWeight="SemiBold"
                       Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
@@ -241,12 +241,12 @@
             <TextBlock Text="{Binding ProgressoTexto}" Margin="0,0,0,6" Visibility="{Binding ComPassos, Converter={StaticResource BoolInvisivel}}" />
             <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Percentual, Mode=OneWay}" AutomationProperties.Name="Progresso da verificação" />
             <TextBlock Margin="0,6,0,0" Opacity="0.7" FontFamily="Consolas" FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding ArquivoAtual}" />
-            <TextBlock Margin="0,6,0,0" Opacity="0.8" Text="Ainda trabalhando: pastas grandes levam alguns minutos."
+            <TextBlock Margin="0,6,0,0" Opacity="0.8" Text="Ainda verificando. Pastas grandes levam alguns minutos."
                        Visibility="{Binding Demorando, Converter={StaticResource BoolVisivel}}" />
             <Button HorizontalAlignment="Left" Margin="0,10,0,0" Content="Parar" Command="{Binding PararCommand}" />
           </StackPanel>
         </Border>
-        <TextBlock Style="{StaticResource Nota}" Text="Roda com prioridade baixa: jogos e programas abertos têm a preferência. Nada é fechado, movido ou desinstalado durante a verificação."
+        <TextBlock Style="{StaticResource Nota}" Text="Roda devagar de propósito, para não pesar nos jogos e programas abertos. Nada é fechado, movido ou desinstalado enquanto ela roda."
                    Visibility="{Binding EmVerificando, Converter={StaticResource BoolVisivel}}" />
 
         <!-- Parada por você -->
@@ -294,7 +294,7 @@
             <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{DynamicResource Atencao}" VerticalAlignment="Center" />
             <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4"
                     Content="Tentar de novo" Command="{Binding ListaAcaoCommand}" />
-            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Ainda não baixei a lista de vírus. Esta verificação achou vírus só pelo comportamento." />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Ainda não baixei a lista de vírus, então desta vez só deu para julgar pelo comportamento dos arquivos." />
           </DockPanel>
 
           <ContentControl Content="{Binding GrupoVirus}" ContentTemplate="{StaticResource GrupoProtecaoTpl}" Focusable="False" />
@@ -386,7 +386,7 @@
             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="Ver" Command="{Binding AbrirProgramasNoPcCommand}" />
             <StackPanel Margin="0,0,12,0">
               <TextBlock FontWeight="SemiBold" Text="Programas no PC" />
-              <TextBlock Style="{StaticResource Nota}" Text="O que está aberto e o que abre com o Windows: o que é e se é perigoso." />
+              <TextBlock Style="{StaticResource Nota}" Text="O que está aberto e o que abre com o Windows, o que cada um é e se é perigoso." />
             </StackPanel>
           </DockPanel>
         </Border>
@@ -558,7 +558,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
       <StackPanel MaxWidth="980" HorizontalAlignment="Left">
         <TextBlock Style="{StaticResource TituloPagina}" Text="Otimizar o PC" />
-        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12" Text="Vê o que no Windows atrapalha os jogos e corrige com um clique. Vale para o PC todo; ajustes de cada jogo ficam em Otimizar jogos."
+        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12" Text="Vê o que no Windows atrapalha os jogos e corrige com um clique. Vale para o PC todo. Os ajustes de cada jogo ficam em Otimizar jogos."
                    Visibility="{Binding EmPronta, Converter={StaticResource BoolVisivel}}" />
 
         <Border Style="{StaticResource Faixa}" Background="{DynamicResource AtencaoFundo}" Visibility="{Binding Mensagem, Converter={StaticResource NaoNuloVisivel}}">
@@ -1075,7 +1075,7 @@
             <TextBlock Style="{StaticResource TituloCartao}" Text="Lendo os discos…" />
             <ProgressBar Height="6" IsIndeterminate="True" Margin="0,4,0,6" AutomationProperties.Name="Lendo os discos" />
             <TextBlock Opacity="0.75" Text="{Binding ProgressoTexto}" />
-            <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" Text="Ainda lendo. Discos grandes ou fora do NTFS levam mais tempo; pode usar o PC enquanto isso."
+            <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0" Text="Ainda lendo. Discos grandes ou que não são NTFS demoram mais, e você pode usar o PC enquanto isso."
                        Visibility="{Binding Demorando, Converter={StaticResource BoolVisivel}}" />
             <Button HorizontalAlignment="Left" Margin="0,10,0,0" Content="Parar" Command="{Binding PararCommand}" />
           </StackPanel>
@@ -1113,7 +1113,7 @@
           <!-- Limpar sem risco -->
           <DockPanel Margin="0,8,0,6">
             <TextBlock Style="{StaticResource Subtitulo}" Margin="0,0,12,0" Text="Limpar sem risco" />
-            <TextBlock VerticalAlignment="Center" Opacity="0.75" TextWrapping="Wrap" Text="Cache e temporários são apagados de vez (se recriam); seus arquivos vão para a Lixeira." />
+            <TextBlock VerticalAlignment="Center" Opacity="0.75" TextWrapping="Wrap" Text="Cache e temporários são apagados de vez, porque os programas criam de novo. Seus arquivos vão para a Lixeira." />
           </DockPanel>
           <Border Style="{StaticResource Faixa}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding TemResultadoLimpeza, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
@@ -1214,7 +1214,7 @@
                 <Button DockPanel.Dock="Right" Content="Ver" Command="{Binding AlternarRepetidosCommand}" />
                 <StackPanel>
                   <TextBlock FontWeight="SemiBold" Text="{Binding RepetidosTitulo}" />
-                  <TextBlock Opacity="0.75" Text="Arquivos iguais em mais de um lugar. Você escolhe qual fica; as outras cópias vão para a Lixeira." TextWrapping="Wrap" />
+                  <TextBlock Opacity="0.75" Text="Arquivos iguais em mais de um lugar. Você escolhe qual fica, e as outras cópias vão para a Lixeira." TextWrapping="Wrap" />
                 </StackPanel>
               </DockPanel>
               <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Repetidos}" Focusable="False" Visibility="{Binding RepetidosAbertos, Converter={StaticResource BoolVisivel}}">
@@ -1246,7 +1246,7 @@
                 <Button DockPanel.Dock="Right" Content="Ver" Command="{Binding AlternarEsquecidosCommand}" />
                 <StackPanel>
                   <TextBlock FontWeight="SemiBold" Text="{Binding EsquecidosTitulo}" />
-                  <TextBlock Opacity="0.75" TextWrapping="Wrap" Text="Só nas suas pastas e nos outros discos; nunca do Windows, de programas ou de jogos." />
+                  <TextBlock Opacity="0.75" TextWrapping="Wrap" Text="Só nas suas pastas e nos outros discos. Arquivos do Windows, de programas e de jogos nunca entram." />
                 </StackPanel>
               </DockPanel>
               <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Esquecidos}" Focusable="False" Visibility="{Binding EsquecidosAbertos, Converter={StaticResource BoolVisivel}}">
@@ -1343,9 +1343,9 @@
           </DockPanel>
         </Border>
         <WrapPanel>
-          <Button Margin="0,0,8,8" Content="Coletar novamente" Command="{Binding ColetarCommand}" />
+          <Button Margin="0,0,8,8" Content="Ler de novo" Command="{Binding ColetarCommand}" />
         </WrapPanel>
-        <TextBlock Style="{StaticResource Nota}" Text="Origem, horário e disponibilidade aparecem ao lado de cada valor. Valor ausente nunca é mostrado como zero." />
+        <TextBlock Style="{StaticResource Nota}" Text="Ao lado de cada valor aparece de onde ele veio e quando foi lido. O que não deu para ler fica em branco, nunca como zero." />
         <ItemsControl ItemsSource="{Binding Secoes}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
@@ -1374,7 +1374,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <Expander Header="Avisos da coleta" Margin="0,8,0,0">
+        <Expander Header="O que não deu para ler" Margin="0,8,0,0">
           <ListBox ItemsSource="{Binding Avisos}" MaxHeight="200" />
         </Expander>
       </StackPanel>
@@ -1387,8 +1387,8 @@
       <StackPanel>
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
         <WrapPanel>
-          <Button Margin="0,0,8,8" Padding="16,6" Content="_Executar diagnóstico" Command="{Binding ExecutarCommand}" />
-          <Button Margin="0,0,8,8" Content="Exportar resumo (local)…" Command="{Binding ExportarResumoCommand}" />
+          <Button Margin="0,0,8,8" Padding="16,6" Content="_Procurar erros e travamentos" Command="{Binding ExecutarCommand}" />
+          <Button Margin="0,0,8,8" Content="Salvar um resumo…" Command="{Binding ExportarResumoCommand}" />
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding Achados}">
           <ItemsControl.ItemTemplate>
@@ -1396,7 +1396,7 @@
               <Border Style="{StaticResource Cartao}">
                 <StackPanel>
                   <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
-                    <Run Text="{Binding Severidade, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Achado.Componente, Mode=OneWay}" /><Run Text=" — " /><Run Text="{Binding Achado.Titulo, Mode=OneWay}" />
+                    <Run Text="{Binding Severidade, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Achado.Componente, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Achado.Titulo, Mode=OneWay}" />
                   </TextBlock>
                   <TextBlock Style="{StaticResource Nota}" Text="{Binding Achado.Evidencia}" />
                   <TextBlock Opacity="0.65" FontSize="11"><Run Text="Fonte: " /><Run Text="{Binding Achado.Fonte, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Quando, Mode=OneWay}" /></TextBlock>
@@ -1414,25 +1414,25 @@
   <DataTemplate DataType="{x:Type vm:AcoesVM}">
       <StackPanel>
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FaixaEstado}" Focusable="False" />
-        <TextBlock Style="{StaticResource Subtitulo}" Text="Plano de energia (reversível)" />
-        <TextBlock Style="{StaticResource Nota}" Text="Fluxo: ler estado → proposta → aplicar → reler → comparar → registrar. Só alterna entre planos já existentes." />
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Plano de energia" />
+        <TextBlock Style="{StaticResource Nota}" Text="Troca só entre os planos que já existem no Windows, e dá para voltar ao anterior." />
         <StackPanel Orientation="Horizontal" Margin="0,4">
           <TextBlock VerticalAlignment="Center"><Run Text="Atual: " /><Run Text="{Binding Atual.Nome, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
-          <TextBlock Text="  →  Destino:" VerticalAlignment="Center" Margin="8,0" />
+          <TextBlock Text="  ·  Trocar para:" VerticalAlignment="Center" Margin="8,0" />
           <ComboBox Width="260" ItemsSource="{Binding Planos}" SelectedItem="{Binding Destino}" DisplayMemberPath="Nome" AutomationProperties.Name="Plano de destino" />
         </StackPanel>
         <TextBlock Style="{StaticResource Nota}" Text="{Binding Proposta}" />
         <WrapPanel>
-          <Button Margin="0,0,8,8" Content="Reler" Command="{Binding LerCommand}" />
+          <Button Margin="0,0,8,8" Content="Ver de novo" Command="{Binding LerCommand}" />
           <Button Margin="0,0,8,8" Content="Aplicar" Command="{Binding AplicarCommand}" />
-          <Button Margin="0,0,8,8" Content="Reverter" Command="{Binding ReverterCommand}" IsEnabled="{Binding PodeReverter}" />
+          <Button Margin="0,0,8,8" Content="Voltar ao anterior" Command="{Binding ReverterCommand}" IsEnabled="{Binding PodeReverter}" />
         </WrapPanel>
 
-        <TextBlock Style="{StaticResource Subtitulo}" Text="Reparo do Windows (manual)" />
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Consertar arquivos do Windows" />
         <TextBlock Style="{StaticResource Nota}" Text="{Binding TextoReparo}" />
         <Button HorizontalAlignment="Left" Content="Guia oficial da Microsoft" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaReparo}" />
 
-        <TextBlock Style="{StaticResource Subtitulo}" Text="Registro de ações" />
+        <TextBlock Style="{StaticResource Subtitulo}" Text="O que já foi feito aqui" />
         <DataGrid ItemsSource="{Binding Registros}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="300" AutomationProperties.Name="Registro de ações">
           <DataGrid.Columns>
             <DataGridTextColumn Header="Quando" Binding="{Binding Em, StringFormat='dd/MM HH:mm'}" Width="90" />
@@ -1496,16 +1496,16 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock Style="{StaticResource Subtitulo}" Text="Privacidade e dados locais" />
+        <TextBlock Style="{StaticResource Subtitulo}" Text="Privacidade e dados no PC" />
         <TextBlock Style="{StaticResource Nota}" Text="{Binding PoliticaDados}" />
         <StackPanel Orientation="Horizontal" Margin="0,6">
-          <TextBlock Text="Reter histórico por (dias):" VerticalAlignment="Center" />
-          <TextBox Width="70" Margin="8,0" Text="{Binding RetencaoDias}" AutomationProperties.Name="Dias de retenção do histórico" />
+          <TextBlock Text="Guardar o histórico por (dias):" VerticalAlignment="Center" />
+          <TextBox Width="70" Margin="8,0" Text="{Binding RetencaoDias}" AutomationProperties.Name="Dias que o histórico fica guardado" />
         </StackPanel>
         <WrapPanel Margin="0,6">
           <Button Margin="0,0,8,8" Padding="16,6" Content="_Salvar configurações" Command="{Binding SalvarCommand}" />
-          <Button Margin="0,0,8,8" Content="Apagar histórico local" Command="{Binding LimparHistoricoCommand}" />
-          <Button Margin="0,0,8,8" Content="Abrir pasta de dados" Command="{Binding AbrirPastaDadosCommand}" />
+          <Button Margin="0,0,8,8" Content="Apagar o histórico" Command="{Binding LimparHistoricoCommand}" />
+          <Button Margin="0,0,8,8" Content="Abrir a pasta do app" Command="{Binding AbrirPastaDadosCommand}" />
           <Button Margin="0,0,8,8" Content="Desinstalar o CataCarniça…" Command="{Binding DesinstalarCommand}" />
         </WrapPanel>
 

@@ -17,7 +17,7 @@ internal static class Demonstracao
         [
             new SecaoHardware("Sistema", [C("Windows", "Windows 11 Pro"), C("Versão", "25H2 (build 26200.1)"), C("Arquitetura", "64 bits")]),
             new SecaoHardware("CPU", [C("Modelo", "Processador Exemplo 8 núcleos"), C("Núcleos / threads", "8 / 16"),
-                new CampoHardware("Temperatura", null, "—", agora, Disponibilidade.NaoSuportado, "importe um relatório do HWMonitor")]),
+                new CampoHardware("Temperatura", null, "—", agora, Disponibilidade.NaoSuportado, "precisa de um driver que o app não instala")]),
             new SecaoHardware("GPU", [C("GPU 0 · Nome", "GPU Exemplo"), C("GPU 0 · Memória dedicada", "12 GiB")]),
             new SecaoHardware("Memória RAM", [C("Total instalado", "32 GiB"), C("Slot DIMM 1", "16 GiB DDR5 · 6000 MT/s")]),
             new SecaoHardware("Armazenamento", [C("SSD Exemplo", "SSD · NVMe · 1 TiB · saúde: Saudável"),

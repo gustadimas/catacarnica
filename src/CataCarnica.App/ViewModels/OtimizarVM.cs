@@ -449,8 +449,8 @@ public sealed partial class OtimizarVM : PaginaVM
         {
             ResultadoPontoRestauracao.Criado => "Criei um ponto de restauração do Windows antes.",
             ResultadoPontoRestauracao.ProtecaoDesligada => "Não deu para criar ponto de restauração: a Proteção do Sistema está desligada. O \"Desfazer tudo\" continua valendo.",
-            ResultadoPontoRestauracao.PrecisaAdmin => "Sem administrador não dá para criar ponto de restauração; o \"Desfazer tudo\" continua valendo.",
-            _ => "Não deu para criar ponto de restauração; o \"Desfazer tudo\" continua valendo.",
+            ResultadoPontoRestauracao.PrecisaAdmin => "Sem administrador não dá para criar um ponto de restauração, mas o \"Desfazer tudo\" continua valendo.",
+            _ => "Não deu para criar um ponto de restauração, mas o \"Desfazer tudo\" continua valendo.",
         };
 
         var progresso = new Progress<int>(n => AplicandoN = n);
@@ -519,7 +519,7 @@ public sealed partial class OtimizarVM : PaginaVM
         var falhas = r.Count(x => x.Resultado is ResultadoDesfazer.Falhou or ResultadoDesfazer.PrecisaAdmin);
         DesfeitoTexto = falhas == 0
             ? $"Tudo voltou como estava em {quando}." + (mantidos > 0 ? $" {mantidos} {(mantidos == 1 ? "ajuste você mudou depois e ficou" : "ajustes você mudou depois e ficaram")} como você deixou." : string.Empty)
-            : $"{voltaram} ajustes voltaram; {falhas} não deu para voltar agora. Tente de novo como administrador.";
+            : $"{voltaram} ajustes voltaram, mas {falhas} não deu para voltar agora. Tente de novo como administrador.";
         AtualizarDesfazer();
         await S.RegistrarAsync(TipoRegistro.Acao, "Desfazer otimização", DesfeitoTexto, falhas == 0 ? "Concluída" : "Parcial");
         Fase = FaseOtimizar.Pronta;

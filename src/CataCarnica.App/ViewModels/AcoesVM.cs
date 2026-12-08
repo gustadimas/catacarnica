@@ -34,9 +34,9 @@ public sealed partial class AcoesVM : PaginaVM
 
     public string? Proposta => Atual is null || Destino is null || Destino.Guid == Atual.Guid
         ? null
-        : $"Alvo: plano de energia ativo. Valor atual: \"{Atual.Nome}\". Novo valor: \"{Destino.Nome}\". " +
-          "Consequência: muda consumo, temperatura e desempenho deste PC. Retorno: voltar ao plano anterior pelo botão Reverter (o GUID anterior fica registrado). " +
-          "Permissão: conta comum (políticas de empresa podem bloquear). O resultado vale só para este PC; compare com captura A/B na aba Jogos.";
+        : $"Trocar o plano de energia de \"{Atual.Nome}\" para \"{Destino.Nome}\"? " +
+          "Isso muda o consumo, a temperatura e o desempenho do PC. Dá para voltar pelo botão \"Voltar ao anterior\". " +
+          "Não precisa de administrador, mas PCs de empresa podem bloquear. Vale só para este PC.";
 
     public static string TextoReparo => RotasWindows.TextoReparoDismSfc;
 
@@ -109,7 +109,7 @@ public sealed partial class AcoesVM : PaginaVM
         var atual = planos.FirstOrDefault(p => p.Ativo);
         if (atual is null)
         {
-            Mensagem = "Não foi possível ler o plano ativo antes de reverter.";
+            Mensagem = "Não deu para ver o plano de energia atual antes de voltar.";
             return;
         }
 

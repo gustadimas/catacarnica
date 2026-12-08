@@ -68,8 +68,8 @@ public sealed partial class ConfiguracoesVM : PaginaVM
 
     public string PoliticaDados =>
         "Tudo fica neste PC, em " + S.Caminhos.Raiz + ". Não há telemetria nem servidor do app. " +
-        "O que sai pela internet: a pergunta ao GitHub se há versão nova e a lista de vírus conhecidos (só downloads); " +
-        "e, para programas que o app não reconhece, o SHA-256 do arquivo vai ao VirusTotal. O arquivo em si nunca sai do PC.";
+        "Só três coisas passam pela internet: a consulta ao GitHub para saber se tem versão nova, o download da lista de vírus conhecidos " +
+        "e, para programas que o app não reconhece, a impressão digital (SHA-256) do arquivo, enviada ao VirusTotal. O arquivo em si nunca sai do PC.";
 
     public override async Task AoEntrarAsync()
     {
@@ -107,7 +107,7 @@ public sealed partial class ConfiguracoesVM : PaginaVM
     [RelayCommand]
     private async Task LimparHistorico()
     {
-        if (!Confirmar("Apagar o histórico local e o cache de reputação? Isso não afeta arquivos nem o Windows."))
+        if (!Confirmar("Apagar o histórico do app e a memória do que o VirusTotal já respondeu? Seus arquivos e o Windows não mudam."))
         {
             return;
         }

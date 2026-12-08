@@ -151,12 +151,12 @@ public sealed class VerificadorAuthenticode : IVerificadorAssinatura
 
                 return new(EstadoAssinatura.SemAssinatura, null, "Sem assinatura digital.");
             case WinTrust.TRUST_E_BAD_DIGEST:
-                return new(EstadoAssinatura.Invalida, null, "Assinatura inválida: o arquivo foi alterado depois de assinado.");
+                return new(EstadoAssinatura.Invalida, null, "A assinatura não vale: o arquivo foi mexido depois de assinado.");
             case WinTrust.CERT_E_UNTRUSTEDROOT or WinTrust.CERT_E_CHAINING or WinTrust.CERT_E_EXPIRED or WinTrust.CERT_E_REVOKED
                 or WinTrust.TRUST_E_EXPLICIT_DISTRUST or WinTrust.CRYPT_E_SECURITY_SETTINGS:
                 return new(EstadoAssinatura.NaoConfiavel, Signatario(caminho), $"Assinatura presente, mas não confiável neste Windows (0x{hr:X8}).");
             default:
-                return new(EstadoAssinatura.Falha, null, $"Não foi possível verificar a assinatura (0x{hr:X8}).");
+                return new(EstadoAssinatura.Falha, null, $"Não deu para conferir a assinatura (código 0x{hr:X8}).");
         }
     }
 

@@ -130,7 +130,7 @@ public sealed partial class InstaladorVM : ObservableObject
         switch (situacao)
         {
             case SituacaoInstalador.MesmaVersao:
-                Estado($"Você já tem o CataCarniça {instalada!.ToString(3)}", "Ele se atualiza sozinho; não precisa instalar de novo.", "Abrir", AbrirInstalado);
+                Estado($"Você já tem o CataCarniça {instalada!.ToString(3)}", "Ele se atualiza sozinho, não precisa instalar de novo.", "Abrir", AbrirInstalado);
                 Nota = null;
                 return;
             case SituacaoInstalador.VersaoMaisNova:
@@ -140,12 +140,12 @@ public sealed partial class InstaladorVM : ObservableObject
 
         var atualizar = situacao == SituacaoInstalador.Atualizar;
         Estado(atualizar ? "Atualizar o CataCarniça" : "Instalar o CataCarniça",
-            atualizar ? $"Você tem a {instalada!.ToString(3)}; esta é a {_versao.ToString(3)}. Instala em:" : "Proteção, otimização para jogos e espaço em disco. Instala em:",
+            atualizar ? $"Você tem a {instalada!.ToString(3)} e esta é a {_versao.ToString(3)}. Instala em:" : "Proteção, otimização para jogos e espaço em disco. Instala em:",
             atualizar ? "Atualizar" : "Instalar", () => _ = InstalarAsync(), "Cancelar");
         Pasta = Instalacao.Pasta;
         MostrarOpcoesInstalar = true;
         _atualizar = atualizar;
-        Nota = atualizar ? "Se o CataCarniça estiver aberto, ele fecha e abre de novo no fim." : "O Windows já pediu a permissão de administrador; não vai perguntar de novo.";
+        Nota = atualizar ? "Se o CataCarniça estiver aberto, ele fecha e abre de novo no fim." : "O Windows já pediu a permissão de administrador e não vai perguntar de novo.";
     }
 
     private bool _atualizar;

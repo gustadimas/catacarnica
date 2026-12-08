@@ -656,7 +656,7 @@ public sealed partial class OtimizarJogosVM : PaginaVM
                     : $"{ok} de {r.Count} ajustes feitos. " + string.Join(" ", r.Where(x => x.Resultado != ResultadoAplicar.Aplicado).Select(x => x.Frase).Distinct());
             }
 
-            AvisoTexto = (aplicados == 1 ? "1 ajuste feito" : $"{aplicados} ajustes feitos") + (falhas > 0 ? $"; {falhas} não deu para fazer." : ".")
+            AvisoTexto = (aplicados == 1 ? "1 ajuste feito" : $"{aplicados} ajustes feitos") + (falhas > 0 ? $", mas {falhas} não deu para fazer." : ".")
                 + (ponto == ResultadoPontoRestauracao.Criado ? " Criei um ponto de restauração do Windows antes." : string.Empty)
                 + (soSemAdmin ? " Os ajustes da NVIDIA ficaram para quando o app estiver como administrador." : string.Empty);
             await S.RegistrarAsync(TipoRegistro.Acao, "Otimizar jogos", AvisoTexto, falhas == 0 ? "Concluída" : "Parcial");

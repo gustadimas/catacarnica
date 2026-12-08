@@ -128,7 +128,7 @@ public static class ExplicacaoVerificacao
 
         if (r.Assinatura?.Contains("EICAR", StringComparison.Ordinal) == true)
         {
-            return "É o arquivo de teste de antivírus EICAR. Ele não faz mal; serve para testar se a verificação funciona.";
+            return "É o arquivo de teste de antivírus EICAR. Ele não faz mal, só serve para testar se a verificação funciona.";
         }
 
         if (achados.Any(a => a.Motor == "AMSI" && a.Veredito == VereditoMotor.Detectado))

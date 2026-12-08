@@ -64,7 +64,7 @@ public sealed partial class DiagnosticoVM : PaginaVM
             }
 
             Estado = ev.LogsSemAcesso.Count > 0 ? EstadoAcao.Parcial : EstadoAcao.Concluida;
-            Mensagem = $"{_achados.Count} achados em {Formatos.DataHora(DateTimeOffset.Now)}. Cada achado mostra a fonte e a evidência; nenhum foi corrigido automaticamente.";
+            Mensagem = $"{_achados.Count} coisas encontradas em {Formatos.DataHora(DateTimeOffset.Now)}. Cada uma diz de onde veio, e nada foi corrigido sozinho.";
             await S.RegistrarAsync(TipoRegistro.Diagnostico, "Diagnóstico", Mensagem, Estado.ToString());
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)

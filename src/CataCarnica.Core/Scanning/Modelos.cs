@@ -69,7 +69,7 @@ public sealed record AchadoMotor(string Motor, VereditoMotor Veredito, int Ponto
     };
 
     public override string ToString() =>
-        $"{Motor}: {VereditoTexto}" + (Pontos > 0 ? $" ({Pontos} pts)" : string.Empty) + (Motivos.Count > 0 ? " — " + string.Join(" ", Motivos) : string.Empty);
+        $"{Motor}: {VereditoTexto}" + (Pontos > 0 ? $" ({Pontos} pts)" : string.Empty) + (Motivos.Count > 0 ? " · " + string.Join(" ", Motivos) : string.Empty);
 }
 
 public enum EstadoBase

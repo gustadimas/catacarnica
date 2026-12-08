@@ -160,7 +160,7 @@ public sealed class MotorProprio : IMotorVarredura
         var tamanho = fs.Length;
         if (tamanho > _op.LimiteHash)
         {
-            return Item(caminho, EstadoItem.Ignorado, $"Maior que {_op.LimiteHash >> 20} MiB: não verificado (limite de tamanho).", null, null, []);
+            return Item(caminho, EstadoItem.Ignorado, $"Maior que {_op.LimiteHash >> 20} MiB, grande demais para verificar.", null, null, []);
         }
 
         var achados = new List<AchadoMotor>();
@@ -225,7 +225,7 @@ public sealed class MotorProprio : IMotorVarredura
 
         if (!analisarConteudo)
         {
-            achados.Add(new AchadoMotor("Conteúdo", VereditoMotor.Ignorado, 0, [$"Maior que {_op.LimiteConteudo >> 20} MiB: só o hash foi verificado."]));
+            achados.Add(new AchadoMotor("Conteúdo", VereditoMotor.Ignorado, 0, [$"Maior que {_op.LimiteConteudo >> 20} MiB, então só a impressão digital foi conferida."]));
             return Agregar(caminho, hex, achados, hashLista, ResultadoAssinatura.NaoVerificada, [], null, parcial);
         }
 
@@ -431,7 +431,7 @@ public sealed class MotorProprio : IMotorVarredura
         {
             var familias = heur.Sinais.Select(s => s.Familia).Distinct().Count();
             return Item(caminho, EstadoItem.Suspeito,
-                $"Heurística: {heur.Pontos} pontos em {familias} famílias de sinais. Isso não confirma infecção; veja os motivos e peça uma segunda opinião.",
+                $"Heurística: {heur.Pontos} pontos em {familias} famílias de sinais. Isso não confirma infecção. Veja os motivos e peça uma segunda opinião.",
                 "Suspeito (heurística)", sha, achados);
         }
 

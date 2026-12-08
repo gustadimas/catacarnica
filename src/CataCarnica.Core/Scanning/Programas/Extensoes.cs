@@ -189,7 +189,7 @@ public static class AnalisadorExtensoes
 
             if (e.PorPolitica)
             {
-                motivos.Add((GravidadeAchado.Indesejado, "Instalada à força por uma política do Windows (truque comum de programas de anúncios)."));
+                motivos.Add((GravidadeAchado.Indesejado, "Instalada à força por uma regra do Windows, um truque comum de programas de anúncios."));
             }
 
             if (e.TrocaBusca)

@@ -167,7 +167,7 @@ public static class SuporteWindows
     {
         if (build is null)
         {
-            return ("Build não identificado", false);
+            return ("Versão do Windows não reconhecida", false);
         }
 
         if (build < 22000)

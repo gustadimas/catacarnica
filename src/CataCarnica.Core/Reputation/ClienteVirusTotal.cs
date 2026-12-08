@@ -51,7 +51,7 @@ public sealed class ClienteVirusTotal : IProvedorReputacao, IDisposable
         var hash = sha256?.Trim().ToLowerInvariant() ?? string.Empty;
         if (!CalculadoraSha256.EhSha256Hex(hash))
         {
-            return new(Nome, hash, EstadoReputacao.HashInvalido, "Hash SHA-256 inválido; nada foi enviado.", agora);
+            return new(Nome, hash, EstadoReputacao.HashInvalido, "A impressão digital (SHA-256) do arquivo veio errada, então nada foi enviado.", agora);
         }
 
         var chave = _chave();
@@ -63,7 +63,7 @@ public sealed class ClienteVirusTotal : IProvedorReputacao, IDisposable
         using var req = new HttpRequestMessage(HttpMethod.Get, new Uri(Base, "api/v3/files/" + hash));
         if (req.RequestUri is not { Scheme: "https", Host: Host })
         {
-            return new(Nome, hash, EstadoReputacao.Indisponivel, "Origem inesperada; requisição bloqueada.", agora);
+            return new(Nome, hash, EstadoReputacao.Indisponivel, "Endereço inesperado, então a consulta foi bloqueada.", agora);
         }
 
         req.Headers.Add("x-apikey", chave);
@@ -119,7 +119,7 @@ public sealed class ClienteVirusTotal : IProvedorReputacao, IDisposable
         {
             if (status == 200)
             {
-                return new(nome, hash, EstadoReputacao.RespostaInvalida, "Resposta inesperada do provedor (JSON inválido).", agora);
+                return new(nome, hash, EstadoReputacao.RespostaInvalida, "O VirusTotal respondeu algo que não deu para entender.", agora);
             }
         }
 
@@ -130,10 +130,10 @@ public sealed class ClienteVirusTotal : IProvedorReputacao, IDisposable
                 case 200:
                     return doc is null ? new(nome, hash, EstadoReputacao.RespostaInvalida, "Resposta vazia do provedor.", agora) : Ler200(doc.RootElement);
                 case 404:
-                    return new(nome, hash, EstadoReputacao.Desconhecido, "O VirusTotal não conhece este arquivo. Nada foi enviado além do hash.", agora);
+                    return new(nome, hash, EstadoReputacao.Desconhecido, "O VirusTotal não conhece este arquivo. Só a impressão digital dele foi enviada.", agora);
                 case 401:
                     return new(nome, hash, EstadoReputacao.CredencialInvalida,
-                        "Chave inválida ou conta não ativada" + (codigoErro is null ? "." : $" ({codigoErro}).") + " Revise em Configurações.", agora);
+                        "O VirusTotal recusou a chave desta versão" + (codigoErro is null ? "." : $" ({codigoErro}).") + " Revise em Configurações.", agora);
                 case 403:
                     return new(nome, hash, EstadoReputacao.SemPermissao, "Esta chave não pode fazer esta consulta (ForbiddenError).", agora);
                 case 429:

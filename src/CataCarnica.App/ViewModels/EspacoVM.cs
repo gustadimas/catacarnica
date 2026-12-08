@@ -611,7 +611,7 @@ public sealed partial class EspacoVM : PaginaVM
         var total = marcadas.Sum(s => s.Contagem.Bytes);
         var lixeira = marcadas.Where(s => s.Contagem.Sugestao.Destino == DestinoLimpeza.Lixeira).Sum(s => s.Contagem.Bytes);
         var esvaziar = marcadas.Any(s => s.Contagem.Sugestao.Destino == DestinoLimpeza.EsvaziarLixeira);
-        var texto = $"Limpar {Formatos.Bytes(total)}?\n\nTemporários e caches são apagados de vez e se recriam sozinhos."
+        var texto = $"Limpar {Formatos.Bytes(total)}?\n\nTemporários e cache são apagados de vez, e os programas criam de novo quando precisarem."
                     + (lixeira > 0 ? $"\n{Formatos.Bytes(lixeira)} de instaladores vão para a Lixeira." : string.Empty)
                     + (esvaziar ? "\nA Lixeira será esvaziada: o que está nela não volta mais." : string.Empty)
                     + "\n\nO que estiver em uso sai no próximo reinício.";
@@ -631,7 +631,7 @@ public sealed partial class EspacoVM : PaginaVM
             ResultadoTitulo = $"Liberei {Formatos.Bytes(agora + r.AoReiniciar)}";
             ResultadoTexto = (r.AoReiniciar > 0 ? $"{Formatos.Bytes(r.AoReiniciar)} estavam em uso e somem quando o PC reiniciar. " : string.Empty)
                              + (r.ParaLixeira > 0 ? $"{Formatos.Bytes(r.ParaLixeira)} foram para a Lixeira. " : string.Empty)
-                             + "Temporários e caches foram apagados de vez e se recriam sozinhos.";
+                             + "Temporários e cache foram apagados de vez. Os programas criam de novo quando precisarem.";
             foreach (var u in r.EmUso)
             {
                 EmUso.Add(u);
@@ -747,7 +747,7 @@ public sealed partial class EspacoVM : PaginaVM
         }
 
         var r = await S.Reciclagem.EnviarAsync([.. sair.Select(p => new AlvoExclusao(p, false, new FileInfo(p).Length, null,
-            new Recomendacao(CategoriaLimpeza.RevisarAntes, "Cópia repetida", "Mesmo conteúdo (SHA-256)")))], CancellationToken.None);
+            new Recomendacao(CategoriaLimpeza.RevisarAntes, "Cópia repetida", "Mesmo conteúdo, byte a byte")))], CancellationToken.None);
         var foram = r.Count(x => x.Resultado == ResultadoExclusaoItem.EnviadoParaLixeira);
         g.Aviso = foram == sair.Count ? $"{foram} {(foram == 1 ? "cópia foi" : "cópias foram")} para a Lixeira." : "Algumas cópias ficaram: verifique a Lixeira.";
         await S.RegistrarAsync(TipoRegistro.Limpeza, "Cópias repetidas para a Lixeira", g.Titulo, "Concluída");

@@ -59,8 +59,8 @@ public sealed record ResumoVarredura(
             if (Suspeitos > 0)
             {
                 return Suspeitos == 1
-                    ? "Nenhuma detecção confirmada; 1 arquivo suspeito pela heurística (não confirma infecção). Veja os motivos e peça uma segunda opinião."
-                    : $"Nenhuma detecção confirmada; {Suspeitos} arquivos suspeitos pela heurística (não confirma infecção). Veja os motivos e peça uma segunda opinião.";
+                    ? "Nenhum vírus confirmado. 1 arquivo parece suspeito pelo jeito que se comporta, o que não quer dizer que esteja infectado. Veja os motivos e peça uma segunda opinião."
+                    : $"Nenhum vírus confirmado. {Suspeitos} arquivos parecem suspeitos pelo jeito que se comportam, o que não quer dizer que estejam infectados. Veja os motivos e peça uma segunda opinião.";
             }
 
             if (CoberturaCompleta && EstadoBase is EstadoBase.Atualizada or EstadoBase.Aviso)

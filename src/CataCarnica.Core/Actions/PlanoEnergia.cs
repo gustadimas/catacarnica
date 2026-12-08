@@ -102,7 +102,7 @@ public sealed partial class ServicoPlanoEnergia
     {
         ArgumentNullException.ThrowIfNull(esperadoAtual);
         ArgumentNullException.ThrowIfNull(destino);
-        var acao = ehReversao ? "Reverter plano de energia" : "Alternar plano de energia";
+        var acao = ehReversao ? "Voltar ao plano de energia anterior" : "Alternar plano de energia";
         var consequencia = "Muda o plano de energia ativo do Windows para este usuário. Pode alterar consumo, temperatura e desempenho.";
         var retorno = $"Voltar para \"{esperadoAtual.Nome}\" ({esperadoAtual.Guid}).";
 
@@ -110,7 +110,7 @@ public sealed partial class ServicoPlanoEnergia
         if (erro is not null || planos.All(p => p.Guid != destino.Guid))
         {
             return new(acao, destino.Nome, esperadoAtual.Nome, destino.Nome, null, EstadoAcaoMaquina.Falhou, consequencia, retorno, false, _relogio.Agora,
-                erro ?? "O plano destino não existe mais.");
+                erro ?? "Esse plano de energia não existe mais.");
         }
 
         var atual = await LerAtivoAsync(ct);

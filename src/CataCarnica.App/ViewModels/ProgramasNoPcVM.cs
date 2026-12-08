@@ -224,7 +224,7 @@ public sealed partial class ProgramasNoPcVM(Servicos s, MainViewModel main) : Pa
             };
             if (mudar is null)
             {
-                Rodape = r.Estado == EstadoReputacao.LimiteAtingido ? "O limite de hoje do VirusTotal acabou; o resto fica para amanhã." : null;
+                Rodape = r.Estado == EstadoReputacao.LimiteAtingido ? "O VirusTotal só deixa consultar um tanto por dia. O resto ele confere amanhã." : null;
                 return;
             }
 
@@ -315,7 +315,7 @@ public sealed partial class ProgramasNoPcVM(Servicos s, MainViewModel main) : Pa
         var aviso = l.Linha.AntiTrapacaDe is { } jogo
             ? $"\n\nAtenção: isto é um antitrapaça. Sem ele abrindo com o Windows, {jogo} não abre."
             : string.Empty;
-        if (!Confirmar($"Tirar \"{l.Linha.Nome}\" da inicialização?\n\nO programa continua instalado; só não abre mais sozinho quando o Windows liga. Dá para desfazer.{aviso}",
+        if (!Confirmar($"Tirar \"{l.Linha.Nome}\" da inicialização?\n\nO programa continua instalado, só não abre mais sozinho quando o Windows liga. Dá para desfazer.{aviso}",
                 icone: aviso.Length > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question))
         {
             return;
