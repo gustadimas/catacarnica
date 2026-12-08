@@ -21,6 +21,7 @@ public partial class App : Application
         ArgumentNullException.ThrowIfNull(e);
         base.OnStartup(e);
         RegistroApp.Iniciar(Path.Combine(CaminhosApp.Padrao().Raiz, "logs"));
+        Themes.TemaCores.Iniciar(this);
         DispatcherUnhandledException += AoErroNaoTratado;
         AppDomain.CurrentDomain.UnhandledException += (_, a) => RegistroApp.Erro("Erro fatal (o app ia fechar)", a.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, a) =>

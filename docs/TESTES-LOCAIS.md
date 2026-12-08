@@ -138,6 +138,7 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L95 | Desinstalar | Configurações do Windows › Aplicativos › CataCarniça › Desinstalar (ou Configurações do app › Desinstalar…) | Pergunta com "Manter meu histórico…" marcado; desmarcando com quarentena, aviso de quantos serão apagados; o app fecha; somem atalhos, tarefa e a pasta de Arquivos de Programas |
 | L96 | Verificar atualizações | Mais ferramentas › Configurações › Verificar atualizações; e pelo menu do ícone | "Verificando…" sem mudar de tamanho; "Você está na versão mais nova" ou "Versão … disponível" com Atualizar agora; sem internet: aviso |
 | L97 | Cópia antiga | Configurações do app (com o `CataCarnica.exe` antigo em E:\Misc Projects\catacarnica) | Linha "Cópia antiga do app"; "Apagar cópia antiga" pergunta antes e apaga só esse arquivo |
+| L98 | Preto e dourado | Abrir o app no tema claro do Windows, depois trocar para o escuro (Configurações › Personalização › Cores) com o app aberto | Botões dourados com texto preto, links e ícones dourados legíveis nos dois temas; ao trocar o tema, as cores mudam sozinhas sem reabrir; interruptores e caixas de seleção dourados; atenção em laranja |
 | L81 | Registro do app | Mais ferramentas → Registro do app → Só erros → Copiar registro | Linhas de tudo o que foi feito, sem o seu nome de usuário; texto copiado com cabeçalho de versão; Abrir pasta abre %LocalAppData%\CataCarnica\logs |
 
 ## 3. O que mandar de volta

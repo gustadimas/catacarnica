@@ -6,7 +6,8 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="Themes/Tema.Petroleo.xaml" />
+        <ResourceDictionary Source="Themes/Tema.xaml" />
+        <ResourceDictionary Source="Themes/Cores.Claro.xaml" />
         <ResourceDictionary Source="Views/Paginas.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

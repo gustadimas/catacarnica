@@ -22,7 +22,7 @@
     <Border DockPanel.Dock="Left" x:Name="Lateral" Width="232" Padding="8,12">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,16">
-          <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE721;" FontSize="22" Foreground="{StaticResource Petroleo}" VerticalAlignment="Center" />
+          <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE721;" FontSize="22" Foreground="{DynamicResource Destaque}" VerticalAlignment="Center" />
           <TextBlock x:Name="NomeApp" Text="CataCarniça" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Margin="12,8,0,0" FontSize="12" Opacity="0.6" Text="{Binding VersaoTexto}" />
@@ -44,13 +44,13 @@
     </Border>
 
     <!-- Versão nova disponível (atualização dentro do app) -->
-    <Border DockPanel.Dock="Top" Background="{StaticResource PetroleoFundo}" Padding="16,8"
+    <Border DockPanel.Dock="Top" Background="{DynamicResource DestaqueFundo}" Padding="16,8"
             Visibility="{Binding AtualizacaoTexto, Converter={StaticResource NaoNuloVisivel}}">
       <DockPanel>
         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Depois" Command="{Binding FecharAtualizacaoCommand}" />
         <Button DockPanel.Dock="Right" MinWidth="150" FontWeight="SemiBold" Content="{Binding TextoBotaoAtualizar}" Command="{Binding AtualizarAgoraCommand}"
-                Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}" />
-        <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE896;" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{StaticResource Petroleo}" />
+                Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}" />
+        <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE896;" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}" />
         <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
           <Run Text="{Binding AtualizacaoTexto, Mode=OneWay}" /><Run Text=" O app fecha, troca os arquivos e abre sozinho; suas configurações ficam." FontWeight="Normal" />
         </TextBlock>
@@ -58,7 +58,7 @@
     </Border>
 
     <!-- Aviso que vale para o app todo (ex.: download suspeito) -->
-    <Border DockPanel.Dock="Top" Background="{StaticResource VermelhoFundo}" Padding="16,8"
+    <Border DockPanel.Dock="Top" Background="{DynamicResource VermelhoFundo}" Padding="16,8"
             Visibility="{Binding AvisoGlobal, Converter={StaticResource NaoNuloVisivel}}">
       <DockPanel>
         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Fechar" Command="{Binding FecharAvisoCommand}" />

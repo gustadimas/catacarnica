@@ -16,9 +16,9 @@ Palavras: calmo e simples, confiável como o Windows, moderno e caprichado, com 
 Nunca assim: antivírus que assusta (vermelho em tudo, "SEU PC ESTÁ EM PERIGO"); painel técnico (tabelas enormes, siglas, números sem explicação, como o app de hoje); gamer exagerado (RGB, neon, brilho); cheio de propaganda (banners, ofertas, "upgrade").
 
 ## Brand
-Design system source: `src/CataCarnica.App/Themes/Tema.Petroleo.xaml` sobre o WPF Fluent (ThemeMode=System, claro/escuro do Windows); o desenho em HTML (docs/mockup) espelha esses valores (design-sync.json).
-Destaque azul-petróleo #0E6E73, escuro #0A5458. Estados: verde #2E6B30, âmbar #8A5A00, vermelho #B3261E (o vermelho só para "vírus conhecido" e erro). Fonte do sistema (Segoe UI Variable). Ícones Segoe Fluent Icons.
-Ícone do app: preto #121212 e dourado #C9962B→#F3D27A, osso #F4ECD8 (só no ícone; as telas seguem no azul-petróleo).
+Design system source: `src/CataCarnica.App/Themes/Tema.xaml` + `Cores.Claro.xaml`/`Cores.Escuro.xaml` sobre o WPF Fluent (ThemeMode=System, claro/escuro do Windows); o desenho em HTML (docs/mockup) espelha esses valores (design-sync.json).
+Preto e dourado, do ícone. Destaque (links, ícones): claro #7A5410, escuro #E0B04A. Botão principal dourado (#C9962B no claro, #E0B04A no escuro) com texto preto #121212. Estados: verde (#2E6B30 / #8CC98E), atenção em laranja (#A34A0D / #F08A3C, para não se confundir com o dourado), vermelho (#B3261E / #F2A29B; só para "vírus conhecido" e erro). Cada cor tem valor para o tema claro e para o escuro e troca junto com o Windows. Painel do jogo sempre preto #121212.
+Ícone do app: preto #121212 e dourado #C9962B→#F3D27A, osso #F4ECD8.
 
 ## References
 - Segurança do Windows — pegar: uma linha de estado por área, ícone verde/amarelo e um botão; evitar: links soltos sem explicação (assumido).
@@ -81,6 +81,7 @@ WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste r
 - 2026-12-07 — Instalador só para a primeira vez (PC novo); quem já tem o app atualiza por dentro, e o app se registra sozinho em "Aplicativos instalados". Instalador próprio em C# (nada de Inno/WiX/NSIS/MSIX). Botão "Verificar atualizações" em Configurações e no menu do ícone. Desinstalar mantém histórico e quarentena por padrão — pedidos e aprovação do Dev.
 - 2026-12-07 — Downloads públicos: o repositório de versões vira público com um README para quem vai baixar; o código continua privado. O acesso de leitura sai do .exe (não precisa mais). A chave do VirusTotal continua embutida por decisão do Dev, avisado de que qualquer um pode extraí-la e gastar a cota.
 - 2026-12-07 — Ícone novo (pedido do Dev: mais parecido com o nome, sem o time Bahia; a carniça faz a referência): urubu dourado de perfil, bico em gancho mordendo um osso, sobre fundo preto com borda dourada. Opção A de três (B urubu planando, C escudo com urubu); o Dev escolheu A e dispensou a fitinha do Bonfim. Em 16, 20 e 24 px entra uma versão simplificada (cabeça maior, osso sem contorno, sem penas do colar) para não virar borrão na bandeja. Fontes em docs/icone/.
+- 2026-12-07 — Telas em preto e dourado, como o ícone (pedido do Dev: "modifique o app com tudo isso"; prévia aprovada). O azul-petróleo sai; o destaque vira dourado escuro no tema claro (#7A5410, legível em texto) e dourado vivo no escuro (#E0B04A); botão principal dourado com texto preto nos dois. A atenção passa de âmbar para laranja, para não parecer destaque. As cores agora têm versão clara e escura e trocam quando o Windows muda de tema (antes o texto azul-petróleo ficava 2,7:1 no escuro). Espaço em disco: Jogos dourado, Programas bronze, Lixeira cinza. Painel do jogo no preto do ícone.
 
 ## Open questions
 - "Pôr de lado" é um nome claro para a quarentena? (assumido)

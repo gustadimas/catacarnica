@@ -47,7 +47,7 @@ public sealed class TomPincel : IValueConverter
         var chave = value switch
         {
             CataCarnica.Core.Simples.Tom.Bom => "Verde",
-            CataCarnica.Core.Simples.Tom.Atencao => "Ambar",
+            CataCarnica.Core.Simples.Tom.Atencao => "Atencao",
             CataCarnica.Core.Simples.Tom.Ruim => "Vermelho",
             _ => null,
         };

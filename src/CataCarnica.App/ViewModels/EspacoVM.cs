@@ -269,11 +269,11 @@ public sealed partial class EspacoVM : PaginaVM
     {
         var chave = c switch
         {
-            CategoriaDisco.Jogos => "Petroleo",
-            CategoriaDisco.Programas => "PetroleoEscuro",
+            CategoriaDisco.Jogos => "GraficoJogos",
+            CategoriaDisco.Programas => "GraficoProgramas",
             CategoriaDisco.SeusArquivos => "Verde",
-            CategoriaDisco.Temporarios => "Ambar",
-            CategoriaDisco.Lixeira => "PetroleoClaro",
+            CategoriaDisco.Temporarios => "Atencao",
+            CategoriaDisco.Lixeira => "GraficoLixeira",
             _ => null,
         };
         return chave is not null && Application.Current?.TryFindResource(chave) is Brush b ? b : c == CategoriaDisco.Sistema ? Brushes.SlateGray : Brushes.Silver;

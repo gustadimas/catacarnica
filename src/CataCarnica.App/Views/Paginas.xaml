@@ -11,8 +11,8 @@
   <!-- Faixa de estado: rótulo textual sempre ao lado da cor -->
   <DataTemplate x:Key="FaixaEstado" DataType="{x:Type vm:PaginaVM}">
     <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
-      <Border CornerRadius="4" Padding="8,2" Background="{StaticResource Petroleo}">
-        <TextBlock Foreground="White" Text="{Binding EstadoTexto}" AutomationProperties.Name="{Binding EstadoTexto, StringFormat='Estado: {0}'}" />
+      <Border CornerRadius="4" Padding="8,2" Background="{DynamicResource BotaoFundo}">
+        <TextBlock Foreground="{DynamicResource BotaoTexto}" Text="{Binding EstadoTexto}" AutomationProperties.Name="{Binding EstadoTexto, StringFormat='Estado: {0}'}" />
       </Border>
       <ProgressBar IsIndeterminate="True" Width="120" Height="4" Margin="10,0" VerticalAlignment="Center"
                    Visibility="{Binding Ocupado, Converter={StaticResource BoolVisivel}}" AutomationProperties.Name="Em andamento" />
@@ -47,17 +47,17 @@
           <UniformGrid Columns="3" Margin="0,4,0,0">
             <Border Style="{StaticResource Cartao}">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Top" FontFamily="{StaticResource Icones}" Text="&#xE83D;" FontSize="22" Foreground="{StaticResource Petroleo}" Margin="0,0,0,8" />
+                <TextBlock DockPanel.Dock="Top" FontFamily="{StaticResource Icones}" Text="&#xE83D;" FontSize="22" Foreground="{DynamicResource Destaque}" Margin="0,0,0,8" />
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource TituloCartao}" Text="Procurar vírus" />
                 <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="20,8" FontWeight="SemiBold"
-                        Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                        Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                         Content="Verificar agora" Command="{Binding VerificarAgoraCommand}" />
                 <TextBlock Style="{StaticResource Nota}" Text="Arquivos, programas e extensões." />
               </DockPanel>
             </Border>
             <Border Style="{StaticResource Cartao}">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Top" FontFamily="{StaticResource Icones}" Text="&#xEC4A;" FontSize="22" Foreground="{StaticResource Petroleo}" Margin="0,0,0,8" />
+                <TextBlock DockPanel.Dock="Top" FontFamily="{StaticResource Icones}" Text="&#xEC4A;" FontSize="22" Foreground="{DynamicResource Destaque}" Margin="0,0,0,8" />
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource TituloCartao}" Text="Deixar o PC mais rápido" />
                 <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Otimizar PC" Command="{Binding AbrirOtimizarCommand}" />
                 <TextBlock Style="{StaticResource Nota}" Text="Ajustes do Windows e dos seus jogos." />
@@ -65,7 +65,7 @@
             </Border>
             <Border Style="{StaticResource Cartao}">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Top" FontFamily="{StaticResource Icones}" Text="&#xEDA2;" FontSize="22" Foreground="{StaticResource Petroleo}" Margin="0,0,0,8" />
+                <TextBlock DockPanel.Dock="Top" FontFamily="{StaticResource Icones}" Text="&#xEDA2;" FontSize="22" Foreground="{DynamicResource Destaque}" Margin="0,0,0,8" />
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource TituloCartao}" Text="Liberar espaço" />
                 <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Espaço em disco" Command="{Binding AbrirEspacoCommand}" />
                 <TextBlock Style="{StaticResource Nota}" Text="O que está ocupando o disco." />
@@ -80,11 +80,11 @@
           <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12" Text="Comece pela verificação. Em cerca de 1 minuto você sabe se tem vírus conhecido nos seus downloads." />
           <Border Style="{StaticResource Cartao}">
             <StackPanel>
-              <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE83D;" FontSize="22" Foreground="{StaticResource Petroleo}" Margin="0,0,0,8" />
+              <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE83D;" FontSize="22" Foreground="{DynamicResource Destaque}" Margin="0,0,0,8" />
               <TextBlock Style="{StaticResource TituloCartao}" Text="Procurar vírus em Downloads e Área de Trabalho" />
               <TextBlock Style="{StaticResource Nota}" Text="O CataCarniça não apaga nem move nada sozinho. Você decide o que fazer com o que aparecer." />
               <Button HorizontalAlignment="Left" Margin="0,10,0,0" Padding="20,8" FontWeight="SemiBold"
-                      Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                      Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                       Content="Verificar agora" Command="{Binding VerificarAgoraCommand}" />
             </StackPanel>
           </Border>
@@ -107,7 +107,7 @@
         <DockPanel>
           <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" MaxWidth="460" HorizontalAlignment="Right" IsEnabled="{Binding Livre}">
             <Button Margin="8,2,0,2" Padding="16,6" FontWeight="SemiBold" Content="{Binding TextoPrincipal}"
-                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                     Command="{Binding DataContext.PrincipalDoItemCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}"
                     Visibility="{Binding Destaque, Converter={StaticResource BoolVisivel}}" />
             <Button Margin="8,2,0,2" Content="{Binding TextoPrincipal}"
@@ -130,18 +130,18 @@
                     Visibility="{Binding PodeAbrirExtensoes, Converter={StaticResource BoolVisivel}}" />
             <Button Margin="8,2,0,2" Content="{Binding TextoIgnorar}"
                     Command="{Binding DataContext.IgnorarCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" />
-            <Button Margin="4,2,0,2" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Por quê?"
+            <Button Margin="4,2,0,2" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Por quê?"
                     Command="{Binding DataContext.AlternarPorqueCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" />
           </WrapPanel>
           <StackPanel Margin="0,0,12,0">
             <DockPanel>
-              <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding AbertoAgora, Converter={StaticResource BoolVisivel}}">
+              <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding AbertoAgora, Converter={StaticResource BoolVisivel}}">
                 <TextBlock Text="aberto agora" FontSize="12" FontWeight="SemiBold" />
               </Border>
-              <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource VermelhoFundo}" Visibility="{Binding EhVirus, Converter={StaticResource BoolVisivel}}">
+              <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{DynamicResource VermelhoFundo}" Visibility="{Binding EhVirus, Converter={StaticResource BoolVisivel}}">
                 <TextBlock Text="{Binding Etiqueta}" FontSize="12" FontWeight="SemiBold" />
               </Border>
-              <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource AmbarFundo}" Visibility="{Binding EhVirus, Converter={StaticResource BoolInvisivel}}">
+              <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{DynamicResource AtencaoFundo}" Visibility="{Binding EhVirus, Converter={StaticResource BoolInvisivel}}">
                 <TextBlock Text="{Binding Etiqueta}" FontSize="12" FontWeight="SemiBold" />
               </Border>
               <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Nome}" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -152,12 +152,12 @@
         </DockPanel>
         <DockPanel Margin="0,8,0,0" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}">
           <Grid DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center">
-            <Ellipse Width="8" Height="8" Fill="{StaticResource Vermelho}" Visibility="{Binding AvisoErro, Converter={StaticResource BoolVisivel}}" />
-            <Ellipse Width="8" Height="8" Fill="{StaticResource Ambar}" Visibility="{Binding AvisoErro, Converter={StaticResource BoolInvisivel}}" />
+            <Ellipse Width="8" Height="8" Fill="{DynamicResource Vermelho}" Visibility="{Binding AvisoErro, Converter={StaticResource BoolVisivel}}" />
+            <Ellipse Width="8" Height="8" Fill="{DynamicResource Atencao}" Visibility="{Binding AvisoErro, Converter={StaticResource BoolInvisivel}}" />
           </Grid>
           <TextBlock TextWrapping="Wrap" Text="{Binding Aviso}" />
         </DockPanel>
-        <Border Margin="0,10,0,0" Padding="14,10" CornerRadius="6" Background="{StaticResource PetroleoFundo}"
+        <Border Margin="0,10,0,0" Padding="14,10" CornerRadius="6" Background="{DynamicResource DestaqueFundo}"
                 Visibility="{Binding PorqueAberto, Converter={StaticResource BoolVisivel}}">
           <StackPanel>
             <TextBlock TextWrapping="Wrap" Text="{Binding Frase}" />
@@ -165,7 +165,7 @@
                        Text="&quot;Pôr de lado&quot; tranca o arquivo numa pasta segura do CataCarniça. Dá para desfazer." />
             <TextBlock TextWrapping="Wrap" Opacity="0.8" Margin="0,6,0,0" Visibility="{Binding EhSuspeito, Converter={StaticResource BoolVisivel}}"
                        Text="&quot;Parece suspeito&quot; quer dizer que faz coisas que vírus costumam fazer. Trainers, mods e ferramentas de jogos às vezes fazem o mesmo. Se você confia na origem, pode ignorar." />
-            <Button HorizontalAlignment="Left" Margin="0,6,0,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Mostrar detalhes técnicos"
+            <Button HorizontalAlignment="Left" Margin="0,6,0,0" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Mostrar detalhes técnicos"
                     Command="{Binding DataContext.AlternarDetalhesCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" />
             <TextBox Margin="0,6,0,0" IsReadOnly="True" TextWrapping="Wrap" Text="{Binding Detalhes, Mode=OneWay}" FontFamily="Consolas" FontSize="12"
                      Visibility="{Binding DetalhesAbertos, Converter={StaticResource BoolVisivel}}" AutomationProperties.Name="Detalhes técnicos" />
@@ -182,7 +182,7 @@
         <StackPanel>
           <ItemsControl ItemsSource="{Binding Visiveis}" ItemTemplate="{StaticResource AchadoProtecaoTpl}" Focusable="False" />
           <DockPanel Margin="16,10" Visibility="{Binding PodeMostrarTodos, Converter={StaticResource BoolVisivel}}">
-            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="{Binding TextoMostrarTodos}" Command="{Binding MostrarTodosCommand}" />
+            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="{Binding TextoMostrarTodos}" Command="{Binding MostrarTodosCommand}" />
             <TextBlock VerticalAlignment="Center" Opacity="0.7" Text="{Binding TextoMais}" />
           </DockPanel>
         </StackPanel>
@@ -204,7 +204,7 @@
             <TextBlock Style="{StaticResource Nota}" Text="Olha Downloads e Área de Trabalho, os programas abertos agora e o que está instalado ou abre com o Windows e as extensões do navegador." />
             <WrapPanel Margin="0,8,0,0">
               <Button Margin="0,0,8,0" Padding="20,8" FontWeight="SemiBold"
-                      Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                      Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                       Content="Verificar agora" Command="{Binding VerificarAgoraCommand}" />
               <Button Margin="0,0,8,0" Content="Escolher outra pasta…" Command="{Binding EscolherPastaCommand}" />
               <Button Content="Verificar o PC inteiro…" Command="{Binding VerificarPcInteiroCommand}" />
@@ -221,8 +221,8 @@
                 <DataTemplate DataType="{x:Type vm:PassoProtecaoVM}">
                   <DockPanel Margin="0,3">
                     <Grid DockPanel.Dock="Left" Width="22">
-                      <TextBlock Text="{Binding Marca}" FontWeight="Bold" Foreground="{StaticResource Verde}" Visibility="{Binding Feito, Converter={StaticResource BoolVisivel}}" />
-                      <TextBlock Text="{Binding Marca}" FontWeight="Bold" Foreground="{StaticResource Petroleo}" Visibility="{Binding Agora, Converter={StaticResource BoolVisivel}}" />
+                      <TextBlock Text="{Binding Marca}" FontWeight="Bold" Foreground="{DynamicResource Verde}" Visibility="{Binding Feito, Converter={StaticResource BoolVisivel}}" />
+                      <TextBlock Text="{Binding Marca}" FontWeight="Bold" Foreground="{DynamicResource Destaque}" Visibility="{Binding Agora, Converter={StaticResource BoolVisivel}}" />
                       <TextBlock Text="{Binding Marca}" FontWeight="Bold" Opacity="0.6" Visibility="{Binding Depois, Converter={StaticResource BoolVisivel}}" />
                     </Grid>
                     <TextBlock Text="{Binding Texto}" TextTrimming="CharacterEllipsis" />
@@ -232,8 +232,8 @@
             </ItemsControl>
             <DockPanel Margin="0,0,0,8">
               <Grid DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center">
-                <Ellipse Width="10" Height="10" Fill="{StaticResource Vermelho}" Visibility="{Binding EncontrouAlgo, Converter={StaticResource BoolVisivel}}" />
-                <Ellipse Width="10" Height="10" Fill="{StaticResource Verde}" Visibility="{Binding EncontrouAlgo, Converter={StaticResource BoolInvisivel}}" />
+                <Ellipse Width="10" Height="10" Fill="{DynamicResource Vermelho}" Visibility="{Binding EncontrouAlgo, Converter={StaticResource BoolVisivel}}" />
+                <Ellipse Width="10" Height="10" Fill="{DynamicResource Verde}" Visibility="{Binding EncontrouAlgo, Converter={StaticResource BoolInvisivel}}" />
               </Grid>
               <TextBlock FontWeight="SemiBold" Text="{Binding EncontradosTexto}" TextTrimming="CharacterEllipsis" />
             </DockPanel>
@@ -250,7 +250,7 @@
                    Visibility="{Binding EmVerificando, Converter={StaticResource BoolVisivel}}" />
 
         <!-- Parada por você -->
-        <Border Style="{StaticResource Faixa}" Background="{StaticResource AmbarFundo}" Visibility="{Binding EmParada, Converter={StaticResource BoolVisivel}}">
+        <Border Style="{StaticResource Faixa}" Background="{DynamicResource AtencaoFundo}" Visibility="{Binding EmParada, Converter={StaticResource BoolVisivel}}">
           <StackPanel>
             <TextBlock FontSize="17" FontWeight="SemiBold" Text="Você parou a verificação" />
             <TextBlock TextWrapping="Wrap" Text="{Binding ParadaTexto}" />
@@ -263,18 +263,18 @@
 
         <!-- Resultado -->
         <StackPanel Visibility="{Binding EmResultado, Converter={StaticResource BoolVisivel}}">
-          <Border Style="{StaticResource Faixa}" Background="{StaticResource VermelhoFundo}" Visibility="{Binding TemAchados, Converter={StaticResource BoolVisivel}}">
+          <Border Style="{StaticResource Faixa}" Background="{DynamicResource VermelhoFundo}" Visibility="{Binding TemAchados, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE7BA;" FontSize="24" Foreground="{StaticResource Vermelho}" Margin="0,2,14,0" />
+              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE7BA;" FontSize="24" Foreground="{DynamicResource Vermelho}" Margin="0,2,14,0" />
               <StackPanel>
                 <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding ResumoTitulo}" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding ResumoTexto}" />
               </StackPanel>
             </DockPanel>
           </Border>
-          <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding TemAchados, Converter={StaticResource BoolInvisivel}}">
+          <Border Style="{StaticResource Faixa}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding TemAchados, Converter={StaticResource BoolInvisivel}}">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
+              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{DynamicResource Verde}" Margin="0,2,14,0" />
               <StackPanel>
                 <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding ResumoTitulo}" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding ResumoTexto}" />
@@ -282,17 +282,17 @@
             </DockPanel>
           </Border>
 
-          <Border Style="{StaticResource Faixa}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding TemDesfazer, Converter={StaticResource BoolVisivel}}">
+          <Border Style="{StaticResource Faixa}" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding TemDesfazer, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
-              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Desfazer" Command="{Binding DesfazerCommand}"
+              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Desfazer" Command="{Binding DesfazerCommand}"
                       Visibility="{Binding PodeDesfazer, Converter={StaticResource BoolVisivel}}" />
               <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding DesfazerTexto}" />
             </DockPanel>
           </Border>
 
           <DockPanel Margin="0,0,0,10" Visibility="{Binding MostrarSemLista, Converter={StaticResource BoolVisivel}}">
-            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
-            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{DynamicResource Atencao}" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4"
                     Content="Tentar de novo" Command="{Binding ListaAcaoCommand}" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Ainda não baixei a lista de vírus. Esta verificação achou vírus só pelo comportamento." />
           </DockPanel>
@@ -306,8 +306,8 @@
           <Border Style="{StaticResource Cartao}" Visibility="{Binding TemLiberados, Converter={StaticResource BoolVisivel}}">
             <StackPanel>
               <DockPanel>
-                <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Verde}" VerticalAlignment="Center" />
-                <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{DynamicResource Verde}" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4"
                         Content="Ver quais" Command="{Binding AlternarLiberadosCommand}" />
                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding LiberadosTexto}" />
               </DockPanel>
@@ -317,7 +317,7 @@
           <Border Style="{StaticResource Cartao}" Visibility="{Binding TemProgramasNaoVistos, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
               <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="Gray" VerticalAlignment="Center" />
-              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Abrir como administrador" Command="{Binding AbrirComoAdministradorCommand}" />
+              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Abrir como administrador" Command="{Binding AbrirComoAdministradorCommand}" />
               <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding ProgramasNaoVistosTexto}" />
             </DockPanel>
           </Border>
@@ -325,7 +325,7 @@
             <StackPanel>
               <DockPanel>
                 <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="Gray" VerticalAlignment="Center" />
-                <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Ver quais" Command="{Binding AlternarNaoLidosCommand}" />
+                <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Ver quais" Command="{Binding AlternarNaoLidosCommand}" />
                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding NaoLidosTexto}" />
               </DockPanel>
               <ItemsControl Margin="20,8,0,0" ItemsSource="{Binding NaoLidos}" Visibility="{Binding NaoLidosAbertos, Converter={StaticResource BoolVisivel}}" />
@@ -334,12 +334,12 @@
           <Border Style="{StaticResource Cartao}" Visibility="{Binding TemIgnoradosNaConta, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
               <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="Gray" VerticalAlignment="Center" />
-              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Ver ignorados" Command="{Binding AbrirIgnoradosCommand}" />
+              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Ver ignorados" Command="{Binding AbrirIgnoradosCommand}" />
               <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding IgnoradosNaContaTexto}" />
             </DockPanel>
           </Border>
           <DockPanel Margin="2,0,0,6" Visibility="{Binding TemSemNada, Converter={StaticResource BoolVisivel}}">
-            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Verde}" VerticalAlignment="Center" />
+            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{DynamicResource Verde}" VerticalAlignment="Center" />
             <TextBlock Opacity="0.85" TextWrapping="Wrap" Text="{Binding SemNadaTexto}" />
           </DockPanel>
           <DockPanel Margin="2,0,0,6" Visibility="{Binding TemAvisoVirusTotal, Converter={StaticResource BoolVisivel}}">
@@ -421,7 +421,7 @@
               </ItemsControl>
             </Grid>
           </Border>
-          <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Voltar para Proteção" Command="{Binding VoltarCommand}" />
+          <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Voltar para Proteção" Command="{Binding VoltarCommand}" />
         </StackPanel>
 
         <!-- Ignorados -->
@@ -450,34 +450,34 @@
               </ItemsControl>
             </Grid>
           </Border>
-          <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Voltar para Proteção" Command="{Binding VoltarCommand}" />
+          <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Voltar para Proteção" Command="{Binding VoltarCommand}" />
         </StackPanel>
 
         <!-- Rodapé: lista, antivírus, links -->
         <StackPanel Visibility="{Binding EmPaginaPrincipal, Converter={StaticResource BoolVisivel}}" Margin="0,4,0,0">
           <DockPanel Margin="2,0,0,6" Visibility="{Binding ListaTexto, Converter={StaticResource NaoNuloVisivel}}">
             <Grid DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center">
-              <Ellipse Width="10" Height="10" Fill="{StaticResource Ambar}" Visibility="{Binding ListaAtencao, Converter={StaticResource BoolVisivel}}" />
+              <Ellipse Width="10" Height="10" Fill="{DynamicResource Atencao}" Visibility="{Binding ListaAtencao, Converter={StaticResource BoolVisivel}}" />
               <Ellipse Width="10" Height="10" Fill="Gray" Visibility="{Binding ListaAtencao, Converter={StaticResource BoolInvisivel}}" />
             </Grid>
-            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="{Binding ListaAcaoTexto}" Command="{Binding ListaAcaoCommand}"
+            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="{Binding ListaAcaoTexto}" Command="{Binding ListaAcaoCommand}"
                     Visibility="{Binding TemListaAcao, Converter={StaticResource BoolVisivel}}" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Opacity="0.85" Text="{Binding ListaTexto}" />
           </DockPanel>
           <DockPanel Margin="2,0,0,6" Visibility="{Binding SemTempoReal, Converter={StaticResource BoolVisivel}}">
-            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
-            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{DynamicResource Atencao}" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4"
                     Content="Ligar" Command="{Binding LigarTempoRealCommand}" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Seu PC está sem antivírus em tempo real." />
           </DockPanel>
           <DockPanel Margin="2,0,0,6" Visibility="{Binding TemAcesso, Converter={StaticResource BoolVisivel}}">
-            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{DynamicResource Atencao}" VerticalAlignment="Center" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding AcessoTexto}" />
           </DockPanel>
           <TextBlock Opacity="0.7" Margin="2,0,0,6" Text="{Binding UltimaVerificacaoTexto}" Visibility="{Binding UltimaVerificacaoTexto, Converter={StaticResource NaoNuloVisivel}}" />
           <WrapPanel>
-            <Button Margin="0,0,4,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="{Binding TextoPostosDeLado}" Command="{Binding AbrirPostosDeLadoCommand}" />
-            <Button Margin="0,0,4,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="{Binding TextoIgnorados}" Command="{Binding AbrirIgnoradosCommand}" />
+            <Button Margin="0,0,4,0" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="{Binding TextoPostosDeLado}" Command="{Binding AbrirPostosDeLadoCommand}" />
+            <Button Margin="0,0,4,0" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="{Binding TextoIgnorados}" Command="{Binding AbrirIgnoradosCommand}" />
           </WrapPanel>
         </StackPanel>
         <TextBlock Style="{StaticResource Nota}" Margin="0,8,0,0" Text="{Binding Mensagem}" Visibility="{Binding Mensagem, Converter={StaticResource NaoNuloVisivel}}" />
@@ -489,19 +489,19 @@
   <DataTemplate x:Key="ChipsItemTpl" DataType="{x:Type vm:ItemOtimizarVM}">
     <WrapPanel>
       <TextBlock FontWeight="SemiBold" Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center" />
-      <Border Style="{StaticResource Chip}" Background="{StaticResource AmbarFundo}" Visibility="{Binding ReduzProtecao, Converter={StaticResource BoolVisivel}}">
-        <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Ambar}" Text="menos proteção" />
+      <Border Style="{StaticResource Chip}" Background="{DynamicResource AtencaoFundo}" Visibility="{Binding ReduzProtecao, Converter={StaticResource BoolVisivel}}">
+        <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Atencao}" Text="menos proteção" />
       </Border>
-      <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding PedeReiniciar, Converter={StaticResource BoolVisivel}}">
+      <Border Style="{StaticResource Chip}" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding PedeReiniciar, Converter={StaticResource BoolVisivel}}">
         <TextBlock FontSize="12" Text="pede reiniciar" />
       </Border>
-      <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding GanhoPequeno, Converter={StaticResource BoolVisivel}}">
+      <Border Style="{StaticResource Chip}" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding GanhoPequeno, Converter={StaticResource BoolVisivel}}">
         <TextBlock FontSize="12" Text="ganho pequeno" />
       </Border>
-      <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding SemDesfazer, Converter={StaticResource BoolVisivel}}">
+      <Border Style="{StaticResource Chip}" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding SemDesfazer, Converter={StaticResource BoolVisivel}}">
         <TextBlock FontSize="12" Text="sem desfazer" />
       </Border>
-      <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding NaoDeuParaVer, Converter={StaticResource BoolVisivel}}">
+      <Border Style="{StaticResource Chip}" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding NaoDeuParaVer, Converter={StaticResource BoolVisivel}}">
         <TextBlock FontSize="12" Text="não deu para ver" />
       </Border>
     </WrapPanel>
@@ -540,14 +540,14 @@
     <StackPanel Margin="16,8,16,10">
       <TextBlock FontWeight="SemiBold" Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" />
       <TextBlock TextWrapping="Wrap" Text="{Binding Resultado}" Opacity="0.85" Visibility="{Binding ResultadoRuim, Converter={StaticResource BoolInvisivel}}" />
-      <TextBlock TextWrapping="Wrap" Text="{Binding Resultado}" Foreground="{StaticResource Vermelho}" Visibility="{Binding ResultadoRuim, Converter={StaticResource BoolVisivel}}" />
+      <TextBlock TextWrapping="Wrap" Text="{Binding Resultado}" Foreground="{DynamicResource Vermelho}" Visibility="{Binding ResultadoRuim, Converter={StaticResource BoolVisivel}}" />
     </StackPanel>
   </DataTemplate>
 
   <DataTemplate x:Key="LimiteJogoTpl" DataType="{x:Type vm:OtimizarVM}">
-    <Border Style="{StaticResource Cartao}" BorderBrush="{StaticResource Petroleo}" BorderThickness="1" Background="{StaticResource PetroleoFundo}">
+    <Border Style="{StaticResource Cartao}" BorderBrush="{DynamicResource Destaque}" BorderThickness="1" Background="{DynamicResource DestaqueFundo}">
       <StackPanel>
-        <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Petroleo}" Text="O que mais segura seu jogo hoje" />
+        <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Destaque}" Text="O que mais segura seu jogo hoje" />
         <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding LimiteTitulo}" />
         <TextBlock TextWrapping="Wrap" Text="{Binding LimiteFrase}" />
       </StackPanel>
@@ -561,13 +561,13 @@
         <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12" Text="Vê o que no Windows atrapalha os jogos e corrige com um clique. Vale para o PC todo; ajustes de cada jogo ficam em Otimizar jogos."
                    Visibility="{Binding EmPronta, Converter={StaticResource BoolVisivel}}" />
 
-        <Border Style="{StaticResource Faixa}" Background="{StaticResource AmbarFundo}" Visibility="{Binding Mensagem, Converter={StaticResource NaoNuloVisivel}}">
+        <Border Style="{StaticResource Faixa}" Background="{DynamicResource AtencaoFundo}" Visibility="{Binding Mensagem, Converter={StaticResource NaoNuloVisivel}}">
           <TextBlock TextWrapping="Wrap" Text="{Binding Mensagem}" />
         </Border>
 
-        <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding DesfeitoTexto, Converter={StaticResource NaoNuloVisivel}}">
+        <Border Style="{StaticResource Faixa}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding DesfeitoTexto, Converter={StaticResource NaoNuloVisivel}}">
           <DockPanel>
-            <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
+            <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{DynamicResource Verde}" Margin="0,2,14,0" />
             <StackPanel>
               <TextBlock FontSize="17" FontWeight="SemiBold" Text="Desfeito" />
               <TextBlock TextWrapping="Wrap" Text="{Binding DesfeitoTexto}" />
@@ -581,7 +581,7 @@
             <TextBlock Style="{StaticResource TituloCartao}" Text="Verificar o Windows para jogos" />
             <TextBlock Style="{StaticResource Nota}" Text="Leva poucos segundos e não muda nada. Depois você escolhe o que corrigir." />
             <Button HorizontalAlignment="Left" Margin="0,8,0,0" Padding="20,8" FontWeight="SemiBold"
-                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                     Content="Verificar agora" Command="{Binding VerificarAgoraCommand}" />
           </StackPanel>
         </Border>
@@ -603,9 +603,9 @@
             <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="{Binding VerificadoEm}" />
           </DockPanel>
 
-          <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding TudoCerto, Converter={StaticResource BoolVisivel}}">
+          <Border Style="{StaticResource Faixa}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding TudoCerto, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
+              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{DynamicResource Verde}" Margin="0,2,14,0" />
               <StackPanel>
                 <TextBlock FontSize="17" FontWeight="SemiBold" Text="O Windows já está pronto para jogar" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding TudoCertoTexto}" />
@@ -634,7 +634,7 @@
             </Border>
             <WrapPanel Margin="0,0,0,16">
               <Button Margin="0,0,12,0" Padding="20,8" MinWidth="210" FontWeight="SemiBold"
-                      Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                      Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                       Content="{Binding TextoAplicar}" Command="{Binding AplicarCommand}" IsEnabled="{Binding PodeAplicar}" />
               <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="Dá para desfazer tudo depois, mesmo fechando o app." />
             </WrapPanel>
@@ -669,9 +669,9 @@
 
         <!-- Aplicado -->
         <StackPanel Visibility="{Binding EmAplicado, Converter={StaticResource BoolVisivel}}">
-          <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}">
+          <Border Style="{StaticResource Faixa}" Background="{DynamicResource VerdeFundo}">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
+              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{DynamicResource Verde}" Margin="0,2,14,0" />
               <StackPanel>
                 <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding AplicadoTitulo}" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding AplicadoTexto}" />
@@ -690,7 +690,7 @@
         </StackPanel>
 
         <!-- Desfazer -->
-        <Border Style="{StaticResource Faixa}" Background="{StaticResource PetroleoFundo}" Visibility="{Binding TemDesfazer, Converter={StaticResource BoolVisivel}}">
+        <Border Style="{StaticResource Faixa}" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding TemDesfazer, Converter={StaticResource BoolVisivel}}">
           <DockPanel>
             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Content="Desfazer tudo" Command="{Binding DesfazerTudoCommand}" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding DesfazerTexto}" />
@@ -741,25 +741,25 @@
                     Command="{Binding DataContext.TirarDaInicializacaoCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" />
             <Button Margin="8,2,0,2" Content="Ignorar" Visibility="{Binding PodeIgnorar, Converter={StaticResource BoolVisivel}}"
                     Command="{Binding DataContext.IgnorarCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" />
-            <Button Margin="4,2,0,2" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4" Content="Por quê?"
+            <Button Margin="4,2,0,2" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4" Content="Por quê?"
                     Command="{Binding DataContext.AlternarPorqueCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" />
           </WrapPanel>
           <StackPanel Margin="0,0,12,0">
             <WrapPanel>
               <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center" />
-              <Border Style="{StaticResource Chip}" Background="{StaticResource VermelhoFundo}" Visibility="{Binding EhVirus, Converter={StaticResource BoolVisivel}}">
+              <Border Style="{StaticResource Chip}" Background="{DynamicResource VermelhoFundo}" Visibility="{Binding EhVirus, Converter={StaticResource BoolVisivel}}">
                 <TextBlock Text="{Binding Etiqueta}" FontSize="12" FontWeight="SemiBold" />
               </Border>
-              <Border Style="{StaticResource Chip}" Background="{StaticResource AmbarFundo}" Visibility="{Binding EhAtencao, Converter={StaticResource BoolVisivel}}">
+              <Border Style="{StaticResource Chip}" Background="{DynamicResource AtencaoFundo}" Visibility="{Binding EhAtencao, Converter={StaticResource BoolVisivel}}">
                 <TextBlock Text="{Binding Etiqueta}" FontSize="12" FontWeight="SemiBold" />
               </Border>
-              <Border Style="{StaticResource Chip}" Background="{StaticResource VerdeFundo}" Visibility="{Binding EhBom, Converter={StaticResource BoolVisivel}}">
+              <Border Style="{StaticResource Chip}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding EhBom, Converter={StaticResource BoolVisivel}}">
                 <TextBlock Text="{Binding Etiqueta}" FontSize="12" FontWeight="SemiBold" />
               </Border>
             </WrapPanel>
             <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="{Binding Frase}" />
             <TextBlock Opacity="0.7" Margin="0,2,0,0" Text="{Binding Uso}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource Petroleo}" Text="{Binding Aviso}" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}" />
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Destaque}" Text="{Binding Aviso}" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}" />
           </StackPanel>
         </DockPanel>
         <TextBox Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" BorderThickness="0" Background="Transparent"
@@ -781,7 +781,7 @@
           </StackPanel>
         </DockPanel>
 
-        <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding TemDesfazer, Converter={StaticResource BoolVisivel}}">
+        <Border Style="{StaticResource Faixa}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding TemDesfazer, Converter={StaticResource BoolVisivel}}">
           <DockPanel>
             <Button DockPanel.Dock="Right" Content="Desfazer" Command="{Binding DesfazerCommand}" Visibility="{Binding PodeDesfazer, Converter={StaticResource BoolVisivel}}" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding DesfazerTexto}" />
@@ -799,7 +799,7 @@
           <StackPanel>
             <ItemsControl ItemsSource="{Binding Linhas}" ItemTemplate="{StaticResource LinhaProgramaTpl}" Focusable="False" />
             <DockPanel Margin="16,12" Visibility="{Binding TextoWindows, Converter={StaticResource NaoNuloVisivel}}">
-              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4"
                       Content="{Binding TextoMostrarWindows}" Command="{Binding AlternarWindowsCommand}" />
               <TextBlock VerticalAlignment="Center" Opacity="0.8" Text="{Binding TextoWindows}" />
             </DockPanel>
@@ -822,7 +822,7 @@
         <DockPanel Margin="0,0,0,10">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
             <Button Margin="8,0,0,0" Padding="16,6" FontWeight="SemiBold"
-                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                     Content="Copiar registro" Command="{Binding CopiarCommand}" />
             <Button Margin="8,0,0,0" Content="Abrir pasta" Command="{Binding AbrirPastaCommand}" />
             <Button Margin="8,0,0,0" Content="Atualizar" Command="{Binding CarregarCommand}" />
@@ -832,7 +832,7 @@
             <RadioButton GroupName="RegistroFiltro" IsChecked="{Binding SoErros}" Content="{Binding TextoErros}" />
           </StackPanel>
         </DockPanel>
-        <TextBlock Margin="0,0,0,8" Foreground="{StaticResource Petroleo}" Text="{Binding Aviso}" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}" />
+        <TextBlock Margin="0,0,0,8" Foreground="{DynamicResource Destaque}" Text="{Binding Aviso}" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}" />
       </StackPanel>
       <TextBox IsReadOnly="True" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                Text="{Binding Texto, Mode=OneWay}" TextChanged="Registro_TextChanged" AutomationProperties.Name="Registro do app" />
@@ -858,10 +858,10 @@
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
           <DockPanel>
-            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}">
+            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{DynamicResource DestaqueFundo}">
               <TextBlock FontSize="12" Text="{Binding Loja}" />
             </Border>
-            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{StaticResource VerdeFundo}" Visibility="{Binding Aberto, Converter={StaticResource BoolVisivel}}">
+            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding Aberto, Converter={StaticResource BoolVisivel}}">
               <TextBlock FontSize="12" Text="aberto agora" />
             </Border>
             <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Nome}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
@@ -872,7 +872,7 @@
       </DockPanel>
 
       <!-- Ajustes do jogo -->
-      <Border Margin="44,0,16,10" Padding="0,4" CornerRadius="8" Background="{StaticResource PetroleoFundo}" Visibility="{Binding Expandido, Converter={StaticResource BoolVisivel}}">
+      <Border Margin="44,0,16,10" Padding="0,4" CornerRadius="8" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding Expandido, Converter={StaticResource BoolVisivel}}">
         <StackPanel>
           <ItemsControl ItemsSource="{Binding Itens}" ItemTemplate="{StaticResource ItemCorrigirTpl}" Focusable="False" />
           <StackPanel Margin="16,4,16,8" Visibility="{Binding EhValorant, Converter={StaticResource BoolVisivel}}">
@@ -904,7 +904,7 @@
         <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12"
                    Text="Ajustes do PC e da placa de vídeo para cada jogo. O app não mexe nos arquivos nem nas configurações dos jogos, e dá para desfazer jogo por jogo." />
 
-        <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding AvisoTexto, Converter={StaticResource NaoNuloVisivel}}">
+        <Border Style="{StaticResource Faixa}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding AvisoTexto, Converter={StaticResource NaoNuloVisivel}}">
           <TextBlock TextWrapping="Wrap" Text="{Binding AvisoTexto}" />
         </Border>
 
@@ -912,7 +912,7 @@
         <Border Style="{StaticResource Cartao}" AutomationProperties.Name="Sua conexão para jogos">
           <StackPanel>
             <DockPanel>
-              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,2"
+              <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,2"
                       Content="Medir de novo" Command="{Binding MedirConexaoCommand}" IsEnabled="{Binding PodeMedir}" />
               <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="Sua conexão para jogos" />
             </DockPanel>
@@ -946,7 +946,7 @@
               <ItemsControl Grid.Column="2" ItemsSource="{Binding Medidores}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:MedidorVM}">
-                    <Border Margin="0,0,0,8" Padding="12,8" CornerRadius="8" Background="{StaticResource PetroleoFundo}"
+                    <Border Margin="0,0,0,8" Padding="12,8" CornerRadius="8" Background="{DynamicResource DestaqueFundo}"
                             AutomationProperties.Name="{Binding Titulo}" AutomationProperties.HelpText="{Binding Frase}">
                       <StackPanel>
                         <TextBlock Opacity="0.75" FontSize="13" Text="{Binding Titulo}" />
@@ -998,7 +998,7 @@
 
         <WrapPanel Margin="0,0,0,16">
           <Button Margin="0,0,12,0" Padding="20,8" MinWidth="260" FontWeight="SemiBold"
-                  Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                  Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                   Content="{Binding TextoOtimizarTodos}" Command="{Binding OtimizarTodosCommand}" IsEnabled="{Binding PodeOtimizarTodos}" />
           <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="Aplica os ajustes marcados em todos os jogos marcados." />
         </WrapPanel>
@@ -1032,7 +1032,7 @@
                     <TextBlock DockPanel.Dock="Right" Opacity="0.75" Text="{Binding Detalhe}" />
                     <TextBlock FontWeight="SemiBold" Text="{Binding Nome}" />
                   </DockPanel>
-                  <c:BarraCategorias Height="14" Margin="0,8,0,6" Fatias="{Binding Fatias}" Fundo="{StaticResource PetroleoFundo}" />
+                  <c:BarraCategorias Height="14" Margin="0,8,0,6" Fatias="{Binding Fatias}" Fundo="{DynamicResource DestaqueFundo}" />
                   <ItemsControl ItemsSource="{Binding Legenda}" Focusable="False">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -1048,7 +1048,7 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                   <DockPanel Margin="0,6,0,0" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}">
-                    <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+                    <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" Fill="{DynamicResource Atencao}" VerticalAlignment="Center" />
                     <TextBlock TextWrapping="Wrap" Text="{Binding Aviso}" />
                   </DockPanel>
                 </StackPanel>
@@ -1064,7 +1064,7 @@
             <TextBlock Style="{StaticResource Nota}" Text="Leio todos os discos e mostro o que dá para limpar sem risco, os jogos e programas que mais ocupam, os arquivos repetidos e os esquecidos. Nada é apagado sem você mandar." />
             <TextBlock Margin="0,6,0,0" Opacity="0.8" TextWrapping="Wrap" Text="{Binding ParouTexto}" Visibility="{Binding ParouTexto, Converter={StaticResource NaoNuloVisivel}}" />
             <Button HorizontalAlignment="Left" Margin="0,10,0,0" Padding="20,8" FontWeight="SemiBold"
-                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                     Content="Ver do que o disco é feito" Command="{Binding AnalisarCommand}" />
           </StackPanel>
         </Border>
@@ -1115,13 +1115,13 @@
             <TextBlock Style="{StaticResource Subtitulo}" Margin="0,0,12,0" Text="Limpar sem risco" />
             <TextBlock VerticalAlignment="Center" Opacity="0.75" TextWrapping="Wrap" Text="Cache e temporários são apagados de vez (se recriam); seus arquivos vão para a Lixeira." />
           </DockPanel>
-          <Border Style="{StaticResource Faixa}" Background="{StaticResource VerdeFundo}" Visibility="{Binding TemResultadoLimpeza, Converter={StaticResource BoolVisivel}}">
+          <Border Style="{StaticResource Faixa}" Background="{DynamicResource VerdeFundo}" Visibility="{Binding TemResultadoLimpeza, Converter={StaticResource BoolVisivel}}">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{StaticResource Verde}" Margin="0,2,14,0" />
+              <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="&#xE73E;" FontSize="24" Foreground="{DynamicResource Verde}" Margin="0,2,14,0" />
               <StackPanel>
                 <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding ResultadoTitulo}" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding ResultadoTexto}" />
-                <Button HorizontalAlignment="Left" Margin="-6,4,0,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                <Button HorizontalAlignment="Left" Margin="-6,4,0,0" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4"
                         Content="Ver o que sai no reinício" Command="{Binding AlternarEmUsoCommand}" Visibility="{Binding TemEmUso, Converter={StaticResource BoolVisivel}}" />
                 <ItemsControl ItemsSource="{Binding EmUso}" Focusable="False" Visibility="{Binding EmUsoAberto, Converter={StaticResource BoolVisivel}}">
                   <ItemsControl.ItemTemplate>
@@ -1140,7 +1140,7 @@
                     <StackPanel Margin="16,6">
                       <DockPanel>
                         <CheckBox DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,10,0" IsChecked="{Binding Marcado}" AutomationProperties.Name="{Binding Nome}" />
-                        <Button DockPanel.Dock="Right" VerticalAlignment="Top" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,2"
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Top" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,2"
                                 Content="Por quê?" CommandParameter="{Binding}"
                                 Command="{Binding DataContext.AlternarPorqueCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                         <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Top" Text="{Binding Tamanho}" />
@@ -1151,10 +1151,10 @@
                         </StackPanel>
                       </DockPanel>
                       <DockPanel Margin="28,4,0,0" Visibility="{Binding Aviso, Converter={StaticResource NaoNuloVisivel}}">
-                        <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,8,0" Fill="{StaticResource Ambar}" VerticalAlignment="Center" />
+                        <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,8,0" Fill="{DynamicResource Atencao}" VerticalAlignment="Center" />
                         <TextBlock TextWrapping="Wrap" Text="{Binding Aviso}" />
                       </DockPanel>
-                      <Border Margin="28,6,0,0" Padding="12,8" CornerRadius="6" Background="{StaticResource PetroleoFundo}" Visibility="{Binding PorqueAberto, Converter={StaticResource BoolVisivel}}">
+                      <Border Margin="28,6,0,0" Padding="12,8" CornerRadius="6" Background="{DynamicResource DestaqueFundo}" Visibility="{Binding PorqueAberto, Converter={StaticResource BoolVisivel}}">
                         <TextBlock TextWrapping="Wrap" Text="{Binding PorQue}" />
                       </Border>
                     </StackPanel>
@@ -1165,7 +1165,7 @@
           </Border>
           <WrapPanel Margin="0,0,0,16">
             <Button Margin="0,0,12,0" Padding="20,8" MinWidth="240" FontWeight="SemiBold"
-                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                     Content="{Binding TextoLimpar}" Command="{Binding LimparCommand}" IsEnabled="{Binding PodeLimpar}" />
             <TextBlock VerticalAlignment="Center" Opacity="0.75" Text="{Binding MarcadosTexto}" />
           </WrapPanel>
@@ -1188,7 +1188,7 @@
                         <StackPanel>
                           <StackPanel Orientation="Horizontal">
                             <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="520" Text="{Binding Nome}" ToolTip="{Binding Nome}" />
-                            <Border Style="{StaticResource Chip}" Background="{StaticResource PetroleoFundo}" Margin="8,0,0,0">
+                            <Border Style="{StaticResource Chip}" Background="{DynamicResource DestaqueFundo}" Margin="8,0,0,0">
                               <TextBlock Text="{Binding Origem}" />
                             </Border>
                           </StackPanel>
@@ -1200,7 +1200,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Button HorizontalAlignment="Right" Margin="16,4,16,8" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+              <Button HorizontalAlignment="Right" Margin="16,4,16,8" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4"
                       Content="{Binding MostrarTodosTexto}" Command="{Binding MostrarTodosCommand}" Visibility="{Binding MostrarTodosTexto, Converter={StaticResource NaoNuloVisivel}}" />
             </StackPanel>
           </Border>
@@ -1273,7 +1273,7 @@
           <Border Style="{StaticResource Cartao}">
             <StackPanel>
               <DockPanel>
-                <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Petroleo}" FontWeight="SemiBold" Padding="6,4"
+                <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Destaque}" FontWeight="SemiBold" Padding="6,4"
                         Content="Mostrar" Command="{Binding AlternarPastasCommand}" />
                 <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="Pastas que mais ocupam" />
               </DockPanel>
@@ -1313,7 +1313,7 @@
                       Command="{Binding DataContext.AbrirCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Icones}" Text="&#xE76C;" VerticalAlignment="Center" Opacity="0.6" />
-                  <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="{Binding Icone}" FontSize="20" Margin="0,2,14,0" Foreground="{StaticResource Petroleo}" />
+                  <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Icones}" Text="{Binding Icone}" FontSize="20" Margin="0,2,14,0" Foreground="{DynamicResource Destaque}" />
                   <StackPanel>
                     <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Nome}" HorizontalAlignment="Left" />
                     <TextBlock TextWrapping="Wrap" Opacity="0.75" Text="{Binding Descricao}" HorizontalAlignment="Left" TextAlignment="Left" />
@@ -1470,7 +1470,7 @@
               <TextBlock Text="{Binding Main.ResultadoVerificacao}" />
             </StackPanel>
             <Button HorizontalAlignment="Left" Margin="0,8,0,0" Padding="16,6" FontWeight="SemiBold"
-                    Background="{StaticResource PetroleoEscuro}" BorderBrush="{StaticResource PetroleoEscuro}" Foreground="{StaticResource BrancoTexto}"
+                    Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}"
                     Content="{Binding Main.TextoBotaoAtualizar}" Command="{Binding Main.AtualizarAgoraCommand}"
                     Visibility="{Binding Main.TemVersaoNova, Converter={StaticResource BoolVisivel}}" />
           </StackPanel>

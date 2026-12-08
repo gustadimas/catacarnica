@@ -1,28 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
-    Destaque azul-petróleo (spike F-03 pendente em Windows real). O Fluent do WPF lê o accent do sistema;
-    aqui sobrescrevemos as cores/pincéis de accent. Em alto contraste o tema do sistema prevalece.
+    Estilos e cores fixas. As cores que mudam com o tema claro/escuro do Windows ficam em Cores.Claro.xaml e
+    Cores.Escuro.xaml (preto e dourado do ícone); TemaCores troca o dicionário quando o Windows muda de tema.
   -->
-  <Color x:Key="SystemAccentColor">#0E6E73</Color>
-  <Color x:Key="SystemAccentColorLight1">#2A8C90</Color>
-  <Color x:Key="SystemAccentColorLight2">#4FA6A9</Color>
-  <Color x:Key="SystemAccentColorLight3">#7DC2C4</Color>
-  <Color x:Key="SystemAccentColorDark1">#0A5458</Color>
-  <Color x:Key="SystemAccentColorDark2">#073E41</Color>
-  <Color x:Key="SystemAccentColorDark3">#052C2E</Color>
-
-  <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#0A5458" />
-  <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#0A5458" Opacity="0.9" />
-  <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#0A5458" Opacity="0.8" />
-  <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#0A5458" />
-
-  <SolidColorBrush x:Key="Petroleo" Color="#0E6E73" />
-  <SolidColorBrush x:Key="PetroleoEscuro" Color="#0A5458" />
   <SolidColorBrush x:Key="Laranja" Color="#C25A12" />
-  <SolidColorBrush x:Key="Vermelho" Color="#B3261E" />
-  <SolidColorBrush x:Key="Ambar" Color="#8A5A00" />
-  <SolidColorBrush x:Key="Verde" Color="#2E6B30" />
 
   <FontFamily x:Key="Icones">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -49,17 +31,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" />
   </Style>
 
-  <!-- Peças do redesenho simples (craft-sync 2026-11-27; ver design-sync.json). Fundos com transparência para servir no claro e no escuro. -->
-  <SolidColorBrush x:Key="VerdeFundo" Color="#2E6B30" Opacity="0.16" />
-  <SolidColorBrush x:Key="AmbarFundo" Color="#C08A1E" Opacity="0.18" />
-  <SolidColorBrush x:Key="VermelhoFundo" Color="#B3261E" Opacity="0.14" />
-  <SolidColorBrush x:Key="PetroleoFundo" Color="#0E6E73" Opacity="0.12" />
-  <SolidColorBrush x:Key="PainelJogoFundo" Color="#101617" />
-  <SolidColorBrush x:Key="PainelJogoBorda" Color="#34484A" />
-  <SolidColorBrush x:Key="PainelJogoTexto" Color="#E9EDED" />
-  <SolidColorBrush x:Key="PainelJogoMudo" Color="#9FB0B1" />
-  <SolidColorBrush x:Key="PetroleoClaro" Color="#4FA6A9" />
-  <SolidColorBrush x:Key="BrancoTexto" Color="#FFFFFF" />
+  <!-- Peças do redesenho simples (craft-sync 2026-11-27; ver design-sync.json). O painel do jogo é sempre escuro, nos dois temas. -->
+  <SolidColorBrush x:Key="PainelJogoFundo" Color="#121212" />
+  <SolidColorBrush x:Key="PainelJogoBorda" Color="#3A352B" />
+  <SolidColorBrush x:Key="PainelJogoTexto" Color="#EDE7DA" />
+  <SolidColorBrush x:Key="PainelJogoMudo" Color="#A8A092" />
 
   <Style x:Key="Faixa" TargetType="Border">
     <Setter Property="Padding" Value="16,14" />
