@@ -8,7 +8,7 @@
   <Border Padding="24,20">
     <StackPanel>
       <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-        <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE721;" FontSize="20" Foreground="{DynamicResource Destaque}" VerticalAlignment="Center" />
+        <Image Source="/Assets/Logo.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" AutomationProperties.Name="Ícone do CataCarniça" />
         <TextBlock Text="CataCarniça" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
       </StackPanel>
       <TextBlock FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Titulo}" />

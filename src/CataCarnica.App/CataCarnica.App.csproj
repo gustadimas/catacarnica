@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\CataCarnica.ico" />
+    <Resource Include="Assets\Logo.png" />
   </ItemGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />

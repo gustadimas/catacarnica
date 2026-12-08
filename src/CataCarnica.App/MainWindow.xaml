@@ -22,7 +22,7 @@
     <Border DockPanel.Dock="Left" x:Name="Lateral" Width="232" Padding="8,12">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,16">
-          <TextBlock FontFamily="{StaticResource Icones}" Text="&#xE721;" FontSize="22" Foreground="{DynamicResource Destaque}" VerticalAlignment="Center" />
+          <Image Source="/Assets/Logo.png" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" AutomationProperties.Name="Ícone do CataCarniça" />
           <TextBlock x:Name="NomeApp" Text="CataCarniça" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Margin="12,8,0,0" FontSize="12" Opacity="0.6" Text="{Binding VersaoTexto}" />
