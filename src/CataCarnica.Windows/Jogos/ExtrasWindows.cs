@@ -152,6 +152,8 @@ public sealed partial class AoVivoWindows : ISistemaAoVivo
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SystemParametersInfo(uint acao, uint param, [In] int[] valores, uint flags);
 
+    private const uint SpiSetStickyKeys = 0x003B;
+
     public void Atualizar(string itemId)
     {
         ArgumentNullException.ThrowIfNull(itemId);
@@ -162,6 +164,13 @@ public sealed partial class AoVivoWindows : ISistemaAoVivo
                 using var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Mouse");
                 int Ler(string nome) => int.TryParse(k?.GetValue(nome) as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
                 SystemParametersInfo(SpiSetMouse, 0, [Ler("MouseThreshold1"), Ler("MouseThreshold2"), Ler("MouseSpeed")], SpifAtualizar);
+            }
+            else if (itemId == "teclas")
+            {
+                // STICKYKEYS { cbSize, dwFlags } com as flags que ficaram no registro.
+                using var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Accessibility\StickyKeys");
+                var flags = int.TryParse(k?.GetValue("Flags") as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var f) ? f : 510;
+                SystemParametersInfo(SpiSetStickyKeys, 8, [8, flags], SpifAtualizar);
             }
             else if (itemId.StartsWith("rede:", StringComparison.Ordinal))
             {

@@ -162,20 +162,22 @@ public static class RotasWindows
     public const string DriversOpcionais = "ms-settings:windowsupdate-optionalupdates";
     public const string Notificacoes = "ms-settings:notifications";
     public const string AssistenteFoco = "ms-settings:quiethours";
+    public const string RestauracaoSistema = "rstrui.exe";
+    public const string ProtecaoSistema = "SystemPropertiesProtection.exe";
 
     private static readonly HashSet<string> Permitidas = new(StringComparer.OrdinalIgnoreCase)
     {
         Armazenamento, RecomendacoesLimpeza, Graficos, AppsInicializacao, SegurancaWindows, HistoricoProtecao, WindowsUpdate, EnergiaBateria,
         SafetyScanner, EsetOnline, ReparoSfc, GuiaRemocaoMalware, IsolamentoNucleo, DriverNvidia, DriverAmd, DesempenhoWindows,
         ChaveAbuse, ChaveVirusTotal, DriversOpcionais, Notificacoes, AssistenteFoco,
+        RestauracaoSistema, ProtecaoSistema,
     };
 
     /// <summary>Só URIs fixas desta lista podem ser abertas.</summary>
     public static bool EhPermitida(string uri) => Permitidas.Contains(uri);
 
     public const string TextoReparoDismSfc =
-        "Reparo oficial (manual, em Prompt de Comando como administrador): 1) DISM /Online /Cleanup-Image /RestoreHealth  2) sfc /scannow. " +
-        "Execute só se houver evidência de corrupção. O CataCarniça não executa reparos do sistema.";
+        "Para conferir e consertar os arquivos do Windows (DISM e SFC), use Mais ferramentas › Consertar o Windows › Arquivos do Windows corrompidos.";
 }
 
 /// <summary>Planos de energia para a otimização de jogos, pelo powercfg.</summary>

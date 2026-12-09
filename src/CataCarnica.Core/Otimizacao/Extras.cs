@@ -16,6 +16,15 @@ public interface ISistemaAoVivo
     void Atualizar(string itemId);
 }
 
+/// <summary>Uma opção do plano de energia atual (powercfg): subgrupo e configuração pelos GUIDs.</summary>
+public interface IOpcaoEnergia
+{
+    /// <summary>(na tomada, na bateria) do plano atual; null se não deu para ler.</summary>
+    Task<(int Ac, int Dc)?> LerAsync(string subgrupo, string opcao, CancellationToken ct);
+
+    Task<bool> GravarAsync(string subgrupo, string opcao, int ac, int dc, CancellationToken ct);
+}
+
 /// <summary>Driver instalado (versão e quando foi instalado; o Windows não guarda a data de lançamento).</summary>
 public sealed record DriverInstalado(string Versao, DateTime? InstaladoEm);
 
@@ -39,6 +48,19 @@ public static class AjustesExtras
     public const string UrlDriversAmd = RotasWindows.DriverAmd;
 
     public const string RotaOpcionais = RotasWindows.DriversOpcionais;
+
+    internal const string ChaveAderencia = @"Control Panel\Accessibility\StickyKeys";
+
+    /// <summary>SKF_HOTKEYACTIVE: o aviso que aparece ao apertar Shift 5 vezes.</summary>
+    internal const int AtalhoAderencia = 0x4;
+
+    internal const string ChaveInicioRapido = @"SYSTEM\CurrentControlSet\Control\Session Manager\Power";
+
+    internal const string ChaveSistemaArquivos = @"SYSTEM\CurrentControlSet\Control\FileSystem";
+
+    /// <summary>Configurações USB › Suspensão seletiva de USB.</summary>
+    internal const string SubUsb = "2a737441-1930-4402-8d77-b2bebba308a3";
+    internal const string OpcaoSuspensaoUsb = "48e6b7a6-50f5-4782-a5d4-53bb8f07e226";
 
     internal static bool Ligado(ValorRegistro? v) => v is not null && (v.Tipo == TipoValor.Dword ? v.ComoDword is not (null or 0) : v.Dados.Trim() is not ("" or "0"));
 }

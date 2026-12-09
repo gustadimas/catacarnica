@@ -468,7 +468,7 @@ public sealed partial class OtimizarJogosVM : PaginaVM
 
     private OtimizadorJogos Otimizador() => _otimizador ??= new OtimizadorJogos(
         new RegistroWindows(), _monitores, new PlanosPowercfg(S.PlanoEnergia), RelogioSistema.Instancia, new DriverNvidiaWindows(), new ProgramasWindows(),
-        new AoVivoWindows());
+        new AoVivoWindows(), new OpcaoEnergiaPowercfg());
 
     private string CaminhoDiario => OtimizadorJogos.CaminhoDiario(S.Caminhos);
 

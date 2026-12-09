@@ -1128,6 +1128,20 @@ button.aba-sel { background: var(--sel); border-color: var(--acento); color: var
   </div>
 </section>
 
+<section class="quadro" id="utilitarios">
+  <div class="legenda"><b>Mais ferramentas · utilitários · folha de estados</b><span>Consertar o Windows, pontos de restauração e drivers (estados.md §9, 09/12)</span></div>
+  <div class="folha">
+    <h4>Consertar o Windows</h4>
+    <figure><div class="cartao"><div class="botoes" style="justify-content:space-between;align-items:flex-start"><div><b>Internet com problema</b><p class="mudo" style="margin:2px 0">Site que não abre, jogo que não conecta, "sem internet" com o cabo ligado.</p><p style="margin:0">Limpa o cache de DNS e pede um IP novo ao roteador.</p></div><button style="min-width:110px">Consertar</button></div></div><figcaption>Parado</figcaption></figure>
+    <figure><div class="cartao"><div class="botoes" style="justify-content:space-between;align-items:flex-start"><div><b>Arquivos do Windows corrompidos</b><p style="margin:2px 0">Conferindo a imagem do Windows (DISM)…</p><div style="height:4px;width:300px;background:var(--linha);border-radius:2px"><div style="height:4px;width:46%;background:var(--acento-escuro);border-radius:2px"></div></div></div><button disabled style="min-width:110px;opacity:.6">Consertar</button></div></div><figcaption>Rodando, com porcentagem</figcaption></figure>
+    <figure><div class="cartao"><b>Sem som</b><p style="margin:6px 0 0"><span class="linha-estado"><span class="ponto ok"></span>Pronto: o áudio do Windows foi reiniciado.</span></p></div><figcaption>Deu certo</figcaption></figure>
+    <figure><div class="cartao"><b>Conferir o disco</b><p style="margin:6px 0 0"><span class="linha-estado"><span class="ponto atencao"></span>O disco tem erros que só são consertados ao reiniciar. Rode "chkdsk C: /f" num Prompt de Comando como administrador e reinicie.</span></p></div><figcaption>Achou problema</figcaption></figure>
+    <h4>Pontos de restauração e drivers</h4>
+    <figure><div class="cartao"><div class="botoes"><button class="primario">Criar um ponto agora</button><button>Voltar a um ponto…</button><button>Proteção do Sistema</button></div><p style="margin:8px 0">O Windows não criou um ponto novo: ele só cria um por dia, e o último é de 09/12 às 14:30.</p><div class="lista"><div class="item"><div><span class="nome">CataCarniça: ponto criado por você</span></div><span class="mudo">09/12/2026 14:30</span></div><div class="item"><div><span class="nome">Windows Update</span></div><span class="mudo">05/12/2026 03:12</span></div></div></div><figcaption>Lista e limite de um por dia</figcaption></figure>
+    <figure><div class="cartao"><b>Rede</b><div class="lista" style="margin-top:6px"><div class="item"><div><span class="nome">Realtek PCIe GbE Family Controller</span><span class="frase">Realtek</span></div><span>10.68.815.2024 · 14/03/2024</span></div></div></div><figcaption>Drivers por tipo</figcaption></figure>
+  </div>
+</section>
+
 <!-- ================= 3 · DESEMPENHO ================= -->
 <section class="quadro" id="desempenho">
   <div class="legenda"><b>3 · Desempenho · ao vivo, medindo FPS</b><span>Toque gamer só no painel do jogo</span></div>

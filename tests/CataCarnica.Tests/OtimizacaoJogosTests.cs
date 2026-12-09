@@ -280,7 +280,7 @@ public sealed class OtimizacaoJogosTests
 
         var v = await o.VerificarAsync(Foto(), ct);
         var ids = v.Grupo(GrupoItem.Corrigir).Select(i => i.Id).ToList();
-        Assert.Equal(5, ids.Count);
+        Assert.Equal(6, ids.Count); // inclui o aviso das teclas de aderência (padrão do Windows: ligado)
         var diario = new DiarioOtimizacao([]);
         var r = await o.AplicarAsync(ids, Foto(), diario, null, ct);
         Assert.All(r, x => Assert.Equal(ResultadoAplicar.Aplicado, x.Resultado));

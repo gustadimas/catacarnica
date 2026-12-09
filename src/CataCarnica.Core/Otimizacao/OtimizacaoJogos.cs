@@ -278,6 +278,9 @@ public enum TipoMudanca
     Monitor,
     Plano,
     Nvidia,
+
+    /// <summary>Opção do plano de energia atual (powercfg); Alvo = "subgrupo|opção", Antes/Depois = "ac|dc".</summary>
+    Energia,
 }
 
 /// <summary>Uma linha do diário: o que foi mudado, como estava e como ficou.</summary>
@@ -365,12 +368,14 @@ public sealed class OtimizadorJogos
     private readonly IDriverNvidia? _nvidia;
     private readonly IProgramas? _programas;
     private readonly ISistemaAoVivo? _aoVivo;
+    private readonly IOpcaoEnergia? _energia;
 
     public OtimizadorJogos(
         IRegistroAjustes registro, IMonitores monitores, IPlanosEnergia planos, IRelogio? relogio = null, IDriverNvidia? nvidia = null, IProgramas? programas = null,
-        ISistemaAoVivo? aoVivo = null)
+        ISistemaAoVivo? aoVivo = null, IOpcaoEnergia? energia = null)
     {
         _aoVivo = aoVivo;
+        _energia = energia;
         _nvidia = nvidia;
         _programas = programas;
         _reg = registro ?? throw new ArgumentNullException(nameof(registro));
@@ -402,6 +407,10 @@ public sealed class OtimizadorJogos
         Seguro(itens, "hags", "Agendamento de GPU por hardware", Hags);
         Seguro(itens, "visual", "Efeitos visuais do Windows", Efeitos);
         Seguro(itens, "mouse", "Aceleração do mouse", Mouse);
+        Seguro(itens, "teclas", "Aviso das teclas de aderência", Aderencia);
+        itens.Add(await UsbAsync(ct).ConfigureAwait(false));
+        Seguro(itens, "inicio-rapido", "Inicialização rápida do Windows", InicioRapido);
+        Seguro(itens, "trim", "TRIM dos SSDs", Trim);
         foreach (var placa in foto.PlacasRede)
         {
             Seguro(itens, "rede:" + placa.ChaveClasse, "Economia de energia da placa de rede", () => Rede(placa));
@@ -647,6 +656,54 @@ public sealed class OtimizadorJogos
                 "Está ligada (\"Aumentar a precisão do ponteiro\"). Atrapalha a mira, porque o mesmo movimento da mão anda mais ou menos dependendo da velocidade.")
             : new("mouse", GrupoItem.Certo, titulo, "Desligada.");
     }
+
+    private ItemJogo Aderencia()
+    {
+        const string titulo = "Aviso das teclas de aderência";
+        var flags = int.TryParse(_reg.Ler(Colmeia.Usuario, AjustesExtras.ChaveAderencia, "Flags")?.Dados, NumberStyles.Integer, CultureInfo.InvariantCulture, out var f) ? f : 510;
+        return (flags & AjustesExtras.AtalhoAderencia) != 0
+            ? new("teclas", GrupoItem.Corrigir, titulo,
+                "Ligado: apertar Shift 5 vezes no meio da partida abre um aviso do Windows e tira você do jogo.")
+            : new("teclas", GrupoItem.Certo, titulo, "Desligado.");
+    }
+
+    private async Task<ItemJogo> UsbAsync(CancellationToken ct)
+    {
+        const string titulo = "Suspensão seletiva de USB";
+        if (_energia is null)
+        {
+            return Pular;
+        }
+
+        try
+        {
+            var v = await _energia.LerAsync(AjustesExtras.SubUsb, AjustesExtras.OpcaoSuspensaoUsb, ct).ConfigureAwait(false);
+            return v switch
+            {
+                null => Pular,
+                { Ac: 0 } => new("usb", GrupoItem.Certo, titulo, "Desligada no plano de energia atual."),
+                _ => new("usb", GrupoItem.Corrigir, titulo,
+                    "Ligada: o Windows pode pôr mouse, teclado ou receptor sem fio para dormir, e eles demoram um instante para responder quando você volta a mexer.",
+                    GanhoPequeno: true),
+            };
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            return Pular;
+        }
+    }
+
+    private ItemJogo InicioRapido() =>
+        _reg.Ler(Colmeia.Maquina, AjustesExtras.ChaveInicioRapido, "HiberbootEnabled")?.ComoDword == 1
+            ? new("inicio-rapido", GrupoItem.Corrigir, "Inicialização rápida do Windows",
+                "Ligada: o \"Desligar\" não desliga de verdade, ele hiberna o sistema. Desligada, cada desligamento recarrega os drivers do zero e o PC liga alguns segundos mais devagar.",
+                GanhoPequeno: true)
+            : new("inicio-rapido", GrupoItem.Certo, "Inicialização rápida do Windows", "Desligada: o \"Desligar\" desliga de verdade.");
+
+    private ItemJogo Trim() =>
+        _reg.Ler(Colmeia.Maquina, AjustesExtras.ChaveSistemaArquivos, "DisableDeleteNotification")?.ComoDword == 1
+            ? new("trim", GrupoItem.Corrigir, "TRIM dos SSDs", "Desligado: o SSD fica mais lento com o tempo, porque não fica sabendo quais espaços estão livres.")
+            : new("trim", GrupoItem.Certo, "TRIM dos SSDs", "Ligado.");
 
     private ItemJogo Rede(PlacaRede placa)
     {
@@ -942,6 +999,31 @@ public sealed class OtimizadorJogos
                 return m;
             }
 
+            case "teclas":
+            {
+                var flags = int.TryParse(_reg.Ler(Colmeia.Usuario, AjustesExtras.ChaveAderencia, "Flags")?.Dados, NumberStyles.Integer, CultureInfo.InvariantCulture, out var f) ? f : 510;
+                List<MudancaFeita> m = [GravarRegistro(item.Id, Colmeia.Usuario, AjustesExtras.ChaveAderencia, "Flags",
+                    ValorRegistro.DeTexto((flags & ~AjustesExtras.AtalhoAderencia).ToString(CultureInfo.InvariantCulture)))];
+                _aoVivo?.Atualizar(item.Id);
+                return m;
+            }
+
+            case "inicio-rapido":
+                return [GravarRegistro(item.Id, Colmeia.Maquina, AjustesExtras.ChaveInicioRapido, "HiberbootEnabled", ValorRegistro.DeDword(0))];
+            case "trim":
+                return [GravarRegistro(item.Id, Colmeia.Maquina, AjustesExtras.ChaveSistemaArquivos, "DisableDeleteNotification", ValorRegistro.DeDword(0))];
+            case "usb" when _energia is not null:
+            {
+                if (await _energia.LerAsync(AjustesExtras.SubUsb, AjustesExtras.OpcaoSuspensaoUsb, ct).ConfigureAwait(false) is not var (ac, dc)
+                    || !await _energia.GravarAsync(AjustesExtras.SubUsb, AjustesExtras.OpcaoSuspensaoUsb, 0, 0, ct).ConfigureAwait(false))
+                {
+                    return null;
+                }
+
+                return [new(item.Id, TipoMudanca.Energia, AjustesExtras.SubUsb + "|" + AjustesExtras.OpcaoSuspensaoUsb,
+                    $"{ac}|{dc}", "0|0", _relogio.Agora)];
+            }
+
             case var r when r.StartsWith("rede:", StringComparison.Ordinal):
             {
                 var chave = r["rede:".Length..];
@@ -1082,7 +1164,7 @@ public sealed class OtimizadorJogos
         }
 
         foreach (var id in resultados.Where(r => r.Resultado == ResultadoDesfazer.Voltou).Select(r => r.Mudanca.ItemId).Distinct(StringComparer.Ordinal)
-            .Where(id => id == "mouse" || id.StartsWith("rede:", StringComparison.Ordinal)))
+            .Where(id => id is "mouse" or "teclas" || id.StartsWith("rede:", StringComparison.Ordinal)))
         {
             _aoVivo?.Atualizar(id);
         }
@@ -1135,6 +1217,22 @@ public sealed class OtimizadorJogos
                 }
 
                 return Guid.TryParse(m.Antes, out var g) && await _planos.AtivarAsync(g, ct).ConfigureAwait(false)
+                    ? new(m, ResultadoDesfazer.Voltou, "Voltou como estava.")
+                    : new(m, ResultadoDesfazer.Falhou, "O Windows não deixou voltar este ajuste.");
+            }
+
+            case TipoMudanca.Energia when _energia is not null && m.Alvo.Split('|') is [var sub, var opc]:
+            {
+                var atual = await _energia.LerAsync(sub, opc, ct).ConfigureAwait(false);
+                if (atual is not var (ac, dc) || $"{ac}|{dc}" != m.Depois)
+                {
+                    return new(m, ResultadoDesfazer.MudouDepois, "Você mudou depois, então ficou como você deixou.");
+                }
+
+                return m.Antes?.Split('|') is [var a, var d]
+                    && int.TryParse(a, NumberStyles.Integer, CultureInfo.InvariantCulture, out var va)
+                    && int.TryParse(d, NumberStyles.Integer, CultureInfo.InvariantCulture, out var vd)
+                    && await _energia.GravarAsync(sub, opc, va, vd, ct).ConfigureAwait(false)
                     ? new(m, ResultadoDesfazer.Voltou, "Voltou como estava.")
                     : new(m, ResultadoDesfazer.Falhou, "O Windows não deixou voltar este ajuste.");
             }

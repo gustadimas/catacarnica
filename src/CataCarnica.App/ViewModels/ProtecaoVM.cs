@@ -705,6 +705,42 @@ public sealed partial class ProtecaoVM : PaginaVM
     [NotifyPropertyChangedFor(nameof(SemanalTexto))]
     public partial bool VerificarTodaSemana { get; set; }
 
+    /// <summary>"Mostrar a extensão dos arquivos" no Explorer (lido do Windows; a caixa é o próprio desfazer).</summary>
+    public bool MostrarExtensoes
+    {
+        get
+        {
+            try
+            {
+                return !S.Demo && CataCarnica.Windows.Sistema.ExtensoesArquivo.Mostrando();
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+            {
+                return false;
+            }
+        }
+
+        set
+        {
+            if (S.Demo || value == MostrarExtensoes)
+            {
+                return;
+            }
+
+            try
+            {
+                CataCarnica.Windows.Sistema.ExtensoesArquivo.Definir(value);
+                _ = S.RegistrarAsync(TipoRegistro.Acao, "Extensão dos arquivos", value ? "O Explorer passou a mostrar a extensão dos arquivos." : "O Explorer voltou a esconder a extensão dos arquivos.", "Concluída");
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+            {
+                Informar("O Windows não deixou mudar esta opção: " + ex.Message, MessageBoxImage.Warning);
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
     public string SemanalTexto => VerificarTodaSemana
         ? $"Quando o PC fica parado. Só avisa se achar algo. Próxima: {ProximaSemanal(S.Configuracoes.UltimaVerificacaoEm, DateTimeOffset.Now)}."
         : "Desligada. Só verifica quando você mandar.";

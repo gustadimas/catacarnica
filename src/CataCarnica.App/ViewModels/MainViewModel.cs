@@ -31,7 +31,7 @@ public sealed partial class MainViewModel : ObservableObject
         Registro = new RegistroVM(s);
         MaisFerramentas = new MaisFerramentasVM(s, this) { Separador = true };
         // "Problemas do Windows" e "Ajustes rápidos" foram para o pé de Otimizar PC (03/12).
-        Ferramentas = [Hardware, Registro, Configuracoes]; // Armazenamento, Sensores e Verificação avançada saíram (07/12); a temperatura está na Ficha do PC
+        Ferramentas = [Hardware, new ConsertarVM(s), new PontosVM(s), new DriversVM(s), Registro, Configuracoes]; // Armazenamento, Sensores e Verificação avançada saíram (07/12); a temperatura está na Ficha do PC
         Paginas = [Inicio, Protecao, Otimizar, OtimizarJogos, Espaco, MaisFerramentas]; // Desempenho saiu do app (pedido do Dev, 04/12)
         PaginaAtual = Inicio;
         Protecao.AplicarVigia();

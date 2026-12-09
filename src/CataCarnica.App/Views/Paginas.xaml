@@ -377,6 +377,13 @@
                 <TextBlock Style="{StaticResource Nota}" Text="O CataCarniça abre escondido perto do relógio quando o PC liga." />
               </StackPanel>
             </DockPanel>
+            <DockPanel Margin="0,10,0,0">
+              <CheckBox DockPanel.Dock="Left" IsChecked="{Binding MostrarExtensoes}" VerticalAlignment="Top" Margin="0,2,10,0" AutomationProperties.Name="Mostrar a extensão dos arquivos" />
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" Text="Mostrar a extensão dos arquivos" />
+                <TextBlock Style="{StaticResource Nota}" Text="No Explorer, &quot;foto.jpg.exe&quot; aparece inteiro em vez de só &quot;foto.jpg&quot;. É o truque mais comum para disfarçar vírus de arquivo comum." />
+              </StackPanel>
+            </DockPanel>
           </StackPanel>
         </Border>
 
@@ -1393,6 +1400,125 @@
                   </StackPanel>
                 </DockPanel>
               </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== CONSERTAR O WINDOWS (estados.md §9) ===================== -->
+  <DataTemplate DataType="{x:Type vm:ConsertarVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
+      <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Consertar o Windows" />
+        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12"
+                   Text="Escolha o problema. Cada conserto usa os comandos do próprio Windows, fica no Registro do app e não apaga nada seu." />
+        <ItemsControl ItemsSource="{Binding Consertos}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:ConsertoVM}">
+              <Border Style="{StaticResource Cartao}" Margin="0,0,0,10">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" VerticalAlignment="Top" Padding="16,6" MinWidth="110" Content="Consertar" IsEnabled="{Binding PodeRodar}"
+                          Command="{Binding DataContext.RodarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding C.Titulo}" />
+                    <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="{Binding C.Problema}" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Text="{Binding C.OQueFaz}" />
+                    <StackPanel Margin="0,8,0,0" Visibility="{Binding Rodando, Converter={StaticResource BoolVisivel}}">
+                      <TextBlock TextWrapping="Wrap" Text="{Binding Andamento}" />
+                      <ProgressBar Height="4" Margin="0,6,0,0" MaxWidth="360" HorizontalAlignment="Left" Width="360" IsIndeterminate="True"
+                                   Visibility="{Binding TemPorcentagem, Converter={StaticResource BoolInvisivel}}" />
+                      <ProgressBar Height="4" Margin="0,6,0,0" Width="360" HorizontalAlignment="Left" Maximum="100" Value="{Binding Porcentagem, Mode=OneWay}"
+                                   Visibility="{Binding TemPorcentagem, Converter={StaticResource BoolVisivel}}" />
+                    </StackPanel>
+                    <DockPanel Margin="0,8,0,0" Visibility="{Binding Resultado, Converter={StaticResource NaoNuloVisivel}}">
+                      <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{Binding TomResultado, Converter={StaticResource TomPincel}}" />
+                      <TextBlock TextWrapping="Wrap" Text="{Binding Resultado}" />
+                    </DockPanel>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== PONTOS DE RESTAURAÇÃO (estados.md §9) ===================== -->
+  <DataTemplate DataType="{x:Type vm:PontosVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
+      <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Pontos de restauração" />
+        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12"
+                   Text="Uma foto das configurações do Windows para voltar se algo der errado. Seus arquivos não entram nem saem." />
+        <WrapPanel Margin="0,0,0,8">
+          <Button Margin="0,0,10,8" Padding="18,7" FontWeight="SemiBold" Content="Criar um ponto agora" Command="{Binding CriarAgoraCommand}" IsEnabled="{Binding PodeCriar}"
+                  Background="{DynamicResource BotaoFundo}" BorderBrush="{DynamicResource BotaoFundo}" Foreground="{DynamicResource BotaoTexto}" />
+          <Button Margin="0,0,10,8" Padding="14,7" Content="Voltar a um ponto…" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaRestaurar}" />
+          <Button Margin="0,0,10,8" Padding="14,7" Content="Proteção do Sistema" Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaProtecao}" />
+        </WrapPanel>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" Text="{Binding Resultado}" Visibility="{Binding Resultado, Converter={StaticResource NaoNuloVisivel}}" />
+        <TextBlock Style="{StaticResource Nota}" Text="Lendo os pontos…" Visibility="{Binding Lendo, Converter={StaticResource BoolVisivel}}" />
+        <TextBlock Style="{StaticResource Nota}" Visibility="{Binding Vazio, Converter={StaticResource BoolVisivel}}"
+                   Text="Nenhum ponto guardado. Se a Proteção do Sistema estiver desligada no disco C, o Windows não cria pontos." />
+        <Border Style="{StaticResource Cartao}" Visibility="{Binding Vazio, Converter={StaticResource BoolInvisivel}}">
+          <ItemsControl ItemsSource="{Binding Pontos}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel Margin="0,4">
+                  <TextBlock DockPanel.Dock="Right" Opacity="0.75" Text="{Binding Criado, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" />
+                  <TextBlock TextWrapping="Wrap" Margin="0,0,16,0" Text="{Binding Descricao}" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+        <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0"
+                   Text="Para voltar a um ponto, o app abre a Restauração do Sistema do próprio Windows: você escolhe o ponto lá. O CataCarniça nunca restaura sozinho." />
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ===================== DRIVERS INSTALADOS (estados.md §9) ===================== -->
+  <DataTemplate DataType="{x:Type vm:DriversVM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
+      <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+        <TextBlock Style="{StaticResource TituloPagina}" Text="Drivers instalados" />
+        <TextBlock Style="{StaticResource Nota}" Margin="0,-6,0,12" TextWrapping="Wrap">
+          <Run Text="Os drivers de fabricantes que estão no PC (os genéricos da Microsoft ficam de fora). Versões novas: NVIDIA e chipset AMD aparecem em Otimizar PC; o resto, no " />
+          <Hyperlink Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaOpcionais}"><Run Text="Windows Update" /></Hyperlink><Run Text="." />
+        </TextBlock>
+        <TextBlock Style="{StaticResource Nota}" Text="Lendo os drivers… leva alguns segundos." Visibility="{Binding Lendo, Converter={StaticResource BoolVisivel}}" />
+        <TextBlock Style="{StaticResource Nota}" Text="{Binding Mensagem2}" Visibility="{Binding Mensagem2, Converter={StaticResource NaoNuloVisivel}}" />
+        <ItemsControl ItemsSource="{Binding Grupos}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Cartao}" Margin="0,0,0,10">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource TituloCartao}" Text="{Binding Titulo}" />
+                  <ItemsControl ItemsSource="{Binding Drivers}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid Margin="0,3">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="90" />
+                          </Grid.ColumnDefinitions>
+                          <StackPanel Margin="0,0,12,0">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding Nome}" />
+                            <TextBlock Style="{StaticResource Nota}" Margin="0" Text="{Binding Fabricante}" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Text="{Binding Versao}" />
+                          <TextBlock Grid.Column="2" Opacity="0.75" Text="{Binding Data, StringFormat='{}{0:dd/MM/yyyy}'}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
