@@ -68,8 +68,10 @@ public sealed partial class ConfiguracoesVM : PaginaVM
 
     public string PoliticaDados =>
         "Tudo fica neste PC, em " + S.Caminhos.Raiz + ". Não há telemetria nem servidor do app. " +
-        "Só três coisas passam pela internet: a consulta ao GitHub para saber se tem versão nova, o download da lista de vírus conhecidos " +
-        "e, para programas que o app não reconhece, a impressão digital (SHA-256) do arquivo, enviada ao VirusTotal. O arquivo em si nunca sai do PC.";
+        "O que passa pela internet: a consulta ao GitHub para saber se tem versão nova, o download da lista de vírus conhecidos " +
+        "e, para programas que o app não reconhece, a impressão digital (SHA-256) do arquivo, enviada ao VirusTotal. " +
+        "A medição de ping só manda pacotes de teste aos servidores dos jogos, e a busca por drivers opcionais é feita pelo próprio Windows Update. " +
+        "O arquivo em si nunca sai do PC.";
 
     public override async Task AoEntrarAsync()
     {
