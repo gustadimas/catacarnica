@@ -2,7 +2,7 @@
 
 # CataCarniça
 
-App para Windows, em português, que junta antivírus, otimização para jogos e limpeza de disco. Este repositório é o código, e é privado. Quem quer baixar o app usa o [repositório de versões](https://github.com/gustadimas/catacarnica-releases), que é público e só tem os instaladores.
+App para Windows, em português, que junta antivírus, otimização para jogos e limpeza de disco. Este repositório é o código, aberto sob a [licença MIT](LICENSE). Para baixar o app, use o [repositório de versões](https://github.com/gustadimas/catacarnica-releases), que tem os instaladores.
 
 ## O que tem no app
 
@@ -78,3 +78,7 @@ docs/                     estados das telas, mockup, pesquisa, status e testes l
 - [docs/POLITICA-DE-DADOS.md](docs/POLITICA-DE-DADOS.md): o que fica no PC e o que pode sair.
 - [docs/TESTES-LOCAIS.md](docs/TESTES-LOCAIS.md): roteiro de testes no Windows.
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): dependências e licenças.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE). As dependências e as licenças delas estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

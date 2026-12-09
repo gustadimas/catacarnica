@@ -48,7 +48,10 @@ public sealed class ColetorHardware : IColetorHardware
             var pre = cpu.Itens.Count > 1 ? $"Soquete {i++} · " : string.Empty;
             camposCpu.Add(Campo(pre + "Modelo", Prop(c, "Name")?.ToString()?.Trim(), "WMI Win32_Processor", cpu));
             camposCpu.Add(Campo(pre + "Núcleos / threads", $"{Prop(c, "NumberOfCores")} / {Prop(c, "NumberOfLogicalProcessors")}", "WMI Win32_Processor", cpu));
-            camposCpu.Add(Campo(pre + "Frequência máxima informada", Prop(c, "MaxClockSpeed") is uint mhz ? $"{mhz} MHz" : null, "WMI Win32_Processor (SMBIOS)", cpu));
+            // O Windows chama de MaxClockSpeed, mas nos processadores atuais é a frequência base: o turbo (e o PBO) passam dela.
+            camposCpu.Add(Campo(pre + "Frequência base (sem turbo)",
+                Prop(c, "MaxClockSpeed") is uint mhz ? (mhz / 1000.0).ToString("0.0#", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + " GHz" : null,
+                "WMI Win32_Processor (SMBIOS)", cpu));
             camposCpu.Add(Campo(pre + "Cache L2 / L3", $"{Prop(c, "L2CacheSize")} KiB / {Prop(c, "L3CacheSize")} KiB", "WMI Win32_Processor", cpu));
         }
 
