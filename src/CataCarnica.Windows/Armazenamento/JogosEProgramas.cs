@@ -24,11 +24,14 @@ public static class JogosEProgramas
         {
             var programas = ColetorProgramas.Instalados();
             var usos = UltimosUsos();
+            var steam = JogadasSteam();
             var saida = new List<ItemInstalado>();
             foreach (var j in jogos.Where(j => j.Pasta is { Length: > 3 }))
             {
                 var desinst = programas.FirstOrDefault(p => p.Pasta is { Length: > 3 } pp && Mesma(pp, j.Pasta!));
-                saida.Add(new ItemInstalado(j.Nome, NomeLoja(j.Loja), j.Pasta!, j.Exe, Uso(usos, j.Exe), desinst));
+                var daLoja = j.Loja == Loja.Steam && j.IdLoja is { } id && steam.TryGetValue(id, out var d) ? d : (DateTime?)null;
+                var uso = LeitoresLojas.UltimoUso(ExesDaPasta(j.Pasta!).Append(j.Exe is null ? string.Empty : Path.GetFileName(j.Exe)), usos, daLoja);
+                saida.Add(new ItemInstalado(j.Nome, NomeLoja(j.Loja), j.Pasta!, j.Exe, uso, desinst));
             }
 
             var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
@@ -59,6 +62,59 @@ public static class JogosEProgramas
 
     private static DateTime? Uso(Dictionary<string, DateTime> usos, string? exe) =>
         exe is not null && usos.TryGetValue(Path.GetFileName(exe).ToUpperInvariant(), out var d) ? d : null;
+
+    /// <summary>
+    /// Nomes dos .exe da pasta do jogo (até 5 níveis, no máximo 300): o jogo de verdade costuma estar fundo, como
+    /// ShooterGame\Binaries\Win64, e o detector nem sempre sabe qual é.
+    /// </summary>
+    private static IEnumerable<string> ExesDaPasta(string pasta)
+    {
+        try
+        {
+            var op = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 5, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
+            return [.. Directory.EnumerateFiles(pasta, "*.exe", op).Take(300).Select(Path.GetFileName).OfType<string>()];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>"LastPlayed" de todas as contas do Steam neste PC (userdata\*\config\localconfig.vdf).</summary>
+    private static Dictionary<string, DateTime> JogadasSteam()
+    {
+        var r = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+            if (k?.GetValue("SteamPath") is not string raiz || !Directory.Exists(Path.Combine(raiz, "userdata")))
+            {
+                return r;
+            }
+
+            foreach (var conta in Directory.EnumerateDirectories(Path.Combine(raiz.Replace('/', '\\'), "userdata")))
+            {
+                var arq = Path.Combine(conta, "config", "localconfig.vdf");
+                if (!File.Exists(arq))
+                {
+                    continue;
+                }
+
+                foreach (var (id, d) in LeitoresLojas.UltimasJogadasSteam(File.ReadAllText(arq)))
+                {
+                    if (!r.TryGetValue(id, out var antes) || d > antes)
+                    {
+                        r[id] = d;
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+        }
+
+        return r;
+    }
 
     /// <summary>O Windows grava C:\Windows\Prefetch\PROGRAMA.EXE-XXXX.pf cada vez que um programa abre.</summary>
     private static Dictionary<string, DateTime> UltimosUsos()

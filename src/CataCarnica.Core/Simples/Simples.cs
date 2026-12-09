@@ -116,19 +116,34 @@ public static class ExplicacaoVerificacao
         }
     }
 
+    /// <summary>SHA-256 do arquivo de teste EICAR (os 68 bytes oficiais, sem espaço no fim).</summary>
+    public const string Sha256Eicar = "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f";
+
+    /// <summary>
+    /// É o arquivo de teste EICAR? Pela regra própria ou pelo hash (o EICAR também está nas listas públicas de vírus, e o
+    /// hash era conferido antes, então aparecia como "idêntico a um vírus" — feedback de 09/12).
+    /// </summary>
+    public static bool EhTesteEicar(ResultadoItem r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        return r.Assinatura?.Contains("EICAR", StringComparison.Ordinal) == true
+            || string.Equals(r.Sha256, Sha256Eicar, StringComparison.OrdinalIgnoreCase)
+            || (r.PorMotor ?? []).Any(a => a.Veredito == VereditoMotor.Detectado && a.Motivos.Any(m => m.Contains("CC.Teste.EICAR", StringComparison.Ordinal)));
+    }
+
     public static string Explicar(ResultadoItem r, IReadOnlyDictionary<string, string>? familiasDeRegras = null)
     {
         ArgumentNullException.ThrowIfNull(r);
+        if (EhTesteEicar(r))
+        {
+            return "É o arquivo de teste EICAR, que todo antivírus trata como vírus conhecido. Ele não faz mal: serve só para testar se a proteção funciona.";
+        }
+
         var achados = r.PorMotor ?? [];
         var hash = achados.FirstOrDefault(a => a.Motor == "Hash conhecido" && a.Veredito == VereditoMotor.Detectado);
         if (hash is not null)
         {
             return "Este arquivo é idêntico a um vírus de uma lista pública de vírus conhecidos.";
-        }
-
-        if (r.Assinatura?.Contains("EICAR", StringComparison.Ordinal) == true)
-        {
-            return "É o arquivo de teste de antivírus EICAR. Ele não faz mal, só serve para testar se a verificação funciona.";
         }
 
         if (achados.Any(a => a.Motor == "AMSI" && a.Veredito == VereditoMotor.Detectado))

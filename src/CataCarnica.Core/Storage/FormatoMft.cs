@@ -129,13 +129,35 @@ public static class FormatoMft
                 {
                     if (BinaryPrimitives.ReadInt64LittleEndian(a[0x10..]) == 0)
                     {
-                        reg.Tamanho = BinaryPrimitives.ReadInt64LittleEndian(a[0x28..]);
+                        reg.Tamanho = TamanhoNoDisco(a);
                     }
                 }
             }
 
             off += tam;
         }
+    }
+
+    /// <summary>
+    /// Espaço que o $DATA não residente ocupa no disco. Arquivo comprimido ou esparso (pastas comprimidas do Windows,
+    /// CompactOS, jogos com compressão do Windows, discos virtuais) guarda o espaço reservado em 0x28 e o que ocupa de
+    /// fato em 0x40; usar 0x28 nesses arquivos fazia a soma das categorias passar do espaço usado do disco.
+    /// </summary>
+    internal static long TamanhoNoDisco(ReadOnlySpan<byte> a)
+    {
+        var alocado = BinaryPrimitives.ReadInt64LittleEndian(a[0x28..]);
+        var bandeiras = BinaryPrimitives.ReadUInt16LittleEndian(a[0x0C..]);
+        var inicioRuns = BinaryPrimitives.ReadUInt16LittleEndian(a[0x20..]);
+        if ((bandeiras & 0x8001) != 0 && inicioRuns >= 0x48 && a.Length >= 0x48)
+        {
+            var real = BinaryPrimitives.ReadInt64LittleEndian(a[0x40..]);
+            if (real >= 0 && real <= alocado)
+            {
+                return real;
+            }
+        }
+
+        return alocado;
     }
 
     /// <summary>Trechos do $DATA do registro 0 (onde a MFT está no disco).</summary>

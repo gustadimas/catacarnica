@@ -315,15 +315,22 @@ public sealed partial class EspacoVM : PaginaVM
             {
                 Aviso = cheio ? $"O disco {letra.TrimEnd(':')} está quase cheio: sobram {Formatos.Bytes(livre)} de {Formatos.Bytes(cap)}." : null,
             };
-            if (a?.PorDisco.TryGetValue(letra.ToUpperInvariant(), out var cat) == true && cap > 0)
+            if (a?.PorDisco.TryGetValue(letra.ToUpperInvariant(), out var lido) == true && cap > 0)
             {
-                // "Outros" absorve o que o sistema de arquivos usa e não aparece como arquivo (MFT, metadados).
-                var somado = cat.Sum();
-                var outros = Math.Max(cat[(int)CategoriaDisco.Outros], usado - somado + cat[(int)CategoriaDisco.Outros]);
-                vm.Fatias = [.. OrdemBarra.Select(c => new Fatia((double)(c == CategoriaDisco.Outros ? outros : cat[(int)c]) / cap, Pincel(c)))];
+                // "Outros" absorve o que o sistema de arquivos usa e não aparece como arquivo (MFT, metadados); nada passa do usado.
+                var (cat, excesso) = AgregadorEspaco.AjustarAoUsado(lido, usado);
+                if (excesso > 1L << 30)
+                {
+                    RegistroApp.Aviso($"Espaço em disco: a soma lida em {letra} passou do usado em {Formatos.Bytes(excesso)} (usado {Formatos.Bytes(usado)}) · "
+                        + string.Join(", ", OrdemBarra.Select(c => $"{NomeCategoria(c)} {Formatos.Bytes(lido[(int)c])}"))
+                        + " · pastas maiores: " + string.Join(", ", a.PrimeirosNiveis.Where(p => p.Key.StartsWith(letra, StringComparison.OrdinalIgnoreCase))
+                            .OrderByDescending(p => p.Value).Take(5).Select(p => $"{p.Key} {Formatos.Bytes(p.Value)}")));
+                }
+
+                vm.Fatias = [.. OrdemBarra.Select(c => new Fatia((double)cat[(int)c] / cap, Pincel(c)))];
                 foreach (var c in OrdemBarra)
                 {
-                    var b = c == CategoriaDisco.Outros ? outros : cat[(int)c];
+                    var b = cat[(int)c];
                     if (b >= 100L << 20)
                     {
                         vm.Legenda.Add(new LegendaVM(NomeCategoria(c), Formatos.Bytes(b), Pincel(c)));

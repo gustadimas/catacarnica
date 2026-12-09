@@ -150,6 +150,11 @@ Abra `out\CataCarnica\CataCarnica.exe` **sem** "Executar como administrador".
 | L107 | Teclas, USB, início rápido, TRIM | Otimizar PC: aplicar os quatro itens novos; depois "Desfazer tudo" | Shift 5 vezes não abre mais o aviso (na hora); powercfg mostra a suspensão de USB em 0; "Desfazer tudo" volta os quatro |
 | L108 | Extensão dos arquivos | Proteção: marcar "Mostrar a extensão dos arquivos" | O Explorer passa a mostrar ".exe", ".pdf" etc. sem reabrir; desmarcar volta |
 | L109 | Pontos e drivers | Mais ferramentas › Pontos de restauração: "Criar um ponto agora" duas vezes; Drivers instalados | O primeiro cria (ou diz quando foi o último do dia); o segundo explica o limite de um por dia; "Voltar a um ponto…" abre a Restauração do Sistema; a lista de drivers bate com o Gerenciador de Dispositivos |
+| L110 | Botão direito | Clique direito num arquivo, numa pasta e num disco › "Verificar com o CataCarniça" (Windows 11: "Mostrar mais opções"); com o app fechado e com ele aberto | Sem a pergunta do Windows; o app abre na Proteção e verifica só o escolhido; vários arquivos escolhidos viram uma verificação; uma janela preta pisca rápido |
+| L111 | Último uso dos jogos | Espaço em disco › Jogos e programas, com jogos do Steam e o Valorant | Data do último uso nos jogos que você abriu (antes: "desconhecido") |
+| L112 | "Outros" do disco | Espaço em disco › Analisar num disco com jogos | A soma das categorias não passa do usado; se o Registro do app tiver "passou do usado", mandar essa linha |
+| L113 | Pôr de lado sozinho | Proteção ligada: baixar o EICAR (eicar.org) pelo navegador | Balão "Vírus posto de lado: …", o arquivo some de Downloads, aparece em Arquivos postos de lado como "Vírus conhecido (arquivo de teste)" e Devolver traz de volta |
+| L114 | Pôr de lado sozinho desligado | Desmarcar a opção e baixar o EICAR de novo | Só o aviso "Vírus no download: …" (faixa com o mesmo título); nada sai do lugar até o clique |
 | L81 | Registro do app | Mais ferramentas → Registro do app → Só erros → Copiar registro | Linhas de tudo o que foi feito, sem o seu nome de usuário; texto copiado com cabeçalho de versão; Abrir pasta abre %LocalAppData%\CataCarnica\logs |
 
 ## 3. O que mandar de volta

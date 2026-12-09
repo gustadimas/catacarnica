@@ -13,7 +13,8 @@ public sealed record AlertaTempoReal(TipoAlerta Tipo, string Titulo, string Text
 
 /// <summary>
 /// Proteção em tempo real dos programas: a cada 3 segundos vê quem abriu (e analisa o .exe uma vez), a cada 30 segundos
-/// confere as conexões com a lista de servidores de vírus. Só avisa; nunca fecha nada sozinho (decisão do Dev).
+/// confere as conexões com a lista de servidores de vírus. Ela só avisa; quem fecha e põe de lado vírus conhecido é a tela
+/// de Proteção, se "Pôr de lado sozinho" estiver ligado (pedido do Dev, 09/12). Conexão suspeita sozinha nunca fecha nada.
 /// Os downloads são vigiados à parte (MonitorPastas).
 /// </summary>
 public sealed class VigiaTempoReal : IDisposable

@@ -73,4 +73,55 @@ public sealed class BibliotecaJogosTests
         var j = MesclaJogos.Juntar([a, b]);
         Assert.Equal("VALORANT", Assert.Single(j).Nome);
     }
+
+    [Fact]
+    public void Le_a_ultima_jogada_do_Steam_so_dentro_de_apps()
+    {
+        const string vdf = """
+            "UserLocalConfigStore"
+            {
+              "Software"
+              {
+                "Valve"
+                {
+                  "Steam"
+                  {
+                    "apps"
+                    {
+                      "730"
+                      {
+                        "LastPlayed"    "1733700000"
+                        "Playtime"      "1234"
+                      }
+                      "570"
+                      {
+                        "cloud" { "last_sync_state" "synchronized" }
+                        "LastPlayed"    "1700000000"
+                      }
+                      "999" { "LastPlayed" "0" }
+                    }
+                  }
+                }
+              }
+              "friends" { "LastPlayed" "1733700000" }
+            }
+            """;
+        var r = LeitoresLojas.UltimasJogadasSteam(vdf);
+        Assert.Equal(2, r.Count);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1733700000).UtcDateTime, r["730"]);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1700000000).UtcDateTime, r["570"]);
+    }
+
+    [Fact]
+    public void Ultimo_uso_pega_o_mais_recente_entre_os_exe_e_a_loja()
+    {
+        var pf = new Dictionary<string, DateTime>
+        {
+            ["VALORANT-WIN64-SHIPPING.EXE"] = new(2026, 12, 8, 0, 0, 0, DateTimeKind.Utc),
+            ["RIOTCLIENTSERVICES.EXE"] = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc),
+        };
+        Assert.Equal(new DateTime(2026, 12, 8, 0, 0, 0, DateTimeKind.Utc), LeitoresLojas.UltimoUso(["VALORANT.exe", "VALORANT-Win64-Shipping.exe"], pf, null));
+        Assert.Equal(new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc), LeitoresLojas.UltimoUso(["x.exe"], pf, new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc)));
+        Assert.Null(LeitoresLojas.UltimoUso(["x.exe", string.Empty], pf, null));
+    }
 }

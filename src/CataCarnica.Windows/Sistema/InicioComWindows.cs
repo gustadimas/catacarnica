@@ -140,10 +140,11 @@ public static class InicioComWindows
 
     public static void CriarAtalhoAreaDeTrabalho(string exe) => CriarAtalho(exe, AtalhoAreaDeTrabalho);
 
-    /// <summary>Desinstalar: tira as duas tarefas, a chave Run e os dois atalhos.</summary>
+    /// <summary>Desinstalar: tira as duas tarefas, a chave Run, os dois atalhos e o item do botão direito.</summary>
     public static void RemoverTudo()
     {
         Run(false, string.Empty);
+        MenuVerificar.Remover();
         try
         {
             Remover(TarefaInicio);

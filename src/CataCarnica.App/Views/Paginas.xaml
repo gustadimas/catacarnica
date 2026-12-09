@@ -363,6 +363,13 @@
                 <TextBlock Style="{StaticResource Nota}" Text="{Binding TempoRealTexto}" />
               </StackPanel>
             </DockPanel>
+            <DockPanel Margin="0,10,0,0" IsEnabled="{Binding TempoReal}">
+              <CheckBox DockPanel.Dock="Left" IsChecked="{Binding PorDeLadoSozinho}" VerticalAlignment="Top" Margin="0,2,10,0" AutomationProperties.Name="Pôr de lado sozinho o que for vírus conhecido" />
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" Text="Pôr de lado sozinho o que for vírus conhecido" />
+                <TextBlock Style="{StaticResource Nota}" Text="Download ou programa que esteja na lista de vírus sai do lugar na hora; se estiver aberto, é fechado antes. O que só parece suspeito continua esperando você decidir. Dá para devolver em Arquivos postos de lado." />
+              </StackPanel>
+            </DockPanel>
             <DockPanel Margin="0,10,0,0">
               <CheckBox DockPanel.Dock="Left" IsChecked="{Binding VerificarTodaSemana}" VerticalAlignment="Top" Margin="0,2,10,0" AutomationProperties.Name="Verificar sozinho toda semana" />
               <StackPanel>

@@ -103,11 +103,23 @@ public partial class App : Application
         var janela = new MainWindow { DataContext = main };
         MainWindow = janela;
         main.IniciarBandeja(janela);
-        _instancia.AoPedirParaMostrar(main.MostrarJanela);
+        _instancia.AoPedirParaMostrar(() =>
+        {
+            main.MostrarJanela();
+            _ = main.VerificarPedidosAsync();
+        });
         if (!escondido)
         {
             janela.Show();
         }
+
+        if (!demo && Environment.ProcessPath is { } exeMenu && CataCarnica.Windows.Sistema.AbridorWindows.EhAdministrador())
+        {
+            // O item do botão direito abre o app pela tarefa agendada, que só existe como administrador.
+            CataCarnica.Windows.Sistema.MenuVerificar.Aplicar(exeMenu);
+        }
+
+        _ = main.VerificarPedidosAsync();
 
         _ = main.ProcurarAtualizacaoAsync();
         if (e.Args.Any(a => string.Equals(a, ProtecaoVM.ArgumentoVerificarPc, StringComparison.OrdinalIgnoreCase)))

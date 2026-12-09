@@ -338,6 +338,35 @@ public sealed record GrupoRepetido(long Tamanho, IReadOnlyList<ArquivoCandidato>
 /// <summary>Junta o que foi lido de todos os discos.</summary>
 public sealed class AgregadorEspaco
 {
+    /// <summary>
+    /// Ajusta as categorias de um disco ao espaço usado que o Windows informa. Se a soma ficar abaixo do usado, a sobra
+    /// vai para "Outros" (MFT, metadados). Se passar (arquivo contado em dobro, leitura errada), "Outros" encolhe primeiro
+    /// e, se ainda sobrar, as outras categorias são reduzidas na mesma proporção: a barra nunca mostra mais que o usado.
+    /// </summary>
+    /// <returns>As categorias ajustadas e quanto passava do usado (0 se não passava).</returns>
+    public static (long[] Categorias, long Excesso) AjustarAoUsado(long[] categorias, long usado)
+    {
+        var c = (long[])categorias.Clone();
+        var o = (int)CategoriaDisco.Outros;
+        usado = Math.Max(0, usado);
+        var semOutros = c.Sum() - c[o];
+        var excesso = Math.Max(0, c.Sum() - usado);
+        if (semOutros <= usado)
+        {
+            c[o] = usado - semOutros;
+            return (c, excesso);
+        }
+
+        c[o] = 0;
+        var fator = (double)usado / semOutros;
+        for (var i = 0; i < c.Length; i++)
+        {
+            c[i] = (long)(c[i] * fator);
+        }
+
+        return (c, excesso);
+    }
+
     public const long MinimoRepetido = 1L << 20;
     public const long MinimoEsquecido = 500L << 20;
     public const int DiasEsquecido = 180;

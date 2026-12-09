@@ -86,6 +86,12 @@ public sealed record AchadoPrograma(
     public bool NomeDoWindows { get; init; }
 
     public string? VirusTotal { get; init; }
+
+    /// <summary>
+    /// O próprio arquivo é vírus conhecido (hash da lista ou regra de detecção). Só nesse caso a proteção fecha e põe de
+    /// lado sozinha (pedido do Dev, 09/12); certificado abusado ou conexão suspeita continuam só avisando.
+    /// </summary>
+    public bool VirusConhecido { get; init; }
 }
 
 /// <summary>Pastas do Windows desta conta, injetadas para os testes rodarem fora do Windows.</summary>
@@ -540,6 +546,7 @@ public sealed class AnalisadorProgramas(AmbientePastas pastas, ListaServidores s
             {
                 Pids = [.. g.Select(p => p.Pid)],
                 NomeDoWindows = NomesDoWindows.EhNomeDoWindows(CaminhoWin.Arquivo(caminho)),
+                VirusConhecido = a?.Estado == EstadoItem.DeteccaoLocal,
             });
         }
 

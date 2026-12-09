@@ -22,6 +22,12 @@ public sealed record Configuracoes
     /// <summary>"Vigiar novos downloads" vem ligado (decisão do Dev, DESIGN.md 2026-11-27); só funciona com o app aberto.</summary>
     public bool VigiarDownloads { get; set; } = true;
 
+    /// <summary>
+    /// Vírus conhecido (download novo ou programa que abriu) é posto de lado sozinho e, se estiver aberto, fechado antes.
+    /// Dá para devolver em "Arquivos postos de lado" (pedido do Dev, 09/12). Suspeitos continuam só avisando.
+    /// </summary>
+    public bool PorDeLadoSozinho { get; set; } = true;
+
     public DateTimeOffset? UltimaVerificacaoEm { get; init; }
 
     public int UltimaVerificacaoArquivos { get; init; }

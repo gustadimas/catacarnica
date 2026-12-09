@@ -128,7 +128,8 @@ public static class DetectorJogos
                 var pasta = Path.Combine(apps, "common", dir);
                 if (Directory.Exists(pasta))
                 {
-                    yield return new JogoInstalado(nome, Loja.Steam, ExeDaPasta(pasta, nome), pasta);
+                    var id = Path.GetFileNameWithoutExtension(acf)["appmanifest_".Length..];
+                    yield return new JogoInstalado(nome, Loja.Steam, ExeDaPasta(pasta, nome), pasta) { IdLoja = id };
                 }
             }
         }

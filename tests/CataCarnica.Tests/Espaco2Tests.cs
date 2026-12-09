@@ -216,4 +216,28 @@ public sealed class PastasMaioresTests
         var p = a.PastasMaiores(10);
         Assert.Equal([(@"C:\Users\Dev\Videos", 500L), (@"E:\Filmes", 400L), (@"C:\Users\Dev\Downloads", 300L)], p);
     }
+
+    [Fact]
+    public void Ajustar_ao_usado_completa_outros_e_nunca_passa_do_usado()
+    {
+        const long G = 1L << 30;
+        // Jogos, Programas, SeusArquivos, Sistema, Temporarios, Lixeira, Outros
+        var (c, ex) = AgregadorEspaco.AjustarAoUsado([10 * G, 0, 0, 0, 0, 0, 2 * G], 15 * G);
+        Assert.Equal(0, ex);
+        Assert.Equal(5 * G, c[(int)CategoriaDisco.Outros]);
+
+        // Caso do disco F: de um amigo: Jogos 1,29 TiB + Outros 1,74 TiB com 1,57 TiB usados.
+        const long T = 1L << 40;
+        (c, ex) = AgregadorEspaco.AjustarAoUsado([(long)(1.29 * T), 0, 0, 0, 0, 0, (long)(1.74 * T)], (long)(1.57 * T));
+        Assert.True(ex > 0);
+        Assert.Equal((long)(1.29 * T), c[(int)CategoriaDisco.Jogos]);
+        Assert.Equal((long)(1.57 * T) - (long)(1.29 * T), c[(int)CategoriaDisco.Outros]);
+        Assert.Equal((long)(1.57 * T), c.Sum());
+
+        // Só as categorias já passam do usado: Outros zera e o resto encolhe junto.
+        (c, _) = AgregadorEspaco.AjustarAoUsado([8 * G, 4 * G, 0, 0, 0, 0, G], 6 * G);
+        Assert.Equal(0, c[(int)CategoriaDisco.Outros]);
+        Assert.Equal(4 * G, c[(int)CategoriaDisco.Jogos]);
+        Assert.Equal(2 * G, c[(int)CategoriaDisco.Programas]);
+    }
 }

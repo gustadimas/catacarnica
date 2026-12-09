@@ -35,7 +35,8 @@ public sealed partial class AchadoProtecaoVM : ObservableObject
     {
         Resultado = r;
         Tipo = TipoAlvo.Arquivo;
-        Gravidade = gravidade ?? (r.Estado == EstadoItem.DeteccaoLocal ? GravidadeAchado.Virus : GravidadeAchado.Suspeito);
+        EhTeste = ExplicacaoVerificacao.EhTesteEicar(r);
+        Gravidade = gravidade ?? (r.Estado == EstadoItem.DeteccaoLocal || EhTeste ? GravidadeAchado.Virus : GravidadeAchado.Suspeito);
         Nome = Path.GetFileName(r.Caminho);
         Caminho = r.Caminho;
         Onde = AmbientePastas.DoSistema().Onde(r.Caminho);
@@ -86,9 +87,12 @@ public sealed partial class AchadoProtecaoVM : ObservableObject
 
     public bool EhSuspeito => Gravidade == GravidadeAchado.Suspeito;
 
+    /// <summary>Arquivo de teste EICAR: vírus conhecido para o antivírus, mas inofensivo.</summary>
+    public bool EhTeste { get; }
+
     public string Etiqueta => Gravidade switch
     {
-        GravidadeAchado.Virus => "Vírus conhecido",
+        GravidadeAchado.Virus => EhTeste ? "Vírus conhecido (arquivo de teste)" : "Vírus conhecido",
         GravidadeAchado.Indesejado => "Programa indesejado",
         _ => "Parece suspeito",
     };
@@ -280,6 +284,7 @@ public sealed partial class ProtecaoVM : PaginaVM
         _relogioSemanal.Tick += async (_, _) => await TickSemanalAsync();
         _carregando = true;
         TempoReal = s.Configuracoes.VigiarDownloads;
+        PorDeLadoSozinho = s.Configuracoes.PorDeLadoSozinho;
         IniciarComWindows = s.Configuracoes.IniciarComWindows;
         VerificarTodaSemana = s.Configuracoes.VerificarTodaSemana;
         _carregando = false;
@@ -468,6 +473,21 @@ public sealed partial class ProtecaoVM : PaginaVM
         await S.SalvarConfiguracoesAsync(S.Configuracoes with { VigiarDownloads = value });
         AplicarVigia();
         _main.AtualizarBandeja();
+    }
+
+    /// <summary>Vírus conhecido sai do lugar sem esperar clique (pedido do Dev, 09/12). Guardado em PorDeLadoSozinho.</summary>
+    [ObservableProperty]
+    public partial bool PorDeLadoSozinho { get; set; }
+
+    async partial void OnPorDeLadoSozinhoChanged(bool value)
+    {
+        if (_carregando)
+        {
+            return;
+        }
+
+        RegistroApp.Info($"Proteção: pôr de lado sozinho {(value ? "ligado" : "desligado")}");
+        await S.SalvarConfiguracoesAsync(S.Configuracoes with { PorDeLadoSozinho = value });
     }
 
     [ObservableProperty]
@@ -862,6 +882,24 @@ public sealed partial class ProtecaoVM : PaginaVM
 
     [ObservableProperty]
     public partial string? EtapaTexto { get; set; }
+
+    /// <summary>Arquivos, pastas ou discos escolhidos no botão direito. Com uma verificação rodando, entra na fila dela.</summary>
+    public async Task VerificarPedidosAsync(IReadOnlyList<string> caminhos)
+    {
+        RegistroApp.Info($"Botão direito: verificar {caminhos.Count} item(ns) · {string.Join(" | ", caminhos.Take(5))}");
+        var nome = caminhos.Count == 1
+            ? (Path.GetFileName(caminhos[0]) is { Length: > 0 } n ? n : caminhos[0])
+            : $"{caminhos.Count} itens escolhidos";
+        _main.IrPara(this);
+        if (Fase == FaseProtecao.Verificando)
+        {
+            _etapas.Enqueue(new Etapa(nome, caminhos));
+            _etapasTotal++;
+            return;
+        }
+
+        await VerificarAsync(caminhos, nome, comProgramas: false);
+    }
 
     private async Task VerificarAsync(IReadOnlyList<string> raizes, string nomeEscopo, bool comProgramas, bool automatica = false)
     {
@@ -1691,10 +1729,17 @@ public sealed partial class ProtecaoVM : PaginaVM
     [RelayCommand]
     private async Task FecharEPorDeLado(AchadoProtecaoVM? a) => await FecharAsync(a, porDeLado: true);
 
-    private async Task FecharAsync(AchadoProtecaoVM? a, bool porDeLado)
+    private async Task FecharAsync(AchadoProtecaoVM? a, bool porDeLado, bool sozinho = false)
     {
         if (a?.Programa is not { } p || p.Caminho is not { } caminho || a.Ocupado)
         {
+            return;
+        }
+
+        if (a.Programa.NomeDoWindows && sozinho)
+        {
+            a.Aviso = "Tem nome de programa do Windows: só fecho com o seu clique.";
+            a.AvisoErro = true;
             return;
         }
 
@@ -2016,9 +2061,67 @@ public sealed partial class ProtecaoVM : PaginaVM
 
         disp.InvokeAsync(async () =>
         {
-            _main.Alertar(alerta.Titulo, alerta.Texto, () => MostrarAchado(new AchadoProtecaoVM(alerta.Achado), "A proteção em tempo real encontrou isto agora."));
+            var a = new AchadoProtecaoVM(alerta.Achado);
             await S.RegistrarAsync(TipoRegistro.Varredura, "Proteção em tempo real", alerta.Titulo, alerta.Achado.Gravidade.ToString());
+
+            // Vírus conhecido que abriu: fecha e põe de lado sozinho (pedido do Dev, 09/12). Conexão suspeita só avisa.
+            if (alerta.Tipo == TipoAlerta.ProgramaAberto && alerta.Achado.VirusConhecido && S.Configuracoes.PorDeLadoSozinho && !S.Demo)
+            {
+                await FecharAsync(a, porDeLado: true, sozinho: true);
+                if (a.Aviso is null)
+                {
+                    RegistroApp.Info($"Proteção: vírus conhecido aberto, fechado e posto de lado sozinho · {a.Caminho}");
+                    AvisarPostoDeLado(a.Nome, "Era um vírus conhecido e estava aberto. O CataCarniça fechou o programa e tirou o arquivo de onde estava.", false);
+                    return;
+                }
+
+                RegistroApp.Aviso($"Proteção: não deu para fechar e pôr de lado sozinho · {a.Caminho} · {a.Aviso}");
+            }
+
+            _main.Alertar(alerta.Titulo, alerta.Texto, () => MostrarAchado(a, "A proteção em tempo real encontrou isto agora."));
         });
+    }
+
+    /// <summary>Balão, faixa e registro de algo que a proteção pôs de lado sozinha; o clique abre "Arquivos postos de lado".</summary>
+    private void AvisarPostoDeLado(string nome, string texto, bool teste)
+    {
+        AtualizarPostosDeLado();
+        _main.Alertar($"Vírus posto de lado: {nome}", texto + " Se precisar dele, clique e use Devolver.", () =>
+        {
+            AbrirPostosDeLado();
+            _main.IrPara(this);
+        });
+        _main.AvisoTom = teste ? Tom.Atencao : Tom.Ruim;
+        _main.AvisoDestino = null;
+        _main.AvisoGlobal = $"Vírus posto de lado: {nome}";
+    }
+
+    /// <summary>
+    /// Põe de lado sem ninguém clicar. O navegador pode ainda estar terminando de gravar ou o antivírus do Windows lendo o
+    /// arquivo, então tenta algumas vezes enquanto ele estiver em uso.
+    /// </summary>
+    private async Task<string?> PorDeLadoSozinhoAsync(string caminho, string? sha, string motivo)
+    {
+        for (var i = 0; ; i++)
+        {
+            if (!File.Exists(caminho))
+            {
+                return "O arquivo já não estava lá.";
+            }
+
+            var r = await Task.Run(() => S.Quarentena.Mover(caminho, sha ?? string.Empty, MotorProprio.NomeMotor, motivo));
+            if (r.Sucesso)
+            {
+                return null;
+            }
+
+            if (i >= 4 || !r.Mensagem.Contains("em uso", StringComparison.Ordinal))
+            {
+                return r.Mensagem;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
     }
 
     /// <summary>Abre a Proteção já no item (clique no aviso perto do relógio).</summary>
@@ -2065,12 +2168,30 @@ public sealed partial class ProtecaoVM : PaginaVM
         {
             var a = new AchadoProtecaoVM(r, ExplicacaoVerificacao.Explicar(r, FamiliasDasRegras));
             var nome = Path.GetFileName(caminho);
-            _main.Alertar(r.Estado == EstadoItem.DeteccaoLocal ? $"Vírus no download: {nome}" : $"Download suspeito: {nome}", a.Frase + " Clique para ver.",
-                () => MostrarAchado(a, "A proteção em tempo real encontrou este download."));
+            await S.RegistrarAsync(TipoRegistro.Varredura, "Proteção em tempo real", $"{nome}: {a.Etiqueta}", r.Estado.ToString());
+
+            // Vírus conhecido no download: põe de lado sozinho (pedido do Dev, 09/12). Suspeito continua só avisando.
+            if (a.EhVirus && S.Configuracoes.PorDeLadoSozinho && !S.Demo)
+            {
+                var erro = await PorDeLadoSozinhoAsync(caminho, r.Sha256, a.Etiqueta + ": " + a.Frase);
+                if (erro is null)
+                {
+                    RegistroApp.Info($"Proteção: download posto de lado sozinho · {caminho} · {a.Etiqueta}");
+                    await S.RegistrarAsync(TipoRegistro.Varredura, "Posto de lado sozinho", nome, "Concluída", new() { ["sha256"] = r.Sha256 ?? string.Empty });
+                    AvisarPostoDeLado(nome, a.EhTeste
+                        ? "Era o arquivo de teste EICAR: a proteção funcionou. Ele foi tirado da pasta de downloads."
+                        : "Era um vírus conhecido. O CataCarniça tirou o arquivo da pasta de downloads antes que ele abrisse.", a.EhTeste);
+                    return;
+                }
+
+                RegistroApp.Aviso($"Proteção: não deu para pôr de lado sozinho · {caminho} · {erro}");
+            }
+
+            var titulo = a.EhVirus ? $"Vírus no download: {nome}" : $"Download suspeito: {nome}";
+            _main.Alertar(titulo, a.Frase + " Clique para ver.", () => MostrarAchado(a, "A proteção em tempo real encontrou este download."));
             _main.AvisoTom = Tom.Ruim;
             _main.AvisoDestino = null;
-            _main.AvisoGlobal = $"Download suspeito: {nome}";
-            await S.RegistrarAsync(TipoRegistro.Varredura, "Proteção em tempo real", $"{nome}: {ExplicacaoVerificacao.Etiqueta(r.Estado)}", r.Estado.ToString());
+            _main.AvisoGlobal = titulo;
         });
     }
 }

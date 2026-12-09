@@ -24,6 +24,9 @@ public sealed record JogoInstalado(string Nome, Loja Loja, string? Exe, string? 
 
     public string? NomeExe => Exe is null ? null : CaminhoWin.Arquivo(Exe);
 
+    /// <summary>Número do jogo na loja (Steam: appid), quando a loja diz. Usado para ler a última vez que foi jogado.</summary>
+    public string? IdLoja { get; init; }
+
     public static string RotuloLoja(Loja l) => l switch
     {
         Loja.BattleNet => "Battle.net",
@@ -96,6 +99,100 @@ public static partial class LeitoresLojas
         }
 
         return nome is { Length: > 0 } && pasta is { Length: > 0 } ? (nome, pasta) : null;
+    }
+
+    /// <summary>
+    /// Última vez que cada jogo foi aberto pelo Steam, do localconfig.vdf da conta ("apps" › "&lt;appid&gt;" › "LastPlayed",
+    /// em segundos desde 1970). O Prefetch do Windows não serve para todos: fica vazio com o SysMain desligado e só pega
+    /// o .exe exato (feedback de 09/12: "último uso desconhecido" nos jogos do Steam).
+    /// </summary>
+    public static Dictionary<string, DateTime> UltimasJogadasSteam(string localconfig)
+    {
+        ArgumentNullException.ThrowIfNull(localconfig);
+        var r = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        var pilha = new List<string>();
+        string? chave = null;
+        var i = 0;
+        while (i < localconfig.Length)
+        {
+            var c = localconfig[i];
+            if (c == '"')
+            {
+                var fim = i + 1;
+                var sb = new System.Text.StringBuilder();
+                while (fim < localconfig.Length && localconfig[fim] != '"')
+                {
+                    if (localconfig[fim] == '\\' && fim + 1 < localconfig.Length)
+                    {
+                        fim++;
+                    }
+
+                    sb.Append(localconfig[fim]);
+                    fim++;
+                }
+
+                i = fim + 1;
+                var texto = sb.ToString();
+                if (chave is null)
+                {
+                    chave = texto;
+                    continue;
+                }
+
+                // Par chave/valor: LastPlayed dentro de apps › <appid>.
+                if (chave.Equals("LastPlayed", StringComparison.OrdinalIgnoreCase) && pilha.Count >= 2
+                    && pilha[^2].Equals("apps", StringComparison.OrdinalIgnoreCase)
+                    && long.TryParse(texto, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seg) && seg > 0)
+                {
+                    var quando = DateTimeOffset.FromUnixTimeSeconds(seg).UtcDateTime;
+                    if (!r.TryGetValue(pilha[^1], out var antes) || quando > antes)
+                    {
+                        r[pilha[^1]] = quando;
+                    }
+                }
+
+                chave = null;
+            }
+            else if (c == '{')
+            {
+                pilha.Add(chave ?? string.Empty);
+                chave = null;
+                i++;
+            }
+            else if (c == '}')
+            {
+                if (pilha.Count > 0)
+                {
+                    pilha.RemoveAt(pilha.Count - 1);
+                }
+
+                chave = null;
+                i++;
+            }
+            else
+            {
+                i++;
+            }
+        }
+
+        return r;
+    }
+
+    /// <summary>Último uso de um jogo: o mais recente entre o Prefetch de qualquer .exe da pasta dele e o que a loja diz.</summary>
+    public static DateTime? UltimoUso(IEnumerable<string> nomesExe, IReadOnlyDictionary<string, DateTime> prefetch, DateTime? daLoja)
+    {
+        ArgumentNullException.ThrowIfNull(nomesExe);
+        ArgumentNullException.ThrowIfNull(prefetch);
+        DateTime? r = daLoja;
+        foreach (var n in nomesExe)
+        {
+            if (prefetch.TryGetValue(n.ToUpperInvariant(), out var d) && (r is null || d > r))
+            {
+                r = d;
+            }
+        }
+
+        return r;
     }
 
     /// <summary>Manifesto .item da Epic (JSON): nome, pasta e executável relativo.</summary>

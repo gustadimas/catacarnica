@@ -173,6 +173,25 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>Botão direito › "Verificar com o CataCarniça": pega o que foi anotado e verifica (feedback de 09/12).</summary>
+    public async Task VerificarPedidosAsync()
+    {
+        if (Servicos.Demo)
+        {
+            return;
+        }
+
+        var pedidos = await Task.Run(() => CataCarnica.Windows.Sistema.MenuVerificar.PegarPedidos(Servicos.Caminhos.Raiz));
+        var existem = pedidos.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+        if (existem.Count == 0)
+        {
+            return;
+        }
+
+        MostrarJanela();
+        await Protecao.VerificarPedidosAsync(existem);
+    }
+
     public void MostrarJanela()
     {
         if (_janela is null)

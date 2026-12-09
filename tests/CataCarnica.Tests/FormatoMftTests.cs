@@ -154,4 +154,27 @@ public sealed class FormatoMftTests
         FormatoMft.Ler(Registro(true, false, 7, "c.txt", 1, 1, 1), 8, Setor, regs);
         Assert.Empty(FormatoMft.Arquivos(regs, "C:"));
     }
+
+    [Theory]
+    [InlineData((ushort)0x0001)] // comprimido
+    [InlineData((ushort)0x8000)] // esparso
+    public void Arquivo_comprimido_ou_esparso_conta_o_que_ocupa_de_fato(ushort bandeira)
+    {
+        // Cabeçalho de $DATA não residente com o campo de 0x40 (runs começam em 0x48).
+        var a = new byte[0x50];
+        BinaryPrimitives.WriteUInt16LittleEndian(a.AsSpan(0x0C), bandeira);
+        BinaryPrimitives.WriteUInt16LittleEndian(a.AsSpan(0x20), 0x48);
+        BinaryPrimitives.WriteInt64LittleEndian(a.AsSpan(0x28), 10L << 30);
+        BinaryPrimitives.WriteInt64LittleEndian(a.AsSpan(0x40), 3L << 30);
+        Assert.Equal(3L << 30, FormatoMft.TamanhoNoDisco(a));
+
+        // Sem a bandeira, vale o alocado.
+        BinaryPrimitives.WriteUInt16LittleEndian(a.AsSpan(0x0C), 0);
+        Assert.Equal(10L << 30, FormatoMft.TamanhoNoDisco(a));
+
+        // Cabeçalho curto (runs em 0x40): não existe o campo, fica o alocado.
+        BinaryPrimitives.WriteUInt16LittleEndian(a.AsSpan(0x0C), bandeira);
+        BinaryPrimitives.WriteUInt16LittleEndian(a.AsSpan(0x20), 0x40);
+        Assert.Equal(10L << 30, FormatoMft.TamanhoNoDisco(a));
+    }
 }
