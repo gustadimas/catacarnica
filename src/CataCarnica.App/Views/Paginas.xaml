@@ -697,6 +697,20 @@
           </DockPanel>
         </Border>
 
+        <!-- Teste do mouse (estados.md §8) -->
+        <Border Style="{StaticResource Cartao}" Margin="0,16,0,0">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Padding="14,4" Content="Testar o mouse" Command="{Binding TestarMouseCommand}"
+                    IsEnabled="{Binding PodeTestarMouse}" />
+            <StackPanel Margin="0,0,12,0">
+              <TextBlock FontWeight="SemiBold" Text="Taxa do mouse" />
+              <TextBlock Style="{StaticResource Nota}" Text="Quantas vezes por segundo o mouse manda a posição. Para jogo de tiro, o ideal é 1000." />
+              <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="{Binding TesteMouseTexto}"
+                         Visibility="{Binding TesteMouseTexto, Converter={StaticResource NaoNuloVisivel}}" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+
         <!-- Pé da tela (03/12): Problemas do Windows e Ajustes rápidos, fechados -->
         <Border Style="{StaticResource Cartao}" Margin="0,16,0,8">
           <StackPanel>
@@ -1008,7 +1022,66 @@
           <StackPanel>
             <CheckBox FontWeight="SemiBold" Content="Modo partida" IsChecked="{Binding ModoPartida}" />
             <TextBlock Style="{StaticResource Nota}" Margin="0,4,0,0"
-                       Text="Com o CataCarniça aberto, quando um jogo marcado abrir eu fecho os programas pesados pelo X da janela. Discord e outros de conversa ficam abertos. O jogo não é tocado." />
+                       Text="Com o CataCarniça aberto, quando um jogo marcado abrir eu faço o que estiver marcado abaixo. Quando ele fechar, tudo volta como estava. O jogo não é tocado." />
+            <StackPanel Margin="24,4,0,0" IsEnabled="{Binding ModoPartida}">
+              <CheckBox Margin="0,2" IsChecked="{Binding PartidaFecharPesados}"
+                        Content="Fechar os programas pesados pelo X da janela (Discord e outros de conversa ficam abertos)" />
+              <CheckBox Margin="0,2" IsChecked="{Binding PartidaEnergia}"
+                        Content="Energia no máximo durante o jogo (plano Alto desempenho, volta ao seu no fim)" />
+              <CheckBox Margin="0,2" IsChecked="{Binding PartidaWindowsUpdate}"
+                        Content="Segurar o Windows Update durante o jogo (volta sozinho no fim, ou em 1 dia no máximo)" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Nota}" Margin="0,8,0,0" TextWrapping="Wrap">
+              <Run Text="Para as notificações não aparecerem no meio da partida, ligue no Windows a regra automática &quot;Quando eu estiver jogando&quot;. " />
+              <Hyperlink Command="{Binding AbrirRotaCommand}" CommandParameter="{Binding RotaNaoPerturbe}"><Run Text="Abrir notificações do Windows" /></Hyperlink>
+            </TextBlock>
+          </StackPanel>
+        </Border>
+
+        <!-- Pronto para FACEIT, Gamers Club e Vanguard (estados.md §8): só lê e explica -->
+        <Border Style="{StaticResource Cartao}" Visibility="{Binding TemProntidoes, Converter={StaticResource BoolVisivel}}">
+          <StackPanel>
+            <TextBlock FontWeight="SemiBold" Text="Pronto para jogar online" />
+            <TextBlock Style="{StaticResource Nota}" Text="O que os antitrapaças instalados pedem do seu PC. O app só confere e explica: ele nunca liga nem desliga nada disso." />
+            <ItemsControl ItemsSource="{Binding Prontidoes}" Margin="0,6,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:ProntidaoVM}">
+                  <StackPanel Margin="0,4">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Padding="10,2" Content="Ver o que falta" Command="{Binding AlternarCommand}"
+                              Visibility="{Binding Pronto, Converter={StaticResource BoolInvisivel}}" />
+                      <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                               Fill="{DynamicResource Verde}" Visibility="{Binding Pronto, Converter={StaticResource BoolVisivel}}" />
+                      <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                               Fill="{DynamicResource Atencao}" Visibility="{Binding Pronto, Converter={StaticResource BoolInvisivel}}" />
+                      <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Resumo}" />
+                    </DockPanel>
+                    <StackPanel Margin="16,6,0,4" Visibility="{Binding Aberto, Converter={StaticResource BoolVisivel}}">
+                      <ItemsControl ItemsSource="{Binding Requisitos}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="{x:Type vm:RequisitoVM}">
+                            <StackPanel Margin="0,3">
+                              <TextBlock TextWrapping="Wrap">
+                                <Run FontWeight="SemiBold" Text="{Binding Marca, Mode=OneWay}" Foreground="{Binding Tom, Converter={StaticResource TomPincel}}" />
+                                <Run Text=" " /><Run FontWeight="SemiBold" Text="{Binding Titulo, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding R.Frase, Mode=OneWay}" />
+                              </TextBlock>
+                              <ItemsControl ItemsSource="{Binding Passos}" Margin="18,2,0,0" Visibility="{Binding TemPassos, Converter={StaticResource BoolVisivel}}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate>
+                                    <TextBlock Style="{StaticResource Nota}" Margin="0,1" Text="{Binding}" />
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Style="{StaticResource Nota}" Text="{Binding Nota}" Visibility="{Binding Nota, Converter={StaticResource NaoNuloVisivel}}" />
+                    </StackPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </Border>
       </StackPanel>

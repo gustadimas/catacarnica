@@ -52,7 +52,7 @@ public abstract partial class PaginaVM : ObservableObject
     {
         if (uri is not null && !AbridorWindows.AbrirRota(uri))
         {
-            MessageBox.Show("Não foi possível abrir: " + uri, "CataCarniça", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Não deu para abrir: " + uri, "CataCarniça", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

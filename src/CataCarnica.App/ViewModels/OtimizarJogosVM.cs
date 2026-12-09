@@ -121,6 +121,12 @@ public sealed partial class OtimizarJogosVM : PaginaVM
     {
         _main = main;
         ModoPartida = s.Configuracoes.ModoPartida;
+        _optFechar = s.Configuracoes.PartidaFecharPesados;
+        _optEnergia = s.Configuracoes.PartidaEnergia;
+        _optWu = s.Configuracoes.PartidaWindowsUpdate;
+        PartidaFecharPesados = s.Configuracoes.PartidaFecharPesados;
+        PartidaEnergia = s.Configuracoes.PartidaEnergia;
+        PartidaWindowsUpdate = s.Configuracoes.PartidaWindowsUpdate;
     }
 
     public override string Descricao => "Ajustes do PC e da placa de vídeo para cada jogo instalado.";
@@ -181,6 +187,116 @@ public sealed partial class OtimizarJogosVM : PaginaVM
         }
 
         AplicarModoPartida();
+    }
+
+    // ---------- Modo partida: o que fazer quando o jogo abre (estados.md §8) ----------
+
+    [ObservableProperty]
+    public partial bool PartidaFecharPesados { get; set; }
+
+    [ObservableProperty]
+    public partial bool PartidaEnergia { get; set; }
+
+    [ObservableProperty]
+    public partial bool PartidaWindowsUpdate { get; set; }
+
+    async partial void OnPartidaFecharPesadosChanged(bool value) => await SalvarPartidaAsync();
+
+    async partial void OnPartidaEnergiaChanged(bool value) => await SalvarPartidaAsync();
+
+    async partial void OnPartidaWindowsUpdateChanged(bool value) => await SalvarPartidaAsync();
+
+    private async Task SalvarPartidaAsync()
+    {
+        var c = S.Configuracoes;
+        if (c.PartidaFecharPesados != PartidaFecharPesados || c.PartidaEnergia != PartidaEnergia || c.PartidaWindowsUpdate != PartidaWindowsUpdate)
+        {
+            await S.SalvarConfiguracoesAsync(c with
+            {
+                PartidaFecharPesados = PartidaFecharPesados, PartidaEnergia = PartidaEnergia, PartidaWindowsUpdate = PartidaWindowsUpdate,
+            });
+        }
+    }
+
+    private volatile bool _optFechar = true;
+    private volatile bool _optEnergia = true;
+    private volatile bool _optWu = true;
+
+    partial void OnPartidaFecharPesadosChanging(bool value) => _optFechar = value;
+
+    partial void OnPartidaEnergiaChanging(bool value) => _optEnergia = value;
+
+    partial void OnPartidaWindowsUpdateChanging(bool value) => _optWu = value;
+
+    /// <summary>Notificações durante o jogo: o Windows não deixa outro programa ligar; a pessoa liga a regra automática.</summary>
+    public string RotaNaoPerturbe => Environment.OSVersion.Version.Build >= 22000 ? RotasWindows.Notificacoes : RotasWindows.AssistenteFoco;
+
+    private PartidaTemporaria Temporaria() => new(new PlanosPowercfg(S.PlanoEnergia), new RegistroWindows(), Path.Combine(S.Caminhos.Raiz, "partida-pendente.json"));
+
+    private bool _recuperou;
+
+    /// <summary>O app fechou no meio de uma partida: devolve energia e Windows Update (uma vez por abertura, sem jogo aberto).</summary>
+    private async Task RecuperarPartidaAsync()
+    {
+        if (_recuperou || S.Demo)
+        {
+            return;
+        }
+
+        _recuperou = true;
+        var t = Temporaria();
+        if (!t.TemPendente || DetectorJogos.Abertos(Jogos.Select(j => j.Jogo).ToList()).Count > 0)
+        {
+            return;
+        }
+
+        if (await t.TerminarAsync(CancellationToken.None) is { } fim)
+        {
+            _ = S.RegistrarAsync(TipoRegistro.Acao, "Modo partida", "O app tinha fechado durante uma partida. " + fim, "Concluída");
+        }
+    }
+
+    // ---------- Pronto para FACEIT, Gamers Club e Vanguard (estados.md §8) ----------
+
+    public ObservableCollection<ProntidaoVM> Prontidoes { get; } = [];
+
+    public bool TemProntidoes => Prontidoes.Count > 0;
+
+    private DateTime? _prontidaoEm;
+
+    private async Task ProntidaoAsync()
+    {
+        if (S.Demo || (_prontidaoEm is { } em && DateTime.UtcNow - em < TimeSpan.FromMinutes(10)))
+        {
+            return;
+        }
+
+        try
+        {
+            var instaladas = await Task.Run(LeitorSeguranca.Instaladas);
+            if (instaladas.Count == 0)
+            {
+                Prontidoes.Clear();
+                OnPropertyChanged(nameof(TemProntidoes));
+                return;
+            }
+
+            var estado = await LeitorSeguranca.LerAsync(CancellationToken.None);
+            var lista = RequisitosAntitrapaca.Avaliar(estado, instaladas, DateTimeOffset.Now);
+            Prontidoes.Clear();
+            foreach (var p in lista)
+            {
+                Prontidoes.Add(new ProntidaoVM(p));
+            }
+
+            _prontidaoEm = DateTime.UtcNow;
+            OnPropertyChanged(nameof(TemProntidoes));
+            RegistroApp.Info("Antitrapaças: " + string.Join(" · ", lista.Select(p => p.Resumo)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            RegistroApp.Aviso("Antitrapaças: não deu para ler a segurança do PC · " + ex.Message);
+        }
     }
 
     // ---------- Sua conexão para jogos (estados.md §6c, medidores por jogo) ----------
@@ -351,7 +467,8 @@ public sealed partial class OtimizarJogosVM : PaginaVM
     }
 
     private OtimizadorJogos Otimizador() => _otimizador ??= new OtimizadorJogos(
-        new RegistroWindows(), _monitores, new PlanosPowercfg(S.PlanoEnergia), RelogioSistema.Instancia, new DriverNvidiaWindows(), new ProgramasWindows());
+        new RegistroWindows(), _monitores, new PlanosPowercfg(S.PlanoEnergia), RelogioSistema.Instancia, new DriverNvidiaWindows(), new ProgramasWindows(),
+        new AoVivoWindows());
 
     private string CaminhoDiario => OtimizadorJogos.CaminhoDiario(S.Caminhos);
 
@@ -377,7 +494,8 @@ public sealed partial class OtimizarJogosVM : PaginaVM
             return;
         }
 
-        S.Partida = new VigiaPartida(new ProgramasWindows(), ColetorJogo.Pesados, ProcessosMarcados);
+        S.Partida = new VigiaPartida(new ProgramasWindows(), ColetorJogo.Pesados, ProcessosMarcados, Temporaria(),
+            () => (_optFechar, new OpcoesPartida(_optEnergia, _optWu)));
         S.Partida.Aviso += texto => Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             _main.AvisoTom = CataCarnica.Core.Simples.Tom.Neutro;
@@ -414,6 +532,8 @@ public sealed partial class OtimizarJogosVM : PaginaVM
         await FpsAsync();
         await ProcurarAsync(verificar: true);
         AtualizarFps();
+        await RecuperarPartidaAsync();
+        await ProntidaoAsync();
     }
 
     [RelayCommand]
@@ -738,4 +858,42 @@ public sealed partial class OtimizarJogosVM : PaginaVM
             await DesfazerNoJogoCommand.ExecuteAsync(jogo);
         }
     }
+}
+
+/// <summary>Uma plataforma (FACEIT, Gamers Club, Vanguard): linha com o resumo e, aberta, cada requisito com os passos.</summary>
+public sealed partial class ProntidaoVM(ProntidaoPlataforma p) : ObservableObject
+{
+    public ProntidaoPlataforma P { get; } = p;
+
+    public string Resumo => P.Resumo;
+
+    public bool Pronto => P.Pronto;
+
+    public string? Nota => P.Nota;
+
+    public IReadOnlyList<RequisitoVM> Requisitos { get; } = [.. p.Requisitos.Select(r => new RequisitoVM(r))];
+
+    [ObservableProperty]
+    public partial bool Aberto { get; set; }
+
+    [RelayCommand]
+    private void Alternar() => Aberto = !Aberto;
+}
+
+public sealed record RequisitoVM(Requisito R)
+{
+    public string Marca => R.Ok switch { true => "✓", false => "✗", _ => "?" };
+
+    public CataCarnica.Core.Simples.Tom Tom => R.Ok switch
+    {
+        true => CataCarnica.Core.Simples.Tom.Bom,
+        false => R.Obrigatorio ? CataCarnica.Core.Simples.Tom.Ruim : CataCarnica.Core.Simples.Tom.Atencao,
+        _ => CataCarnica.Core.Simples.Tom.Neutro,
+    };
+
+    public string Titulo => R.Nome + (R.Obrigatorio || R.Ok == true ? string.Empty : " (ainda não é obrigatório)");
+
+    public bool TemPassos => R.Passos.Count > 0;
+
+    public IReadOnlyList<string> Passos => [.. R.Passos.Select((p, i) => $"{i + 1}. {p}")];
 }

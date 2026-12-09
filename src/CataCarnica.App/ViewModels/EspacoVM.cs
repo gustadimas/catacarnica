@@ -447,9 +447,19 @@ public sealed partial class EspacoVM : PaginaVM
         Sugestoes.Clear();
         foreach (var c in a.Sugestoes)
         {
+            if (c.Sugestao.SoSeTiver && c.Bytes == 0)
+            {
+                continue;
+            }
+
             var vm = new SugestaoVM(c) { AoMudar = AtualizarBotao };
             var abertos = LimpezaEspaco.AbertosQuePrendem(c.Sugestao);
-            if (abertos.Count > 0)
+            if (abertos.Count > 0 && c.Sugestao.SoFechado)
+            {
+                vm.Marcado = false;
+                vm.Aviso = $"Feche o {c.Sugestao.Programa ?? abertos[0]} para limpar.";
+            }
+            else if (abertos.Count > 0)
             {
                 vm.Aviso = $"{string.Join(", ", abertos)} {(abertos.Count == 1 ? "está aberto" : "estão abertos")}: o que estiver em uso sai no próximo reinício.";
             }

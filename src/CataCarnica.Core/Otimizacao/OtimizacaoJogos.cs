@@ -146,6 +146,21 @@ public sealed record FotoJogo(
 
     /// <summary>Driver Game Ready mais novo da NVIDIA (vem da lista diária do app; null se não veio).</summary>
     public DriverPublicado? NvidiaMaisNovo { get; init; }
+
+    /// <summary>Processador AMD (o driver de chipset só é conferido nele).</summary>
+    public bool ProcessadorAmd { get; init; }
+
+    /// <summary>"AMD Chipset Software" instalado (null = não está).</summary>
+    public DriverInstalado? ChipsetAmd { get; init; }
+
+    /// <summary>Drivers opcionais que o Windows Update oferece (null = não foi perguntado).</summary>
+    public IReadOnlyList<string>? DriversOpcionais { get; init; }
+
+    /// <summary>O Windows Update não respondeu a tempo.</summary>
+    public bool DriversOpcionaisFalhou { get; init; }
+
+    /// <summary>Placas de rede com cabo ligadas agora (Wi-Fi fica de fora).</summary>
+    public IReadOnlyList<PlacaRede> PlacasRede { get; init; } = [];
 }
 
 /// <summary>Um driver publicado pelo fabricante.</summary>
@@ -224,14 +239,15 @@ public sealed record ItemJogo(
     IReadOnlyList<string>? Passos = null,
     bool GanhoPequeno = false,
     bool ReduzProtecao = false,
-    bool SemDesfazer = false)
+    bool SemDesfazer = false,
+    bool SoSemJogo = false)
 {
     public CategoriaItem Categoria => Id switch
     {
         "cabo" or "driver" => CategoriaItem.PlacaVideo,
         _ when Id.StartsWith("monitor", StringComparison.Ordinal) => CategoriaItem.Monitor,
         "plano" or "modo-energia" => CategoriaItem.Energia,
-        "ram" or "hvci" or "pesados" => CategoriaItem.Sistema,
+        "ram" or "hvci" or "pesados" or "chipset" or "drivers-opcionais" => CategoriaItem.Sistema,
         _ => CategoriaItem.Windows,
     };
 
@@ -348,10 +364,13 @@ public sealed class OtimizadorJogos
     private readonly IRelogio _relogio;
     private readonly IDriverNvidia? _nvidia;
     private readonly IProgramas? _programas;
+    private readonly ISistemaAoVivo? _aoVivo;
 
     public OtimizadorJogos(
-        IRegistroAjustes registro, IMonitores monitores, IPlanosEnergia planos, IRelogio? relogio = null, IDriverNvidia? nvidia = null, IProgramas? programas = null)
+        IRegistroAjustes registro, IMonitores monitores, IPlanosEnergia planos, IRelogio? relogio = null, IDriverNvidia? nvidia = null, IProgramas? programas = null,
+        ISistemaAoVivo? aoVivo = null)
     {
+        _aoVivo = aoVivo;
         _nvidia = nvidia;
         _programas = programas;
         _reg = registro ?? throw new ArgumentNullException(nameof(registro));
@@ -382,10 +401,18 @@ public sealed class OtimizadorJogos
         Seguro(itens, "modo-energia", "Modo de energia do Windows", ModoEnergia);
         Seguro(itens, "hags", "Agendamento de GPU por hardware", Hags);
         Seguro(itens, "visual", "Efeitos visuais do Windows", Efeitos);
+        Seguro(itens, "mouse", "Aceleração do mouse", Mouse);
+        foreach (var placa in foto.PlacasRede)
+        {
+            Seguro(itens, "rede:" + placa.ChaveClasse, "Economia de energia da placa de rede", () => Rede(placa));
+        }
+
         itens.Add(Cabo(foto));
         itens.Add(Ram(foto));
         // Integridade de Memória: o app não mexe mais (FACEIT, Gamers Club e Vanguard podem exigir; pedido do Dev, 03/12).
         itens.Add(Driver(foto));
+        itens.Add(Chipset(foto));
+        itens.Add(Opcionais(foto));
         itens.Add(Pesados(foto));
         itens.RemoveAll(i => i.Id.Length == 0);
         return new VerificacaoJogo(itens, Limite(foto, itens), DicasValorant, _relogio.Agora);
@@ -612,6 +639,76 @@ public sealed class OtimizadorJogos
                 SemDesfazer: true);
     }
 
+    private ItemJogo Mouse()
+    {
+        const string titulo = "Aceleração do mouse";
+        return AjustesExtras.Ligado(_reg.Ler(Colmeia.Usuario, AjustesExtras.ChaveMouse, "MouseSpeed"))
+            ? new("mouse", GrupoItem.Corrigir, titulo,
+                "Está ligada (\"Aumentar a precisão do ponteiro\"). Atrapalha a mira, porque o mesmo movimento da mão anda mais ou menos dependendo da velocidade.")
+            : new("mouse", GrupoItem.Certo, titulo, "Desligada.");
+    }
+
+    private ItemJogo Rede(PlacaRede placa)
+    {
+        var id = "rede:" + placa.ChaveClasse;
+        var titulo = "Economia de energia da placa de rede";
+        var ligadas = AjustesExtras.EconomiaRede.Where(n => AjustesExtras.Ligado(_reg.Ler(Colmeia.Maquina, placa.ChaveClasse, n))).ToList();
+        var pnp = _reg.Ler(Colmeia.Maquina, placa.ChaveClasse, "PnPCapabilities")?.ComoDword;
+        var desligaSozinha = pnp is null or 0;
+        if (ligadas.Count == 0 && !desligaSozinha)
+        {
+            return new(id, GrupoItem.Certo, titulo, $"Desligada na {placa.Nome}.");
+        }
+
+        return new(id, GrupoItem.Corrigir, titulo,
+            $"Ligada na {placa.Nome}. Pode causar picos de ping. Ao aplicar, a internet cai por uns 5 segundos enquanto a placa reinicia.",
+            GanhoPequeno: true, SoSemJogo: true);
+    }
+
+    private static ItemJogo Chipset(FotoJogo foto)
+    {
+        const string titulo = "Driver de chipset AMD";
+        if (!foto.ProcessadorAmd)
+        {
+            return Pular;
+        }
+
+        if (foto.ChipsetAmd is not { } c)
+        {
+            return new("chipset", GrupoItem.VoceFaz, titulo,
+                "Não está instalado. Ele ajuda o Windows a usar bem os núcleos e a energia do Ryzen.", AjustesExtras.UrlDriversAmd, "Abrir no site da AMD");
+        }
+
+        return c.InstaladoEm is { } em && (DateTime.Now - em).TotalDays > 365
+            ? new("chipset", GrupoItem.VoceFaz, titulo, $"Versão {c.Versao}, instalada em {em:dd/MM/yyyy}. Pode ter uma mais nova no site da AMD.",
+                AjustesExtras.UrlDriversAmd, "Abrir no site da AMD", GanhoPequeno: true)
+            : new("chipset", GrupoItem.Certo, titulo, $"Versão {c.Versao}.");
+    }
+
+    private static ItemJogo Opcionais(FotoJogo foto)
+    {
+        const string titulo = "Drivers opcionais do Windows Update";
+        if (foto.DriversOpcionaisFalhou)
+        {
+            return new("drivers-opcionais", GrupoItem.NaoDeuParaVer, titulo, "Não deu para ver os drivers agora: o Windows Update demorou para responder.");
+        }
+
+        if (foto.DriversOpcionais is not { } lista)
+        {
+            return Pular;
+        }
+
+        if (lista.Count == 0)
+        {
+            return new("drivers-opcionais", GrupoItem.Certo, titulo, "Nenhum esperando.");
+        }
+
+        var nomes = string.Join("; ", lista.Take(3)) + (lista.Count > 3 ? "…" : string.Empty);
+        return new("drivers-opcionais", GrupoItem.VoceFaz, titulo,
+            $"{(lista.Count == 1 ? "1 driver opcional disponível" : $"{lista.Count} drivers opcionais disponíveis")}: {nomes}. Instale pelo Windows Update.",
+            AjustesExtras.RotaOpcionais, "Abrir Windows Update", GanhoPequeno: true);
+    }
+
     private static LimiteJogo Limite(FotoJogo foto, List<ItemJogo> itens)
     {
         if (itens.Any(i => i.Id == "cabo" && i.Grupo == GrupoItem.VoceFaz))
@@ -833,6 +930,39 @@ public sealed class OtimizadorJogos
                 return [GravarRegistro(item.Id, Colmeia.Usuario, ChaveGameDvr, "HistoricalCaptureEnabled", ValorRegistro.DeDword(0))];
             case "hags":
                 return [GravarRegistro(item.Id, Colmeia.Maquina, ChaveHags, "HwSchMode", ValorRegistro.DeDword(2))];
+            case "mouse":
+            {
+                List<MudancaFeita> m =
+                [
+                    GravarRegistro(item.Id, Colmeia.Usuario, AjustesExtras.ChaveMouse, "MouseSpeed", ValorRegistro.DeTexto("0")),
+                    GravarRegistro(item.Id, Colmeia.Usuario, AjustesExtras.ChaveMouse, "MouseThreshold1", ValorRegistro.DeTexto("0")),
+                    GravarRegistro(item.Id, Colmeia.Usuario, AjustesExtras.ChaveMouse, "MouseThreshold2", ValorRegistro.DeTexto("0")),
+                ];
+                _aoVivo?.Atualizar(item.Id);
+                return m;
+            }
+
+            case var r when r.StartsWith("rede:", StringComparison.Ordinal):
+            {
+                var chave = r["rede:".Length..];
+                var m = new List<MudancaFeita>();
+                foreach (var nome in AjustesExtras.EconomiaRede)
+                {
+                    var v = _reg.Ler(Colmeia.Maquina, chave, nome);
+                    if (AjustesExtras.Ligado(v))
+                    {
+                        m.Add(GravarRegistro(item.Id, Colmeia.Maquina, chave, nome, v!.Tipo == TipoValor.Dword ? ValorRegistro.DeDword(0) : ValorRegistro.DeTexto("0")));
+                    }
+                }
+
+                if (_reg.Ler(Colmeia.Maquina, chave, "PnPCapabilities")?.ComoDword is null or 0)
+                {
+                    m.Add(GravarRegistro(item.Id, Colmeia.Maquina, chave, "PnPCapabilities", ValorRegistro.DeDword(AjustesExtras.PnpSemDesligar)));
+                }
+
+                _aoVivo?.Atualizar(item.Id);
+                return m;
+            }
             case "pesados" when _programas is not null:
             {
                 var processos = foto.Pesados.Select(p => p.Processo).Where(p => p.Length > 0).ToList();
@@ -949,6 +1079,12 @@ public sealed class OtimizadorJogos
             {
                 diario.Mudancas.RemoveAt(i);
             }
+        }
+
+        foreach (var id in resultados.Where(r => r.Resultado == ResultadoDesfazer.Voltou).Select(r => r.Mudanca.ItemId).Distinct(StringComparer.Ordinal)
+            .Where(id => id == "mouse" || id.StartsWith("rede:", StringComparison.Ordinal)))
+        {
+            _aoVivo?.Atualizar(id);
         }
 
         return resultados;

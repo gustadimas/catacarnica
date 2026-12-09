@@ -159,12 +159,15 @@ public static class RotasWindows
     public const string DesempenhoWindows = "SystemPropertiesPerformance.exe";
     public const string ChaveAbuse = "https://auth.abuse.ch/";
     public const string ChaveVirusTotal = "https://www.virustotal.com/gui/join-us";
+    public const string DriversOpcionais = "ms-settings:windowsupdate-optionalupdates";
+    public const string Notificacoes = "ms-settings:notifications";
+    public const string AssistenteFoco = "ms-settings:quiethours";
 
     private static readonly HashSet<string> Permitidas = new(StringComparer.OrdinalIgnoreCase)
     {
         Armazenamento, RecomendacoesLimpeza, Graficos, AppsInicializacao, SegurancaWindows, HistoricoProtecao, WindowsUpdate, EnergiaBateria,
         SafetyScanner, EsetOnline, ReparoSfc, GuiaRemocaoMalware, IsolamentoNucleo, DriverNvidia, DriverAmd, DesempenhoWindows,
-        ChaveAbuse, ChaveVirusTotal,
+        ChaveAbuse, ChaveVirusTotal, DriversOpcionais, Notificacoes, AssistenteFoco,
     };
 
     /// <summary>Só URIs fixas desta lista podem ser abertas.</summary>

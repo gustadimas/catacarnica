@@ -239,6 +239,9 @@ public static class ColetorJogo
             AcharValorant(), Pesados(), DateTimeOffset.Now)
         {
             RamMtNominal = nominais.Count > 0 ? nominais.Min() : null,
+            ProcessadorAmd = ColetorExtras.ProcessadorAmd(),
+            ChipsetAmd = ColetorExtras.ChipsetAmd(),
+            PlacasRede = ColetorExtras.PlacasRede(),
         };
     }
 

@@ -40,6 +40,15 @@ public sealed record Configuracoes
     /// <summary>Modo partida: com o app aberto, fecha programas pesados quando o Valorant abre (pedido do Dev: automatizar).</summary>
     public bool ModoPartida { get; set; } = true;
 
+    /// <summary>Modo partida: fecha os programas pesados quando o jogo abre.</summary>
+    public bool PartidaFecharPesados { get; set; } = true;
+
+    /// <summary>Modo partida: plano de energia Alto desempenho só enquanto o jogo está aberto.</summary>
+    public bool PartidaEnergia { get; set; } = true;
+
+    /// <summary>Modo partida: segura o Windows Update só enquanto o jogo está aberto (no máximo 1 dia).</summary>
+    public bool PartidaWindowsUpdate { get; set; } = true;
+
     /// <summary>Jogos achados que a pessoa desmarcou (chave = caminho do .exe em minúsculas). Achados vêm marcados.</summary>
     public List<string> JogosDesmarcados { get; set; } = [];
 

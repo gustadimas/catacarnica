@@ -205,7 +205,8 @@ public sealed partial class OtimizarVM : PaginaVM
     public partial string? DesfeitoTexto { get; set; }
 
     private OtimizadorJogos Otimizador() => _otimizador ??= new OtimizadorJogos(
-        new RegistroWindows(), _monitores, new PlanosPowercfg(S.PlanoEnergia), RelogioSistema.Instancia, new DriverNvidiaWindows(), new ProgramasWindows());
+        new RegistroWindows(), _monitores, new PlanosPowercfg(S.PlanoEnergia), RelogioSistema.Instancia, new DriverNvidiaWindows(), new ProgramasWindows(),
+        new AoVivoWindows());
 
     private string CaminhoDiario => OtimizadorJogos.CaminhoDiario(S.Caminhos);
 
@@ -309,7 +310,18 @@ public sealed partial class OtimizarVM : PaginaVM
         try
         {
             PassoTexto = "Lendo placa de vídeo, monitor, memória e programas abertos…";
+            var opcionais = _opcionaisEm is { } em && DateTime.UtcNow - em < TimeSpan.FromHours(6)
+                ? Task.FromResult(_opcionais)
+                : ColetorExtras.DriversOpcionaisAsync(TimeSpan.FromSeconds(25), CancellationToken.None);
             _foto = (await ColetorJogo.ColetarAsync(_monitores, CancellationToken.None)) with { NvidiaMaisNovo = S.NvidiaMaisNovo };
+            PassoTexto = "Perguntando ao Windows Update se há drivers…";
+            var lista = await opcionais;
+            if (lista is not null)
+            {
+                (_opcionais, _opcionaisEm) = (lista, DateTime.UtcNow);
+            }
+
+            _foto = _foto with { DriversOpcionais = lista, DriversOpcionaisFalhou = lista is null };
             PassoTexto = "Lendo ajustes do Windows e da NVIDIA…";
             var v = await Task.Run(() => Otimizador().VerificarAsync(_foto, CancellationToken.None));
             Mostrar(v);
@@ -433,10 +445,30 @@ public sealed partial class OtimizarVM : PaginaVM
         await AplicarAsync(GruposCorrigir.SelectMany(g => g.Itens).Where(i => i.Marcado).Select(i => i.Item.Id).ToList());
     }
 
+    private IReadOnlyList<string>? _opcionais;
+    private DateTime? _opcionaisEm;
+
     private async Task AplicarAsync(List<string> ids)
     {
         if (ids.Count == 0 || _foto is null)
         {
+            return;
+        }
+
+        // A placa de rede reinicia ao aplicar (a internet cai uns segundos): nunca com um jogo aberto.
+        var comJogo = S.VigiaFps?.JogoAberto == true
+            ? GruposCorrigir.SelectMany(g => g.Itens).Where(i => i.Item.SoSemJogo && ids.Contains(i.Item.Id)).ToList()
+            : [];
+        foreach (var i in comJogo)
+        {
+            ids.Remove(i.Item.Id);
+            i.Resultado = "Feche o jogo para aplicar: a internet cai por uns segundos.";
+            i.ResultadoRuim = true;
+        }
+
+        if (ids.Count == 0)
+        {
+            Informar("Feche o jogo para aplicar: a placa de rede reinicia e a internet cai por uns segundos.");
             return;
         }
 
@@ -486,6 +518,50 @@ public sealed partial class OtimizarVM : PaginaVM
         var v = await Task.Run(() => Otimizador().VerificarAsync(_foto with { Monitores = _monitores.Listar() }, CancellationToken.None));
         LimiteTitulo = v.Limite.Titulo;
         LimiteFrase = v.Limite.Frase;
+    }
+
+    // ── Teste do mouse (quantas vezes por segundo ele manda a posição) ──
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeTestarMouse))]
+    public partial bool TestandoMouse { get; set; }
+
+    public bool PodeTestarMouse => !TestandoMouse;
+
+    [ObservableProperty]
+    public partial string? TesteMouseTexto { get; set; }
+
+    [ObservableProperty]
+    public partial bool TesteMouseBaixo { get; set; }
+
+    [RelayCommand]
+    private async Task TestarMouse()
+    {
+        if (TestandoMouse || Application.Current?.MainWindow is not { } janela)
+        {
+            return;
+        }
+
+        TestandoMouse = true;
+        TesteMouseBaixo = false;
+        TesteMouseTexto = "Mexa o mouse em círculos, sem parar, por 3 segundos…";
+        try
+        {
+            var marcas = await Controls.MedidorMouse.MedirAsync(janela, TimeSpan.FromSeconds(3));
+            var r = TaxaMouse.Calcular(marcas, System.Diagnostics.Stopwatch.Frequency);
+            TesteMouseTexto = r.Frase;
+            TesteMouseBaixo = r.Baixo || r.Hz is null;
+            RegistroApp.Info("Teste do mouse: " + r.Frase);
+        }
+        catch (InvalidOperationException ex)
+        {
+            TesteMouseTexto = "Não deu para medir: " + ex.Message;
+            TesteMouseBaixo = true;
+        }
+        finally
+        {
+            TestandoMouse = false;
+        }
     }
 
     [RelayCommand]

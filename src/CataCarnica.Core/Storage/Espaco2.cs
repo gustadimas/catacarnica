@@ -74,6 +74,15 @@ public sealed record SugestaoLimpeza(
 
     /// <summary>Precisa pausar o Windows Update para limpar.</summary>
     public bool PausaWindowsUpdate { get; init; }
+
+    /// <summary>Só limpa com o programa fechado: aberto, a linha fica desmarcada com "Feche o … para limpar".</summary>
+    public bool SoFechado { get; init; }
+
+    /// <summary>Só aparece se houver algo (programa instalado).</summary>
+    public bool SoSeTiver { get; init; }
+
+    /// <summary>Nome do programa para as frases ("Discord").</summary>
+    public string? Programa { get; init; }
 }
 
 /// <summary>As sugestões, na ordem da tela. Fontes em docs/research/espaco-em-disco.md.</summary>
@@ -95,6 +104,13 @@ public static class CatalogoLimpeza
         @"%LOCALAPPDATA%\EpicGamesLauncher\Saved\webcache", @"%LOCALAPPDATA%\EpicGamesLauncher\Saved\webcache_4430", @"%LOCALAPPDATA%\EpicGamesLauncher\Saved\Logs",
         @"%LOCALAPPDATA%\Electronic Arts\EA Desktop\Logs", @"%PROGRAMDATA%\Battle.net\Agent\Logs", @"%LOCALAPPDATA%\Battle.net\Cache",
     ];
+
+    /// <summary>Cache de um programa (só a pasta de cache; conversas, contas e configurações nunca entram).</summary>
+    private static SugestaoLimpeza App(string id, string programa, string oQueE, string seApagar, string[] processos, params string[] pastas) =>
+        new(id, "Cache do " + programa, oQueE, true, DestinoLimpeza.ApagarDeVez, pastas, oQueE + ".", seApagar, "Pastas de cache do próprio " + programa)
+        {
+            Processos = processos, SoFechado = true, SoSeTiver = true, Programa = programa,
+        };
 
     public static IReadOnlyList<SugestaoLimpeza> Todas { get; } =
     [
@@ -126,6 +142,19 @@ public static class CatalogoLimpeza
             "Páginas da loja e registros de funcionamento guardados pelos lançadores.", "Nada nos jogos: saves e configurações não estão aqui.",
             "Pastas de cache e de registro dos próprios lançadores")
         { Processos = ["steam", "steamwebhelper", "RiotClientServices", "EpicGamesLauncher", "EADesktop", "Battle.net"] },
+        App("discord", "Discord", "Imagens, emojis e vídeos que o Discord guarda", "O Discord baixa de novo imagens e emojis.", ["Discord", "DiscordPTB", "DiscordCanary"],
+            @"%APPDATA%\discord\Cache", @"%APPDATA%\discord\Code Cache", @"%APPDATA%\discord\GPUCache",
+            @"%APPDATA%\discordptb\Cache", @"%APPDATA%\discordcanary\Cache"),
+        App("spotify", "Spotify", "Músicas que o Spotify guardou para tocar mais rápido (não as baixadas por você)",
+            "As músicas tocam pela internet de novo. As que você baixou para ouvir sem internet ficam.", ["Spotify"],
+            @"%LOCALAPPDATA%\Spotify\Data", @"%LOCALAPPDATA%\Packages\SpotifyAB.SpotifyMusic_zpdnekdrzrea0\LocalCache\Spotify\Data"),
+        App("teams", "Microsoft Teams", "Páginas e imagens que o Teams guarda", "O Teams demora um pouco mais para abrir na primeira vez. Conversas e conta ficam.",
+            ["ms-teams", "Teams"],
+            @"%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\Default\Cache",
+            @"%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\Default\Code Cache",
+            @"%APPDATA%\Microsoft\Teams\Cache", @"%APPDATA%\Microsoft\Teams\Code Cache", @"%APPDATA%\Microsoft\Teams\GPUCache"),
+        App("slack", "Slack", "Páginas e imagens que o Slack guarda", "O Slack baixa de novo imagens e arquivos que você abrir. Conversas e conta ficam.", ["slack"],
+            @"%APPDATA%\Slack\Cache", @"%APPDATA%\Slack\Code Cache", @"%APPDATA%\Slack\GPUCache"),
         new("miniaturas", "Miniaturas e logs do Windows", "Miniaturas das pastas e registros de instalação", true, DestinoLimpeza.LimpadorWindows,
             [@"%LOCALAPPDATA%\Microsoft\Windows\Explorer", @"%WINDIR%\Logs\CBS", @"%WINDIR%\Panther"],
             "Miniaturas das fotos e vídeos nas pastas e registros de instalação do Windows.", "As miniaturas são refeitas quando você abrir as pastas.",

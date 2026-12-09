@@ -69,3 +69,15 @@ e Vanguard podem pedir **ligada**. Não dá para ter os dois ao mesmo tempo. O a
 - Packet.guru — Games that require Secure Boot and TPM 2.0 (comunidade): https://packet.guru/blog/games-that-require-secure-boot
 - Riptweaks — Anti-cheat error fixes, ACE/Delta Force (comunidade): https://riptweaks.com/support/anti-cheat/
 - Advanced Uninstaller — Gamers Club Anti-Cheat (GCAC.exe): https://www.advanceduninstaller.com/Gamers-Club-Anti-Cheat-409b589716234dcaf35612e98a366ec6-application.htm
+
+## Requisitos por plataforma e caminhos na BIOS (08/12/2026)
+
+- FACEIT — Windows Security Requirements FAQ (Windows 11 a partir de 14/10/2026; TPM 2.0, Secure Boot, UEFI+GPT; IOMMU e VBS em ondas): https://support.faceit.com/hc/en-us/articles/23117181142556
+- Um blog russo (cyber.sports.ru) cita prorrogação do Windows 10 até 10/2027; a página oficial não confirma: https://cyber.sports.ru/cs/blogs/3565333.html
+- Riot — Valorant patch 13.11: TPM 2.0 e Secure Boot no Windows 10 para Ascendente+ a partir de 11/12/2026 (resumo da ExitLag): https://www.exitlag.com/blog/pt/valorant-patch-13-11-vanguard/
+- ASUS — Secure Boot e fTPM (Boot › Secure Boot › OS Type: Windows UEFI mode; Advanced › AMD fTPM configuration): https://www.asus.com/support/FAQ/1055973
+- MSI — TPM (Settings › Security › Trusted Computing) e Secure Boot em AM4: https://www.msi.com/blog/How-to-Enable-TPM-on-MSI-Motherboards-Featuring-TPM-2-0 e https://www.msi.com/blog/how-to-enable-secure-boot-and-tpm-2.0-on-msi-am4-motherboards
+- Gigabyte — Settings › AMD CPU fTPM; Boot › CSM Support: Disabled; Boot › Secure Boot: https://www.gigabyte.com/Support/Consumer/FAQ/4395
+- ASRock — Boot › CSM: Disabled; Security › Secure Boot: https://www.asrock.com/support/faq.asp?id=548
+- Gamers Club não publica requisitos de segurança do PC; o app mostra TPM e Secure Boot com essa nota.
+
