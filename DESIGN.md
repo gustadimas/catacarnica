@@ -18,7 +18,7 @@ Nunca assim: antivírus que assusta (vermelho em tudo, "SEU PC ESTÁ EM PERIGO")
 ## Brand
 Design system source: `src/CataCarnica.App/Themes/Tema.xaml` + `Cores.Claro.xaml`/`Cores.Escuro.xaml` sobre o WPF Fluent (ThemeMode=System, claro/escuro do Windows); o desenho em HTML (docs/mockup) espelha esses valores (design-sync.json).
 Preto e dourado, do ícone. Destaque (links, ícones): claro #7A5410, escuro #E0B04A. Botão principal dourado (#C9962B no claro, #E0B04A no escuro) com texto preto #121212. Estados: verde (#2E6B30 / #8CC98E), atenção em laranja (#A34A0D / #F08A3C, para não se confundir com o dourado), vermelho (#B3261E / #F2A29B; só para "vírus conhecido" e erro). Cada cor tem valor para o tema claro e para o escuro e troca junto com o Windows. Painel do jogo sempre preto #121212.
-Ícone do app: preto #121212 e dourado #C9962B→#F3D27A, osso #F4ECD8.
+Ícone do app: preto #121212, dourados chapados #6E4A12 · #A87A22 · #D19E36 · #F0C866, osso #F4ECD8.
 
 ## References
 - Segurança do Windows — pegar: uma linha de estado por área, ícone verde/amarelo e um botão; evitar: links soltos sem explicação (assumido).
@@ -86,6 +86,7 @@ WPF Fluent no Windows 10/11, claro e escuro seguindo o sistema, alto contraste r
 - 2026-12-08 — O urubu do ícone substitui a lupa ao lado do nome no menu lateral e no instalador (pedido do Dev). `Assets/Logo.png` (96 px) mostrado a 26/24 px.
 - 2026-12-08 — Ideias da comparação com o TogsBoost, aprovadas pelo Dev ("pode fazer todos"; só ideias, nada copiado): Modo partida com energia no máximo e Windows Update segurado só durante o jogo (volta sozinho; pendência sobrevive se o app fechar); aceleração do mouse com desfazer e teste da taxa do mouse; driver de chipset AMD e drivers opcionais do Windows Update (o app só avisa); "Pronto para jogar online" para FACEIT, Gamers Club e Vanguard com passos na BIOS por marca (só lê, substitui a decisão de 03/12 de não ter tela); economia de energia da placa de rede (só cabo, nunca com jogo aberto); cache do Discord, Spotify, Teams e Slack só com o programa fechado. Ficaram de fora: escrever na BIOS, limpador de RAM, limpador de registro, timer de 0,5 ms, limpeza automática, desligar isolamento de núcleo e mexer na prioridade do jogo. Estados em estados.md §8.
 - 2026-12-08 — Código aberto com licença MIT (sugestão do TheTheu, escolha do Dev: confiança para divulgar). Ficha do PC: "Frequência máxima informada" virou "Frequência base (sem turbo)" (o MaxClockSpeed do Windows é a base nos processadores atuais; feedback do TheTheu com um Ryzen 7 5700X). Temperatura do processador continua fora (exige driver de kernel; o Dev preferiu deixar sem).
+- 2026-12-08 — Ícone novo a partir da referência do Dev (urubu de perfil, gola de penas, osso no bico, moldura dourada; o Kinho pediu para melhorar a logo). Pedido: "mais humanizado" = menos cara de IA, mais personagem e mais simples para ícone. A referência foi vetorizada (VTracer, só como ferramenta; nada dele vai no app) e reduzida a 5 tons chapados, sem brilho de gradiente; ganhou um meio sorriso no canto do bico (opção A; a piscadinha ficou de fora). De 16 a 32 px entra o recorte da cabeça com o osso. Fontes em docs/icone/.
 
 ## Open questions
 - "Pôr de lado" é um nome claro para a quarentena? (assumido)
